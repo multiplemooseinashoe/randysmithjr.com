@@ -3,8 +3,9 @@
 html{scroll-behavior:smooth;color-scheme:light}
 body{margin:0;background:var(--paper) url(../img/paper.png);color:var(--pine);font:400 18px/1.55 Overpass,sans-serif;overflow-x:clip}
 h1,h2,h3{margin:0;font-weight:800;line-height:1.1;text-wrap:balance}
-h2{font-size:34px}
-h3{font-size:26px;margin-bottom:12px}
+h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.01em}
+h2{font-size:42px}
+h3{font-size:29px;margin-bottom:12px}
 p{margin:0 0 16px;max-width:36em}
 a{color:inherit;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
 a:hover{text-decoration-thickness:3px}
@@ -14,15 +15,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 .caption{font:italic 400 16px/1.45 "Source Serif 4",Georgia,serif;color:var(--graphite)}
 
 /* Introduction and ballpark map */
-.hero{background:var(--forest) url(../img/glasgow-contours.svg) center/cover;color:#fff}
-.hero nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 28px;padding:12px 5vw}
+.hero{background:linear-gradient(90deg,#1f5c3780 40%,#1f5c3700 62%),url(../img/glasgow-contours.svg) center/cover,var(--forest);color:#fff}
+.hero nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 36px;padding:12px 5vw;font-size:16px}
 .hero nav a{padding:10px 0;text-decoration:none}
 .hero nav a:hover{text-decoration:underline;text-decoration-color:#fff}
 .hero :focus-visible{outline-color:#fff}
-.opening{display:grid;grid-template:"intro sheet" auto "past sheet" 1fr/minmax(0,1fr) minmax(0,1.12fr);gap:20px 4.5vw;align-items:start;max-width:1440px;margin:auto;padding:12px 5vw 64px}
-.intro{grid-area:intro;padding-top:8px}
-.intro h1{font-size:clamp(38px,4.3vw,60px);margin-bottom:22px}
-.intro p{font-size:20px;line-height:1.45;max-width:29em;margin-bottom:12px}
+.opening{display:grid;grid-template:"intro sheet" auto "past sheet" 1fr/minmax(0,1fr) minmax(0,1.12fr);gap:36px 5vw;align-items:start;max-width:1440px;margin:auto;padding:12px 5vw 64px}
+.intro{grid-area:intro;padding-top:20px}
+.intro h1{font-size:clamp(38px,4.3vw,60px);margin-bottom:28px}
+.intro p{font-size:20px;line-height:1.5;max-width:27em;margin-bottom:16px}
 .intro a{text-decoration-color:#e9a27f}
 .note{margin:18px 0 0;font:italic 400 16px/1.45 "Source Serif 4",Georgia,serif;color:var(--sage)}
 .sheet{grid-area:sheet;margin:0;padding:14px;background:var(--paper) url(../img/paper.png);color:var(--pine)}
@@ -33,30 +34,39 @@ button{font:inherit;color:inherit;cursor:pointer}
 .names{font:italic 400 15px "Source Serif 4",Georgia,serif;fill:var(--graphite);text-anchor:middle}
 .names .light{fill:#fff;font:600 13px "Overpass Mono",monospace;letter-spacing:.14em}
 .pin{position:absolute;left:var(--x);top:var(--y);width:40px;height:40px;margin:-20px;padding:0;border:0;background:none;border-radius:50%}
-.pin::after{content:"";position:absolute;inset:11px;border:2px solid var(--pine);border-radius:50%;background:#fff8}
-.pin:hover::after,.pin[aria-current]::after{background:var(--clay);border-color:#fff}
+.pin::after{content:"";position:absolute;inset:11px;border:2px solid var(--pine);border-radius:50%;background:#fff3}
+.pin:hover::after,.pin.near::after,/* The current base stays open so that the runner shows inside it */
+.pin[aria-current]::after{inset:8px;background:none;border:3px solid var(--clay);box-shadow:0 0 0 2px #fff}
+.pin.near::before{content:"";position:absolute;inset:3px;border:2px solid #fff;border-radius:50%}
 .collar{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;margin:16px 4px 10px;font:400 14px/1.4 "Overpass Mono",monospace}
 .collar p{margin:0}
 .collar .title{flex:1 1 220px;font-size:15px}
 .collar .title b{display:block;font:800 18px/1.2 Overpass,sans-serif}
+.hint{display:block;margin-top:4px;font:italic 400 17px/1.4 "Source Serif 4",Georgia,serif}
 .north{width:24px;height:44px;font:600 12px "Overpass Mono",monospace}
 .scale{display:grid;grid-template-columns:1fr 1fr;border-top:0}
 .scale i{height:7px;border:1px solid var(--pine)}
 .scale i:first-child{background:var(--pine)}
-.scale span:last-child{text-align:right}
+.scale span:last-child{justify-self:end}
 .scale span{white-space:nowrap}
 .readout{flex:1 1 300px;min-height:1.4em}
-#play{min-width:84px;min-height:40px;padding:4px 12px;border:1px solid var(--pine);background:none}
-#play:hover{background:var(--sage)}
+#play{min-height:40px;margin-left:auto;padding:4px 0;border:0;background:none;text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
+#play:hover{text-decoration-thickness:3px}
 .now{display:none;gap:14px;margin:0;padding:8px;background:var(--sage);font-size:16px;line-height:1.35}
 .now .base{flex:0 0 58px;font:400 14px/1.55 "Overpass Mono",monospace}
 .now b{display:block}
 .past{grid-area:past}
 .career{list-style:none;margin:0;padding:0;border-top:1px solid #dce5d366}
 .career li{border-bottom:1px solid #dce5d366}
-.stop{display:flex;gap:14px;width:100%;height:100%;padding:8px 10px 6px;border:0;background:none;text-align:left;font-size:16px;line-height:1.35}
-.stop:hover{background:#16301f66}
-.stop[aria-current]{background:var(--paper);color:var(--pine)}
+.stop{display:flex;gap:14px;width:100%;height:100%;align-items:center;padding:9px 10px 7px 12px;border:0;background:none;text-align:left;font-size:16px;line-height:1.35;transition:background .15s}
+.stop:hover,.stop.near{background:#16301f73}
+.stop:hover b,.stop.near b{text-decoration:underline;text-decoration-color:#e9a27f;text-decoration-thickness:2px;text-underline-offset:4px}
+.stop[aria-current]{background:#f5f2e81f;box-shadow:inset 3px 0 var(--paper)}
+.diamond{flex:0 0 20px;width:20px;margin-left:auto;fill:none;stroke:var(--sage);stroke-width:1;opacity:.6}
+.diamond .on{fill:var(--paper);stroke:var(--paper)}
+.stop:hover .diamond,.stop.near .diamond,.stop[aria-current] .diamond{opacity:1}
+.now .diamond{stroke:var(--pine);opacity:1}
+.now .diamond .on{fill:var(--clay);stroke:var(--clay)}
 .stop .base{flex:0 0 58px;font:400 14px/1.55 "Overpass Mono",monospace}
 .stop b{display:block}
 
@@ -66,31 +76,55 @@ section{padding:72px 0 0}
 section>h2{margin-bottom:32px}
 article{margin-bottom:72px}
 .pic img{border:1px solid var(--line)}
-.pic{display:block}
+.pic{display:block;cursor:zoom-in}
+.open{margin-left:24px;padding:0;border:0;background:none;text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
+.open:hover{text-decoration-thickness:3px}
 .heat{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 48px;align-items:center}
 .cars>div{display:grid;grid-template-columns:3fr 5fr 3fr;gap:8px 40px;padding-top:20px}
 .cars img{aspect-ratio:2/1;object-fit:cover;object-position:50% 45%}
 .shots{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px 48px;align-items:center;margin-bottom:40px}
 .split{display:grid;grid-template-columns:3fr 8fr;gap:0 40px;margin-top:72px;padding-top:40px;border-top:1px solid var(--pine)}
 .split p{max-width:38em}
+.split .story p{font-size:21px;line-height:1.5;max-width:32em}
 .derby>div{display:grid;grid-template-columns:4fr 7fr;gap:8px 40px;padding-top:20px}
-.bison{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 40px;align-items:center;margin-bottom:32px}
-.go{display:inline-block;padding:10px 18px 8px;border:2px solid var(--clay);color:#8f3f1d;font-weight:700;text-decoration:none}
-.go:hover{background:var(--clay);color:#fff}
+.bison{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 40px;align-items:start;margin-bottom:0}
+.bison img{max-width:260px}
+.go{font-weight:700}
+.go::after{content:"→";display:inline-block;margin-left:.4em;transition:transform .15s}
+.go:hover::after{transform:translateX(4px)}
 .links{list-style:none;margin:0 0 44px;padding:0;display:flex;flex-wrap:wrap;gap:12px 32px;font-size:20px}
 .links a{overflow-wrap:anywhere}
 .archive{list-style:none;margin:0 0 20px;padding:0}
 .archive li{display:grid;grid-template-columns:140px 1fr;gap:0 16px;padding:12px 0;border-top:1px solid var(--line)}
 .archive .date{font:400 15px/1.8 "Overpass Mono",monospace;color:var(--graphite)}
 .archive i{display:block;font:italic 400 16px/1.45 "Source Serif 4",Georgia,serif;color:var(--graphite)}
-footer{max-width:1240px;margin:64px auto 0;padding:20px 5vw 48px;font-size:15px;color:var(--graphite)}
-footer p{max-width:58em}
+footer{max-width:1240px;margin:72px auto 0;padding:0 5vw 48px;font-size:14px;line-height:1.5;color:#5c6158}
+footer p{max-width:62em;margin-bottom:8px}
+footer a{text-decoration-thickness:1px}
+
+/* Full-size map viewer */
+#viewer{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--paper);color:var(--pine);overflow:hidden}
+#viewer[open]{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) auto}
+.stage{grid-column:1/-1;position:relative;overflow:hidden;background:#111412;cursor:grab;touch-action:none;user-select:none}
+.stage.held{cursor:grabbing}
+.stage:focus-visible{outline-offset:-3px}
+.stage img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;-webkit-user-drag:none}
+.tools{grid-area:2/2;display:flex;gap:4px;align-items:center;padding:12px 24px}
+.tools button{min-width:44px;min-height:44px;padding:4px 12px;border:0;background:none;text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
+.tools [aria-label]{font-size:26px;line-height:1;text-decoration:none}
+.tools button:hover{background:var(--sage)}
+.legend{grid-area:2/1;display:flex;flex-wrap:wrap;gap:2px 24px;align-items:baseline;padding:16px 24px}
+.legend h2{font-size:22px}
+.legend p{margin:0}
 
 @media(max-width:960px){
 .opening{grid-template:"intro" auto "sheet" auto "past" auto/minmax(0,1fr)}
 }
 @media(max-width:700px){
-.hero nav{justify-content:flex-start;gap:0 20px}
+.hero nav{justify-content:flex-start;gap:0 24px}
+.hero{background:linear-gradient(#1f5c3780,#1f5c3780),url(../img/glasgow-contours.svg) center/cover,var(--forest)}
+h2{font-size:36px}
+h3{font-size:27px}
 .opening{padding-bottom:32px}
 .intro p{font-size:19px}
 .sheet{margin:0 -3vw;padding:8px}
@@ -111,7 +145,12 @@ article{margin-bottom:56px}
 .cars img{aspect-ratio:auto}
 .heat img{max-width:260px}
 .derby img{aspect-ratio:3/2;object-fit:cover;object-position:42% 50%}
-.bison img{max-width:300px}
+.bison img{max-width:200px}
+.split .story p{font-size:19px}
+#viewer[open]{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}
+.tools{grid-area:2/1;padding:4px 12px 0}
+#viewer-close{margin-left:auto}
+.legend{grid-area:3/1;padding:4px 20px 16px}
 .archive li{grid-template-columns:1fr}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.go::after,.stop{transition:none}}
