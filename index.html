@@ -16,6 +16,8 @@
 *{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;color-scheme:light}body{margin:0;background:#1f5c37;overflow-x:clip}
 a{color:inherit;text-underline-offset:4px}a:hover{text-decoration-thickness:3px}a:focus-visible{outline:3px solid currentColor;outline-offset:4px}nav a{padding:12px 0}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+#play{flex:0 0 auto;min-width:130px;min-height:48px;border:2px solid #fff;background:transparent;color:#fff;font:800 17px/1 Overpass,sans-serif;padding:0 20px;cursor:pointer}
+#play:hover{background:#fff;color:#17472b}#play:focus-visible{outline:3px solid #fff;outline-offset:4px}
 </style>
 </head>
 <body>
@@ -40,8 +42,18 @@ a{color:inherit;text-underline-offset:4px}a:hover{text-decoration-thickness:3px}
 <rect x="237" y="612" width="16" height="16" fill="#fff"/><rect x="237" y="457" width="16" height="16" fill="#fff"/><rect x="82" y="457" width="16" height="16" fill="#fff"/><rect x="159" y="544" width="10" height="4" fill="#fff"/>
 <path d="M80 610H100V622L90 632L80 622Z" fill="#fff"/>
 <text x="124" y="117" font-size="26" font-weight="800" fill="#fff" text-anchor="middle">333</text><text x="217" y="80" font-size="26" font-weight="800" fill="#fff" text-anchor="middle">363</text><text x="342" y="108" font-size="26" font-weight="800" fill="#fff" text-anchor="middle">376</text><text x="456" y="88" font-size="26" font-weight="800" fill="#fff" text-anchor="middle">410</text><text x="611" y="374" font-size="26" font-weight="800" fill="#fff" text-anchor="middle">373</text><text x="569" y="602" font-size="26" font-weight="800" fill="#fff" text-anchor="middle">318</text>
-<g><rect x="100" y="360" width="252" height="66" fill="#17472b"/><text x="112" y="388" font-size="25" font-weight="800" fill="#fff">Third, 2017</text><text x="112" y="415" font-size="21" font-weight="600" fill="#fff">Novogradac, engineer</text></g><g><rect x="272" y="444" width="229" height="66" fill="#17472b"/><text x="284" y="472" font-size="25" font-weight="800" fill="#fff">Second, 2017</text><text x="284" y="499" font-size="21" font-weight="600" fill="#fff">D.C. Policy Center</text></g><g><rect x="48" y="658" width="182" height="66" fill="#17472b"/><text x="60" y="686" font-size="25" font-weight="800" fill="#fff">Home, 2023</text><text x="60" y="713" font-size="21" font-weight="600" fill="#fff">Senior manager</text></g><g><rect x="256" y="658" width="176" height="66" fill="#17472b"/><text x="268" y="686" font-size="25" font-weight="800" fill="#fff">First, 2015</text><text x="268" y="713" font-size="21" font-weight="600" fill="#fff">Hood College</text></g>
+<g class="stop" data-k="3"><rect x="100" y="360" width="252" height="66" fill="#17472b"/><text x="112" y="388" font-size="25" font-weight="800" fill="#fff">Third, 2017</text><text x="112" y="415" font-size="21" font-weight="600" fill="#fff">Novogradac, engineer</text></g><g class="stop" data-k="2"><rect x="272" y="444" width="229" height="66" fill="#17472b"/><text x="284" y="472" font-size="25" font-weight="800" fill="#fff">Second, 2017</text><text x="284" y="499" font-size="21" font-weight="600" fill="#fff">D.C. Policy Center</text></g><g class="stop" data-k="4"><rect x="48" y="658" width="182" height="66" fill="#17472b"/><text x="60" y="686" font-size="25" font-weight="800" fill="#fff">Home, 2023</text><text x="60" y="713" font-size="21" font-weight="600" fill="#fff">Senior manager</text></g><g class="stop" data-k="1"><rect x="256" y="658" width="176" height="66" fill="#17472b"/><text x="268" y="686" font-size="25" font-weight="800" fill="#fff">First, 2015</text><text x="268" y="713" font-size="21" font-weight="600" fill="#fff">Hood College</text></g>
+<g id="show" style="display:none">
+<g id="gone" opacity="0"><g id="burst" stroke="#ffd9a0" stroke-width="5" stroke-linecap="round"></g><text x="708" y="222" text-anchor="middle" font-size="32" font-weight="900" fill="#fff">Gone!</text></g>
+<ellipse id="shade" rx="7" ry="4" fill="#0f3520" opacity=".5"/>
+<g id="runner"><ellipse cy="1" rx="14" ry="4" fill="#0f3520" opacity=".45"/><g id="body">
+<path id="legA" d="M0 -20L0 0" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path id="legB" d="M0 -20L0 0" stroke="#e3e7ee" stroke-width="7" stroke-linecap="round"/>
+<path id="armB" d="M0 -36L0 -24" stroke="#c86a2c" stroke-width="5" stroke-linecap="round"/><rect x="-8" y="-42" width="16" height="24" rx="6" fill="#36475f"/><rect x="-8" y="-22" width="16" height="4" fill="#c86a2c"/><path id="armA" d="M0 -36L0 -24" stroke="#f4d8b3" stroke-width="5" stroke-linecap="round"/>
+<circle cy="-50" r="9" fill="#f4d8b3"/><path d="M-9.5 -51A9.5 9.5 0 0 1 9.5 -51H17V-48H-9.5Z" fill="#36475f"/></g>
+<g id="bat"><path d="M0 0L30 -3Q35 0 30 4L0 1.5Z" fill="#e9b872"/></g></g>
+<g id="ball"><circle r="7" fill="#fff"/><path d="M-4 -5Q-1 0 -4 5M4 -5Q1 0 4 5" fill="none" stroke="#d2262f" stroke-width="1.6"/></g></g>
 </svg>
+<div id="call" hidden style="display:none;flex-wrap:wrap;gap:12px;align-items:stretch;margin-top:12px"><div aria-hidden="true" style="flex:1 1 260px;min-height:124px;background:#fff;color:#16301f;padding:12px 18px"><p id="cBase" style="margin:0;font-size:16px;font-weight:800;color:#a94f28"></p><p id="cRole" style="margin:2px 0;font-size:21px;line-height:1.2;font-weight:900"></p><p id="cOrg" style="margin:0;font-size:16px"></p></div><button id="play" type="button">Skip</button></div>
 <p style="margin:12px 0 0;font-size:15px;font-weight:600">Outfield distances, in feet, from Oriole Park at Camden Yards.</p></div></div></header>
 <section id="path" style="background:#a94f28;padding:56px 5vw 64px"><h2 style="margin:0 0 32px;font-size:40px;line-height:1.1;font-weight:900">Once around the bases</h2><ol style="list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:32px 28px"><li style="flex:1 1 170px;border-top:4px solid #fff;padding-top:16px"><p style="margin:0;font-weight:800;font-size:18px">At bat, 2013</p><h3 style="margin:10px 0 8px;font-size:22px;line-height:1.2;font-weight:800">MSc, Geospatial and Mapping Science</h3><p style="margin:0;font-size:16px;line-height:1.5">University of Glasgow</p></li><li style="flex:1 1 170px;border-top:4px solid #fff;padding-top:16px"><p style="margin:0;font-weight:800;font-size:18px">First base, 2015</p><h3 style="margin:10px 0 8px;font-size:22px;line-height:1.2;font-weight:800">GIS specialist and instructor</h3><p style="margin:0;font-size:16px;line-height:1.5">Hood College. Taught Introduction to GIS.</p></li><li style="flex:1 1 170px;border-top:4px solid #fff;padding-top:16px"><p style="margin:0;font-weight:800;font-size:18px">Second base, 2017</p><h3 style="margin:10px 0 8px;font-size:22px;line-height:1.2;font-weight:800">Senior fellow</h3><p style="margin:0;font-size:16px;line-height:1.5">D.C. Policy Center. Interactive maps, data analysis and articles about the city.</p></li><li style="flex:1 1 170px;border-top:4px solid #fff;padding-top:16px"><p style="margin:0;font-weight:800;font-size:18px">Third base, 2017</p><h3 style="margin:10px 0 8px;font-size:22px;line-height:1.2;font-weight:800">GIS and senior software engineer</h3><p style="margin:0;font-size:16px;line-height:1.5">Novogradac. Cut average turnaround on geospatial products by 94% with Python.</p></li><li style="flex:1 1 170px;border-top:4px solid #fff;padding-top:16px"><p style="margin:0;font-weight:800;font-size:18px">Home, 2023</p><h3 style="margin:10px 0 8px;font-size:22px;line-height:1.2;font-weight:800">Senior software engineering manager</h3><p style="margin:0;font-size:16px;line-height:1.5">Novogradac. Leads a team of 15, from idea to deployment.</p></li></ol></section>
 <section id="ai" style="background:#17472b;color:#fff;padding:60px 5vw 64px;display:flex;flex-wrap:wrap;gap:36px 56px;align-items:center">
@@ -53,5 +65,56 @@ a{color:inherit;text-underline-offset:4px}a:hover{text-decoration-thickness:3px}
 <dl style="margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 24px;font-size:17px"><dt style="font-weight:800">Opening day</dt><dd style="margin:0">Sunday, April 4, 2027</dd><dt style="font-weight:800">Season</dt><dd style="margin:0">16 regular-season games</dd><dt style="font-weight:800">Want to play?</dt><dd style="margin:0">Message <a href="https://www.instagram.com/denverbisonbaseball/" style="font-weight:700;overflow-wrap:anywhere">@denverbisonbaseball</a> on Instagram</dd></dl></div></section>
 <footer id="contact" style="padding:48px 5vw;display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;font-size:18px"><h2 style="margin:0;flex:1 1 320px;font-size:32px;line-height:1.15;font-weight:900">Talk software, maps or baseball</h2><a href="https://www.linkedin.com/in/randy-smith-449096297/" style="font-weight:700">LinkedIn</a><a href="mailto:multiplemooseinashoe@gmail.com" style="font-weight:700;overflow-wrap:anywhere">multiplemooseinashoe@gmail.com</a></footer>
 </div>
+<script>
+{
+const $=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion: reduce)');
+const jobs=[['At bat, 2013','MSc, Geospatial and Mapping Science','University of Glasgow'],
+['First base, 2015','GIS specialist and instructor','Hood College'],
+['Second base, 2017','Senior fellow','D.C. Policy Center'],
+['Third base, 2017','GIS and senior software engineer','Novogradac'],
+['Home, 2023','Senior software engineering manager','Novogradac']];
+const bases=[[90,620],[245,620],[245,465],[90,465],[90,620]],stops=[...document.querySelectorAll('.stop')];
+// Seconds: the hit, the landing, the first step, one base path, the wait at each base, the end
+const HIT=1.3,LAND=3.3,GO=2.2,RUN=1.15,WAIT=1.2,END=GO+4*RUN+3*WAIT+.8;
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),part=(t,a,b)=>clamp((t-a)/(b-a)),ease=p=>p*p*(3-2*p);
+const put=(e,x,y,more='')=>e.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) ${more}`);
+const limb=(id,y,len,a)=>$(id).setAttribute('d',`M0 ${y}L${(Math.sin(a)*len).toFixed(1)} ${(y+Math.cos(a)*len).toFixed(1)}`);
+$('burst').innerHTML=Array.from({length:10},(_,i)=>`<path pathLength="1" d="M${752+14*Math.cos(i*.628)} ${330+14*Math.sin(i*.628)}L${752+42*Math.cos(i*.628)} ${330+42*Math.sin(i*.628)}"/>`).join('');
+let shown=-1,time=0,last=0,frame=0;
+function draw(t){
+  const at=k=>GO+k*RUN+(k-1)*WAIT;let k=0;while(k<4&&t>=at(k+1))k++;
+  if(k!==shown){shown=k;['cBase','cRole','cOrg'].forEach((id,i)=>$(id).textContent=jobs[k][i])}
+  stops.forEach(g=>{const p=ease(part(t,at(+g.dataset.k)-.05,at(+g.dataset.k)+.3));g.setAttribute('opacity',p);g.setAttribute('transform',`translate(0 ${(14*(1-p)).toFixed(1)})`)});
+  // runner
+  const leg=Math.min(3,k),from=leg?at(leg)+WAIT:GO,p=k===4?1:part(t,from,from+RUN),moving=p>0&&p<1&&t>GO;
+  const q=ease(p)*.5+p*.5,a=bases[leg],b=bases[leg+1],off=k===0?-20*(1-part(t,GO-.4,GO)):0;
+  const hop=k===4?Math.abs(Math.sin(part(t,at(4),END)*Math.PI*2))*12:moving?Math.abs(Math.sin(t*15))*3:0;
+  put($('runner'),a[0]+(b[0]-a[0])*q+off,a[1]+(b[1]-a[1])*q);
+  put($('body'),0,-hop,`scale(${leg===2&&p>0&&k<3?-1:1} 1)`);
+  const w=moving?Math.sin(t*15)*.85:.18;limb('legA',-20,20,w);limb('legB',-20,20,-w);
+  const up=k===4?2.6*part(t,at(4),at(4)+.2):0;
+  limb('armA',-36,14,up||(moving?-w*1.1:t<HIT+.3?1.3:.25));limb('armB',-36,14,up?-up:moving?w*1.1:t<HIT+.3?1.3:-.25);
+  // bat
+  const swing=ease(part(t,HIT-.16,HIT+.14));$('bat').style.display=t<GO-.3?'':'none';put($('bat'),12,-32,`rotate(${-110+150*swing})`);
+  // ball: pitched, then hit onto Eutaw Street
+  const pitch=part(t,.75,HIT),f=part(t,HIT,LAND),x=f?86+666*f:164-78*pitch,y=f?592-262*f:546+46*pitch,h=Math.sin(f*Math.PI)*190;
+  put($('ball'),x,y-h,`scale(${(1+Math.sin(f*Math.PI)*1.3).toFixed(2)}) rotate(${(t*540)%360|0})`);put($('shade'),x,y+(f?0:14));
+  const seen=t<LAND+.1;$('ball').style.display=$('shade').style.display=seen?'':'none';
+  const g=part(t,LAND-.05,LAND+.25);$('gone').setAttribute('opacity',g*(1-part(t,LAND+1.5,LAND+2)));$('burst').setAttribute('stroke-dasharray',`${g} 1`);
+}
+function tick(now){time+=Math.min(.05,(now-last)/1000);last=now;if(time>=END)return stop();draw(time);frame=requestAnimationFrame(tick)}
+function start(){cancelAnimationFrame(frame);time=0;last=performance.now();$('play').textContent='Skip';frame=requestAnimationFrame(tick)}
+function stop(){cancelAnimationFrame(frame);frame=0;time=END;draw(END);$('play').textContent='Play it again'}
+function setup(){
+  $('show').style.display=calm.matches?'none':'';$('call').hidden=calm.matches;$('call').style.display=calm.matches?'none':'flex';
+  if(calm.matches){stop();return}
+  draw(0);
+  const seen=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){seen.disconnect();if(!calm.matches)start()}},{threshold:.5});
+  seen.observe($('runner').ownerSVGElement);
+}
+$('play').addEventListener('click',()=>frame?stop():start());
+calm.addEventListener('change',setup);setup();
+}
+</script>
 </body>
 </html>
