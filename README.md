@@ -20,6 +20,15 @@ Push to `main`. GitHub Pages serves the repo root (Settings > Pages > Deploy fro
   - Open `/derby/#test` to get a `derby` object for scripted testing.
 - `diamonds/` is the Baseball in Denver map. `fields.js` holds the diamonds and `parks.js` the 30 big-league parks to compare with. To mark a field as played on, add its `id` from `fields.js` to the `PLAYED` list at the top of `map.js`. `base.js` and `near.js` hold the map itself, and `photo/` the 2022 aerial photos. Keep the credits in its footer. The home page shows it with `img/diamonds.webp`, or `img/diamonds-small.webp` on phones.
 - `places/` is Everywhere I've Lived: nine SVG maps in `places/maps/`, each 2 km square, 1000 units wide, north up. Entries 05 and 07 share `glover-park.svg`. Frames are centered on public place labels. Never add dates, addresses or the current neighborhood. The home page shows three unlabeled crops, `img/places-*.svg`.
+- `panorama/` is The Front Range from City Park. `panorama.js` draws the labels, compass and cross-sections over the terrain drawing.
+  - `data/` has one `.json` (skyline, summits, sightlines) and one `.svg` (the drawing) per viewpoint. `prints/` has the 24 by 8 inch PDF and PNG. `index.html`, `data/` and `prints/` are generated, so change `tools/panorama/` instead.
+  - `data/sources.json` lists the datasets, dates and settings. The numbers in it are typed by hand; update it after a rebuild.
+- `tools/panorama/` makes the panorama. It needs Python with numpy, numba, pyproj, rasterio, shapely and pillow, plus Playwright for the prints. The terrain is about 4 GB and stays out of the repo.
+  1. `mkdir data && python3 fetch_dem.py` saves the USGS terrain in `./data`. Get the Colorado names file from the link in `sources.json`.
+  2. `python3 test_model.py` checks the sightlines against made-up terrain with known answers.
+  3. `python3 build.py DEM_FOLDER NAMES_FILE` writes `panorama/data/`, then `python3 make_page.py` writes the page.
+  4. `python3 make_print.py VIEW FONTS.css print.html && node print.js print.html ../../panorama/prints/VIEW` makes a print. `FONTS.css` is the site's Google Fonts stylesheet with the fonts embedded.
+  - `viewpoints.json` sets where each view stands: `back` is how far behind home plate. `labels.json` lists the peaks that get a permanent label.
 - `404.html` is shown for any missing page.
 - `CNAME` holds the custom domain. Keep it.
 

@@ -1,0 +1,166 @@
+"""Builds panorama/data/ for each viewpoint. Usage: python3 build.py DEM_FOLDER GNIS_TEXT_FILE [viewpoint ...]"""
+import csv, json, os, sys, unicodedata
+import numpy as np
+from shapely import LineString
+from model import *
+from drawing import *
+
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../../panorama/data')
+EYE, AZ = 1.7, np.arange(9001) * .02 + 180
+# Three depths, split where few skylines fall (28 and 52 km), each shaded in finer steps
+EDGES = np.array([0, 1.5, 8, 18, 28, 34, 42, 52, 60, 70, 85, 110, 180]) * 1e3
+FT, MI = .3048, 1609.344
+rgb = lambda s: np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)], float)
+NEAR, MID, FAR, PAPER, INK = map(rgb, ('#37594D', '#708A88', '#A6B7C0', '#F5F2E8', '#16301F'))
+mix = lambda p, q, t: p + (q - p) * t
+css = lambda c: '#%02x%02x%02x' % tuple(int(round(v)) for v in c)
+TONES = [(0, NEAR), (26, mix(NEAR, MID, .22)), (29, mix(NEAR, MID, .72)), (40, MID), (51, mix(MID, FAR, .28)), (54, mix(MID, FAR, .7)),
+         (80, FAR), (120, mix(FAR, PAPER, .22)), (180, mix(FAR, PAPER, .4))]
+
+
+def tone(km):
+    for (x, c), (y, e) in zip(TONES, TONES[1:]):
+        if km <= y: return mix(c, e, (km - x) / (y - x))
+
+
+# ---- summits
+def climb(dem, lon, lat, reach=120, limit=400):
+    """The highest cell near a published summit point. If that is on the edge of the search, keep walking uphill.
+    Returns position, metres moved, and whether it ended on a real high point."""
+    y, x = (int(round(float(v))) for v in dem.rc(lon, lat)); my = 111_320 / dem.n; mx = my * np.cos(np.radians(lat))
+    y0, x0 = y, x
+    for step in range(20):
+        k = int(reach / mx) + 1; w = np.array(dem.z[y - k:y + k + 1, x - k:x + k + 1]); gy, gx = np.mgrid[-k:k + 1, -k:k + 1]
+        w[np.hypot(gy * my, gx * mx) > reach] = -1e9; i, j = np.unravel_index(w.argmax(), w.shape)
+        y, x = y + i - k, x + j - k
+        if np.hypot((i - k) * my, (j - k) * mx) < reach - 2 * my: break
+        reach = 60
+    moved = float(np.hypot((y - y0) * my, (x - x0) * mx))
+    return dem.west + (x + .5) / dem.n, dem.north - (y + .5) / dem.n, moved, moved <= limit
+
+
+def load_summits(dem, path, lon, lat):
+    out = []
+    for r in csv.DictReader(open(path, encoding='utf-8-sig'), delimiter='|'):
+        if r['feature_class'] != 'Summit' or not float(r['prim_long_dec']): continue
+        X, Y = float(r['prim_long_dec']), float(r['prim_lat_dec']); B, _, D = GEOD.inv(lon, lat, X, Y)
+        if B % 360 < 180 or D > RANGE - 1000 or D < 2000: continue
+        x, y, moved, ok = climb(dem, X, Y)
+        if not ok: x, y, moved = X, Y, 0      # no clear high point nearby: keep the published spot and call it uncertain
+        out.append(dict(id=int(r['feature_id']), name=unicodedata.normalize('NFC', r['feature_name']), county=r['county_name'], source=[X, Y], lon=round(x, 6), lat=round(y, 6), moved=round(moved), ok=ok))
+    return out
+
+
+def classify(dem, o, h, p, sky):
+    x, y = p['lon'], p['lat']; s = sightline(dem, *o, h, x, y)
+    if s['status'] == 'insufficient data': return s | dict(kind='unknown')
+    m = np.degrees(s['margin']); flips = False
+    if abs(m) < .3:
+        alt = [sightline(dem, *o, h, x, y, c=C_NONE)] + [sightline(dem, *o, h, x + a / dem.n, y + b / dem.n) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        flips = any(q['status'] != s['status'] for q in alt)
+    if s['block_distance'] < 500 and abs(m) < .3: flips = True     # a foot of error in a bank this close would change the answer
+    i = int(round((s['bearing'] - 180) / .02)); t = np.degrees(s['angle'])
+    kind = 'uncertain' if flips or not p['ok'] else 'hidden' if s['status'] == 'blocked' else 'skyline' if t > sky[max(0, i - 1):i + 2].max() - .02 else 'visible'
+    return s | dict(kind=kind)
+
+
+def section(dem, o, s):
+    """A light cross-section from the eye to the summit: [distance m, ground m] pairs that keep every hill that matters."""
+    d, e = ray(dem, *o, s['bearing'], s['distance']); d = np.r_[0, d, s['distance']]; e = np.r_[dem.at(*o), e, s['z']]
+    drop = C_STD * d * d / (2 * R); L = s['distance']
+    pts = np.array(LineString(np.c_[d / L * 1000, (e - drop - e[0]) / 3000 * 400]).simplify(2.6).coords)
+    k = np.unique(np.r_[np.searchsorted(d / L * 1000, pts[:, 0] - 1e-9), 0, len(d) - 1, *( [np.argmin(abs(d - s['first']['distance']))] if s.get('first') else [])]).astype(int)
+    out = [[int(round(d[i])), int(round(e[i]))] for i in k]
+    if s.get('first') and s['first']['distance'] < 2000:     # a nearby rise needs its own close-up
+        n = d < max(150, s['first']['distance'] * 4); out_near = LineString(np.c_[d[n], e[n] * 10]).simplify(.8).coords
+        return out, [[round(a, 1), round(b / 10, 2)] for a, b in out_near]
+    return out, None
+
+
+# ---- artwork: x is 100 units per degree from 180, y is 300 units per degree down from HIGH (3x)
+KX, KY = 100, 300
+
+
+def path(xy, closed=False, tol=1.0):
+    q = np.c_[(xy[:, 0] - 180) * KX, (HIGH - xy[:, 1]) * KY]
+    if len(q) > 2: q = np.array(LineString(q).simplify(tol).coords)
+    q = np.rint(q).astype(int); d = np.diff(q, axis=0); d = d[(d != 0).any(1)]
+    if not len(d): return ''
+    s = f'm{q[0][0]} {q[0][1]}l' if closed else f'M{q[0][0]} {q[0][1]}l'
+    return s + ' '.join(f'{a} {b}' for a, b in d).replace(' -', '-') + ('z' if closed else '')
+
+
+def artwork(bands, lines, marks):
+    n = len(EDGES) - 1; which = lambda d: min(n - 1, max(0, int(np.searchsorted(EDGES, d)) - 1))
+    L = [[] for _ in range(n)]; S = [[] for _ in range(n)]
+    for l in lines: L[which(np.median(l[:, 2]))].append(l)
+    for p, d, s in marks: S[which(d)].append(p)
+    W, H = 180 * KX, int(round((HIGH - LOW) * KY)); o = []
+    for i in reversed(range(n)):
+        v = np.where(np.isnan(bands[i]), LOW - .2, np.maximum(bands[i], LOW - .2))
+        poly = np.r_[[[180, LOW - .3]], np.c_[AZ, v], [[360, LOW - .3]]]
+        o.append(f'<path fill="{css(tone((EDGES[i] + EDGES[i + 1]) / 2e3))}" d="{path(poly, True, .8).replace("m", "M", 1)}"/>')
+    for i in reversed(range(n)):
+        c = tone((EDGES[i] + EDGES[i + 1]) / 2e3); t = .62 if i < 8 else .5
+        if S[i]: o.append(f'<path class="r" stroke="{css(mix(c, INK, t * .8))}" d="{"".join(path(p, tol=1.5) for p in S[i])}"/>')
+        for big in (0, 1):
+            g = [l for l in L[i] if (np.median(l[:, 3]) > .06 * np.median(l[:, 2])) == bool(big)]
+            if g: o.append(f'<path class="{"b" if big else "a"}" stroke="{css(mix(c, INK, t * (1 if big else .6)))}" d="{"".join(path(l[:, :2]) for l in g)}"/>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="none"><style>path{{vector-effect:non-scaling-stroke;stroke-linejoin:round}}'
+            f'.r,.a,.b{{fill:none}}.r{{stroke-width:.5;opacity:.75}}.a{{stroke-width:.6}}.b{{stroke-width:.95}}</style>\n' + '\n'.join(o) + '\n</svg>\n')
+
+
+def stand(v):
+    lo, la = v['home_plate']
+    if v['back']['metres']: lo, la, _ = GEOD.fwd(lo, la, v['back']['bearing'], v['back']['metres'])
+    return lo, la
+
+
+def judge(dem, gnis, v):
+    """Skyline and a verdict on every summit."""
+    lo, la = stand(v); ground = dem.at(lo, la); h = ground + EYE; o = (lo, la)
+    a, d, e, miss = horizon(dem, lo, la, h, AZ, bands=tuple(EDGES)); assert miss.sum() == 0, 'terrain is missing inside the range'
+    deg = np.degrees(a); w = np.nanargmax(deg, 0); ix = np.arange(len(AZ)); sky = deg[w, ix]
+    return dict(o=o, h=h, ground=ground, deg=deg, sky=sky, far=d[w, ix], rising=int((d[-1] > RANGE - 100).sum()),
+                summits=[(p, classify(dem, o, h, p, sky)) for p in load_summits(dem, gnis, lo, la)])
+
+
+def build(dem, key, v, J, seen):
+    """Write one viewpoint. `seen` holds every summit visible from any viewpoint, so that a peak can be followed between them."""
+    o, h, ground, deg, sky = (J[k] for k in ('o', 'h', 'ground', 'deg', 'sky')); lo, la = o; rising = J['rising']
+    peaks = []
+    for p, s in J['summits']:
+        zft, km = s['z'] / FT, s['distance'] / 1000
+        if s['kind'] == 'hidden' and p['id'] not in seen and not (zft >= 13000 and km < 150 or km < 45): continue   # keep hidden ones people might look for
+        sec, close = section(dem, o, s) if s['kind'] != 'unknown' else (None, None)
+        q = dict(id=p['id'], n=p['name'], c=p['county'], k=s['kind'], ll=[p['lon'], p['lat']], z=round(s['z'], 1), b=round(s['bearing'], 3), d=round(s['distance']),
+                 a=round(float(np.degrees(s['angle'])), 3), p=sec)
+        if not p['ok']: q['vague'] = 1
+        if p['moved'] > 15: q['moved'] = p['moved']
+        if s.get('first'): f = s['first']; q['f'] = [round(f['distance'], 1), round(f['z'], 1), round(float(np.degrees(f['angle'])), 3)]
+        if close: q['near'] = close
+        peaks.append(q)
+    # name a blocking ridge only when a published summit stands on it: within 500 m, and no more than 90 m higher
+    for q in peaks:
+        if q['k'] == 'hidden' and q['f'][0] > 2000:
+            x, y, _ = GEOD.fwd(lo, la, q['b'], q['f'][0])
+            c = [(GEOD.inv(x, y, *r['ll'])[2], r) for r in peaks if r['id'] != q['id'] and abs(r['d'] - q['f'][0]) < 600 and abs(r['b'] - q['b']) < 2]
+            c = [(m, r) for m, r in c if m < 500 and -10 < r['z'] - q['f'][1] < 90]
+            if c: q['f'].append(min(c, key=lambda t: t[0])[1]['n'])
+    s, sil, n, rr, cc = walk(dem, lo, la, h, AZ); U, V, lit, sl = slopes(dem, AZ, s, rr, cc, h)
+    lines = [l for l in ridgelines(AZ, sil, n) if np.median(l[:, 2]) > 3000 or np.median(l[:, 3]) > 400]
+    svg = artwork(deg, lines, strokes(AZ, s, U, V, lit, sl))
+    q = np.rint(sky * 1000).astype(int); t = np.rint(J['far'] / 100).astype(int)
+    json.dump(dict(view=key, field=v['field'], title=v['title'], short=v['short'], stand=v['stand'], lon=round(lo, 6), lat=round(la, 6), ground=round(ground, 2), eye=EYE,
+                   edges=[0, 28, 52, 180], still_rising=rising, sky=dict(start=180, step=.02, angle=[int(q[0]), *map(int, np.diff(q))], hm=[int(t[0]), *map(int, np.diff(t))]), peaks=peaks),
+              open(f'{OUT}/{key}.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+    open(f'{OUT}/{key}.svg', 'w').write(svg)
+    from collections import Counter
+    print(key, 'ground ft', round(ground / FT, 1), 'svg KB', len(svg) // 1024, 'peaks', len(peaks), Counter(p['k'] for p in peaks), 'rising', rising, flush=True)
+
+
+if __name__ == '__main__':
+    dem = Dem.load(sys.argv[1]); V = json.load(open(f'{HERE}/viewpoints.json')); os.makedirs(OUT, exist_ok=True)
+    K = sys.argv[3:] or list(V); J = {k: judge(dem, sys.argv[2], V[k]) for k in K}
+    seen = {p['id'] for j in J.values() for p, s in j['summits'] if s['kind'] in ('skyline', 'visible', 'uncertain')}
+    for k in K: build(dem, k, V[k], J[k], seen)

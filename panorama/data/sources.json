@@ -1,0 +1,64 @@
+{
+ "built": "2026-12-23",
+ "terrain": {
+  "name": "USGS 3D Elevation Program, seamless 1/3 arc-second DEM",
+  "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/",
+  "tiles": [
+   "n39w105",
+   "n39w106",
+   "n39w107",
+   "n39w108",
+   "n40w105",
+   "n40w106",
+   "n40w107",
+   "n40w108",
+   "n41w105",
+   "n41w106",
+   "n41w107",
+   "n41w108",
+   "n42w105",
+   "n42w106",
+   "n42w107",
+   "n42w108"
+  ],
+  "downloaded": "2026-12-23",
+  "horizontal": "NAD83 (EPSG:4269)",
+  "vertical": "NAVD88, metres",
+  "license": "U.S. public domain"
+ },
+ "names": {
+  "name": "USGS Geographic Names Information System, Domestic Names, Colorado, Summit class",
+  "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_CO_Text.zip",
+  "edition": "file dated 2026-11-02",
+  "downloaded": "2026-12-23",
+  "license": "U.S. public domain",
+  "note": "Each summit is moved to the highest terrain cell nearby. The distance moved, when over 15 m, is in the viewpoint files."
+ },
+ "check": {
+  "name": "Copernicus DEM GLO-30",
+  "url": "https://copernicus-dem-30m.s3.amazonaws.com/",
+  "use": "Independent comparison of the skyline beyond 5 km, bearings 180 to 332. Not used in the drawing.",
+  "result_degrees": {
+   "median_difference": 0.0,
+   "p95_absolute": 0.012,
+   "largest": 0.039
+  }
+ },
+ "settings": {
+  "bearings": "180 to 360 true, every 0.02 degrees",
+  "range_m": 180000,
+  "step_m": 7.5,
+  "eye_height_m": 1.7,
+  "earth_radius_m": 6371000,
+  "curvature_coefficient": 0.857,
+  "second_pass_coefficient": 1.0,
+  "depth_bands_km": [
+   0,
+   28,
+   52,
+   180
+  ],
+  "vertical_stretch_drawn": 3
+ },
+ "viewpoints": "The City Park view is 40 m behind home plate of field 19 in ../diamonds/fields.js, at the top of the seats, not at home plate itself."
+}
