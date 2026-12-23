@@ -81,7 +81,7 @@
   "release": "2026-12-16.0",
   "url": "https://overturemaps.org/",
   "downloaded": "2026-12-23",
-  "use": "Buildings in front of the range from the museum. Heights of simple buildings come from the lidar",
+  "use": "Buildings in front of the range from the museum. Heights of simple buildings, and the curved top of the Wells Fargo Center, come from the lidar",
   "license": "ODbL, © OpenStreetMap contributors"
  }
 }

@@ -65,7 +65,7 @@ select{appearance:none;padding-right:36px;background:var(--paper) url("data:imag
 .front path{stroke:#16301f;stroke-width:.45;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .front .w0{fill:#8c9c98}.front .w1{fill:#6c7f7a}.front .w2{fill:#4c605a}.front .w3{fill:#a3b0ab}
 .front .fl{fill:none;stroke-width:.35;opacity:.55}
-.front .tr{fill:#2b4a3b;stroke-width:.3}.front .own{fill:#4c605a}
+.front .tr{fill:#2b4a3b;stroke-width:.3}
 .park.museum{height:auto;align-self:center;stroke-width:.28}
 .park.museum path,.park.museum circle{stroke-width:.28}
 .park.museum .dirt{stroke-width:.13}

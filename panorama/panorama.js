@@ -54,7 +54,7 @@ function ruler(H){
 }
 function draw(){
   const w=stage.clientWidth;if(!w||!D)return;
-  K=w/S.span;V=K*(S.tall?3:1);const W=180*K,relief=(HIGH-LOW)*V,H=Math.round(Math.max(narrow()?300:425,relief+FOOT+(narrow()?205:270)));
+  K=w/S.span;V=K*(S.tall?3:1);const W=180*K,relief=(HIGH-LOW)*V,H=Math.round(Math.max(narrow()?300:425,relief+FOOT+(D.front?.1*V+(narrow()?220:288):narrow()?205:270)));
   range.style.width=W+'px';range.style.height=H+'px';art.style.aspectRatio='auto';art.style.height=relief+1+'px';art.style.bottom=FOOT-1+'px';
   base=H-FOOT+LOW*V;over.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const had=document.activeElement?.closest?.('.name');
@@ -114,7 +114,7 @@ stage.addEventListener('keydown',e=>{
 // ---- the chosen peak
 function tell(p){
   const from=D.stand;
-  if(land(p)&&p.t&&S.town)return p.t<60?`The museum itself is in front of it from ${from}.`:p.t>2500?`Downtown is in front of it from ${from}. The land in between would let you see it.`:`A tree or a building ${miles(p.t)} away is in front of it from ${from}. The land in between would let you see it.`;
+  if(land(p)&&p.t&&S.town)return p.t>2500?`Downtown is in front of it from ${from}. The land in between would let you see it.`:`A tree or a building ${miles(p.t)} away is in front of it from ${from}. The land in between would let you see it.`;
   if(p.k==='skyline')return`You can see it from ${from}. Its top is on the skyline.`;
   if(p.k==='visible')return`You can see it from ${from}, with higher ground behind it.`;
   if(p.k==='unknown')return'Some of the terrain in between is missing from the model, so I can’t say.';
@@ -187,6 +187,8 @@ async function load(v){
     d.ridge=[];d.foot=[];for(const line of (d.hidden.lines.join('')+d.hidden.fine).split('M').slice(1)){const n=line.match(/-?\d+/g).map(Number);let x=n[0],y=n[1];for(let i=2;i<n.length;i+=2){const u=x+n[i],v=y+n[i+1];for(let q=Math.floor(x/10);q<=Math.ceil(u/10);q++)d.ridge[q]=Math.max(d.ridge[q]??-9,HIGH-Math.min(y,v)/300),d.foot[q]=Math.min(d.foot[q]??9,HIGH-Math.max(y,v)/300);x=u;y=v}}
     return d})().catch(e=>{delete cache[v];throw e});
 }
+// The print matches the drawing: with the trees and buildings turned off, it's the one of the mountains alone
+const prints=()=>document.querySelectorAll('[data-print]').forEach(a=>a[a.src?'src':'href']=`${HERE}prints/${S.view}${D.front&&!S.town?'-mountains':''}${a.dataset.print}`);
 async function show(v){
   const me=++turn,open=!$('why').hidden;let d;
   try{d=await load(v)}catch{if(me===turn){$('live').textContent='';$('read').textContent='That view didn’t load. Try again.'}return}
@@ -195,7 +197,7 @@ async function show(v){
   if(old){old.classList.add('going');art.append(old);setTimeout(()=>old.remove(),700)}
   document.querySelectorAll('#view [data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===v));
   $('park').classList.toggle('back',v===VIEWS[0]);$('park').setAttribute('aria-label',`${DIAMOND?'The diamond from above':'The museum from the side'}. You’re at ${d.stand}.`);
-  document.querySelectorAll('[data-print]').forEach(a=>a[a.src?'src':'href']=`${HERE}prints/${v}${a.dataset.print}`);
+  prints();
   draw();panel();list();write();const p=peak(S.peak);if(p&&open)why(p);
 }
 
@@ -212,7 +214,7 @@ const keep=()=>S.bearing=Math.max(180+S.span/2,Math.min(360-S.span/2,S.bearing))
 $('whole').onclick=()=>{if(S.span===180){S.span=back?.span??start.span();S.bearing=back?.bearing??start.bearing()}else{back={span:S.span,bearing:S.bearing};S.span=180}keep();draw();write()};
 $('labels').onchange=()=>{S.names=!S.names;draw();write()};
 $('ghost').onchange=()=>{S.ghost=!ghosts();draw();write()};
-if($('town'))$('town').onchange=()=>{S.town=!S.town;draw();panel();list();write()};
+if($('town'))$('town').onchange=()=>{S.town=!S.town;draw();prints();panel();list();write()};
 $('true').onchange=()=>{S.tall=!S.tall;draw();write()};
 $('reset').onclick=()=>{S={view:start.view,bearing:start.bearing(),span:start.span(),peak:null,tall:true,names:true,ghost:null,town:true};$('q').value='';$('kind').value='all';all=false;$('why').hidden=true;show(S.view)};
 $('copy').onclick=async()=>{clearTimeout(later);write();await new Promise(r=>setTimeout(r,170));let ok=true;try{await navigator.clipboard.writeText(location.href)}catch{ok=false}$('copy').textContent=ok?'Link copied':'Copy it from the address bar';setTimeout(()=>$('copy').textContent='Copy link',2500)};
