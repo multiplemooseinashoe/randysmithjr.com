@@ -1,0 +1,90 @@
+/* The game sits on the site's own styles in ../assets/site.css */
+main{max-width:none;padding:0}
+[hidden]{display:none!important}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 28px;padding:0 5vw;min-height:60px;background:var(--forest);color:#fff}
+.top h1{font-size:22px}
+.top a{padding:10px 0;font-size:16px;text-decoration-color:#e9a27f}
+.top :focus-visible,#game :focus-visible{outline-color:#fff}
+#game{position:relative;height:calc(100svh - 60px);min-height:480px;background:#3b3a49 url(../img/derby.webp) center/cover;color:#fff;overflow:hidden}
+#cv,#ring{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cv{opacity:0;transition:opacity .5s;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.ready #cv{opacity:1}
+.on #cv{cursor:crosshair;touch-action:none}
+#cv:focus-visible{outline-offset:-4px}
+#ring{pointer-events:none;fill:none;stroke:#fff;stroke-width:3}
+#ring circle:first-child{fill:#16301f4d}
+#ring .now{fill:#f26a21b3}
+#ring circle:nth-child(2){stroke:#ffb27a;stroke-width:5}
+#ring path{stroke:#ffd23e}
+#wait{position:absolute;left:0;right:0;bottom:24px;margin:auto;width:fit-content;max-width:calc(100% - 32px);padding:10px 20px;background:var(--pine)}
+.ready #wait{display:none}
+#score{position:absolute;top:0;left:0;right:0;margin:0;padding:14px 5vw 34px;display:flex;gap:clamp(20px,5vw,64px);background:linear-gradient(#0c1f15d9,#0c1f1500);pointer-events:none}
+#score dt{font-size:15px;line-height:1.3;white-space:nowrap}
+#score dd{margin:0;font:400 34px/1.1 Graduate,Overpass,serif;white-space:nowrap}
+#outs{display:flex;gap:5px;height:37px;align-items:center}
+#outs i{width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+#outs i.x{background:#f26a21;border-color:#f26a21}
+#tools{position:absolute;top:12px;right:5vw;display:flex;gap:4px 20px}
+#tools button{min-height:44px;padding:8px 0;border:0;background:none;color:#fff;font-size:16px;text-decoration:underline;text-decoration-color:#e9a27f;text-decoration-thickness:2px;text-underline-offset:4px}
+#shout{position:absolute;left:0;right:0;top:19%;text-align:center;pointer-events:none;padding:0 12px}
+#shout b,#shout span{display:table;margin:0 auto;background:var(--pine);padding:6px 20px 3px}
+#shout b{font-size:clamp(32px,5.4vw,60px);line-height:1.1;font-weight:800}
+#shout span{font-size:18px;font-weight:700}
+#shout.hr b{background:#f26a21;color:#1c0d03}
+#card{position:absolute;left:5vw;bottom:clamp(16px,4vh,40px);width:min(420px,90vw);padding:20px 24px 22px;background:var(--paper) url(../img/paper.png);color:var(--pine);opacity:0;transition:opacity .5s}
+.ready #card{opacity:1}
+#card :focus-visible{outline-color:var(--clay)}
+#card h2{margin:0;font-size:34px}
+#line{margin:6px 0 14px;font-size:17px;line-height:1.4}
+#side{display:flex;gap:4px 18px;align-items:center;margin:-6px 0 8px}
+#side button{min-height:44px;padding:4px 0;border:0;border-bottom:3px solid transparent;background:none}
+#side [aria-pressed=true]{border-color:var(--clay);font-weight:700}
+#bars{display:grid;grid-template-columns:auto minmax(0,1fr) 1.6em;gap:4px 14px;align-items:center;font-size:16px;margin-bottom:18px}
+#bars span{height:9px;background:var(--sage)}
+#bars i{display:block;height:100%;background:var(--clay)}
+#bars b:nth-child(3n){font:400 18px/1.3 Graduate,Overpass,serif;text-align:right}
+#acts{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+#start{min-height:50px;padding:10px 22px;border:0;background:var(--clay);color:#fff;font-weight:700}
+#start:hover{background:#8f3f1d}
+#pick{min-height:44px;padding:4px 0;border:0;background:none;text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
+#pick:hover{text-decoration-thickness:3px}
+.below{max-width:1240px;margin:auto;padding:0 5vw}
+.below section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:48px 64px}
+.below section h2{margin-bottom:14px}
+#map{display:block;width:100%;height:auto;border:1px solid var(--pine);background:var(--sage)}
+#map text{font:400 19px Graduate,Overpass,serif;fill:#fff;text-anchor:middle}
+#map .tag{font:600 17px "Overpass Mono",monospace}
+.seats{fill:#8fa28a}.brick{fill:var(--clay)}.track{fill:#b98a63}.grass,.grass2{fill:#4c7f3a}.grass{stroke:#b98a63;stroke-width:24}.chalk{fill:none;stroke:#fff;stroke-width:2}
+.ray{stroke:#ffd9a0;stroke-width:1.5;opacity:.75}.gone{fill:#f26a21;stroke:#fff;stroke-width:2.5}.kept{fill:#fff;stroke:var(--pine);stroke-width:1.5}
+#best{list-style:none;margin:0;padding:0}
+#best li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 20px;padding:12px 0;border-top:1px solid var(--line);align-items:baseline}
+#best strong{font:400 24px/1 Graduate,Overpass,serif}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+dialog{width:min(780px,calc(100vw - 24px));height:min(780px,calc(100dvh - 24px));max-width:none;max-height:none;padding:0;border:0;background:var(--paper);color:var(--pine)}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#0c1f15bf}
+#dtop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:18px 20px 16px;border-bottom:1px solid var(--pine)}
+#dtop h2{font-size:30px}
+#shut{min-height:44px;padding:4px 8px;border:0;background:none;text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
+#find{grid-column:1/-1;width:100%;min-height:48px;padding:8px 14px;border:1px solid var(--pine);border-radius:0;background:#fff;color:var(--pine);font:400 17px/1.3 Overpass,sans-serif}
+#list{overflow-y:auto;overscroll-behavior:contain;padding:0 20px 20px;flex:1}
+#list h3{margin:24px 0 8px;font-size:22px}
+#list div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 28px}
+#list button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;min-height:58px;padding:9px 8px;text-align:left;line-height:1.3;border:0;border-top:1px solid var(--line);background:none}
+#list button:hover,#list button[aria-current=true]{background:var(--sage)}
+#list span{font-weight:700}
+#list small{grid-column:1;font-size:15px;color:var(--graphite)}
+#list em{grid-row:1/3;grid-column:2;align-self:center;text-align:center;font:400 22px/1 Graduate,Overpass,serif}
+#list em small{display:block;margin-top:4px;font:400 14px/1 Overpass,sans-serif}
+@media(max-width:600px){
+.top{min-height:52px;padding-block:3px;gap:0 10px;align-content:center}.top h1{font-size:clamp(13.5px,4.1vw,17px)}.top a{font-size:15px}
+#game{height:calc(100svh - 52px)}
+#score{padding-top:10px;gap:18px}#score dt{font-size:14px}#score dd{font-size:26px}
+#outs{height:29px;gap:3px}#outs i{width:10px;height:10px}
+#tools{top:auto;bottom:10px;left:5vw;justify-content:space-between}
+#card{bottom:62px;padding:16px 18px}#card h2{font-size:28px}#line{margin:4px 0 10px;font-size:16px}#bars{margin-bottom:14px}
+#shout{top:15%}
+.on::after{content:"";position:absolute;inset:auto 0 0;height:84px;background:linear-gradient(#0c1f1500,#0c1f15cc);pointer-events:none}
+#tools{z-index:1}
+}
+@media(max-height:560px) and (min-width:601px){.top{min-height:44px}#game{height:calc(100svh - 44px);min-height:300px}#card{width:min(400px,48vw);bottom:10px;padding:12px 18px}#line{margin:2px 0 8px}#bars{margin-bottom:10px}#card h2{font-size:26px}#shout{top:32%}#shout b{font-size:34px}}

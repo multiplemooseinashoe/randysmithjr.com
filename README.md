@@ -9,8 +9,15 @@ Push to `main`. GitHub Pages serves the repo root (Settings > Pages > Deploy fro
 - `assets/ballpark.js` runs the home run on the ballpark map and marks the matching career entry.
 - `assets/viewer.js` opens the published maps at full size. The large files are in `img/full/`.
 - `img/` holds the published maps, the Glasgow contours, the paper texture and the sharing images.
-- `derby/index.html` is the home run derby game, one self-contained page. Player stats are in the `HIT` and `PIT` lists.
+- `derby/` is the home run derby, a 3D game. `index.html` and `derby.css` are the page.
+  - `js/game.js` runs the round, input and scorekeeping. `js/play.js` has the swing and ball flight, `js/roster.js` the players and ratings.
+  - `js/park.js` builds the ballpark, `js/scene.js` the players, ball and cameras, `js/player.js` the moving figures, `js/sound.js` the sound.
+  - `js/park-data.js` (outlines) and `js/player-data.js` (body and motion) are generated files.
+  - `lib/` holds three.js 0.180.0 and its license.
+  - Open `/derby/#test` to get a `derby` object for scripted testing.
 - `404.html` is shown for any missing page.
 - `CNAME` holds the custom domain. Keep it.
 
 The ballpark map is in feet, north up, with the origin at 39.2839, -76.6217. Streets and buildings come from OpenStreetMap by way of Overture Maps, and the Glasgow contours from Mapzen Terrain Tiles. Keep both credits in the footer. The field, building and warehouse outlines are real; the seating, dugouts and roof details are illustrative.
+
+The derby's outlines come from the same OpenStreetMap and Overture data. Its movement comes from the CMU Graphics Lab Motion Capture Database, its figures from MakeHuman (CC0). Keep the credits in the derby footer. No team logos or player photos.
