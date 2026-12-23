@@ -39,7 +39,7 @@ function hitNote(h){const {dt}=g.tap;return h.la>43?'Too far under it':h.la<14?'
 function settle(){
   if(g.done)return;g.done=true;const h=g.hit,hr=h?.kind==='hr';
   if(hr){g.hr++;g.joy=1.25;g.far=Math.max(g.far,h.dist);
-    g.hits.push(h);call(h.brick?`Off ${park===camden?'the warehouse':'a building'}!`:h.street?'Onto Eutaw Street!':h.dist>=450?'Way gone!':'Gone!',`${h.dist} feet, ${h.ev} mph`,true);sound.roar(1);
+    g.hits.push(h);call(h.brick?`Off ${h.brick==='board'?'the scoreboard':park===camden?'the warehouse':'a building'}!`:h.street?'Onto Eutaw Street!':h.dist>=450?'Way gone!':'Gone!',`${h.dist} feet, ${h.ev} mph`,true);sound.roar(1);
     if(!calm.matches){if(park===camden||park.coors)S.fireworks();if(park===camden||park.coors)for(let i=0;i<4;i++)sound.burst(.16,.5,false,.5+i*.3)}
   }else{g.outs++;
     if(!h)call('Swing and a miss',missNote());

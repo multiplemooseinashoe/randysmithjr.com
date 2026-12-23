@@ -1,6 +1,6 @@
 // Where you can play: Camden Yards and the full-size fields in Denver.
 // Denver measurements come from ../../diamonds/fields.js, the same file the Baseball in Denver map uses.
-import {fence,ground,inPitch,outline} from './park.js';
+import {fence,ground,inPitch,outline,offBoard} from './park.js';
 import data from './park-data.js';
 const R2D=180/Math.PI;
 export const inside=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[u,v]=p[j];if((b>y)!==(v>y)&&x<(u-a)*(y-b)/(v-b)+a)c=!c}return c};
@@ -10,7 +10,7 @@ const HOME=17;                     // feet above sea level at Camden Yards
 export const FENCE=8,OPEN=350;     // assumed fence height, and the home run line where there's no fence
 const COORS=[347,390,415,375,350]; // published distances
 
-export const camden={id:'camden',u:'camden-yards',name:'Camden Yards',place:'Baltimore',e:HOME,air:1,d:[333,363,410,373,318],fence,ground,inPitch,outline,hits:(x,y,z)=>z<119&&inside(data.ware,x,y),wall:'warehouse'};
+export const camden={id:'camden',u:'camden-yards',name:'Camden Yards',place:'Baltimore',e:HOME,air:1,d:[333,363,410,373,318],fence,ground,inPitch,outline,hits:(x,y,z)=>offBoard(x,y,z)?'board':z<119&&inside(data.ware,x,y),wall:'warehouse'};
 
 const steps=a=>{const p=[];let x=0,y=0;for(let i=0;i<a.length;i+=2)p.push([x+=a[i],y+=a[i+1]]);return p};
 function denver(f){
