@@ -1,0 +1,379 @@
+import { TILE, VIEW_H, VIEW_W } from './config.js';
+import { canvas } from './art.js';
+import { isThawing, spriteTurning } from './enemies.js';
+import { buildGround, dither, hash, Sky } from './scenery.js';
+// 3 by 5 numerals for points, one octal digit per row.
+const DIGITS = { '0': '75557', '1': '26227', '2': '71747', '3': '71317', '4': '55711', '5': '74717', '6': '74757', '7': '71122', '8': '75757', '9': '75717', '+': '02720' };
+/** Draws a run. Holds only things that don't affect play: camera, particles, snow. */
+export class View {
+    constructor(el, level, art) {
+        this.el = el;
+        this.level = level;
+        this.art = art;
+        this.camX = 0;
+        this.camY = 60;
+        this.bits = [];
+        this.labels = [];
+        this.flash = new Map();
+        this.clock = 0;
+        this.lookX = 0;
+        this.iris = 0;
+        this.calm = false;
+        this.x = 0;
+        this.y = 0;
+        el.width = VIEW_W;
+        el.height = VIEW_H;
+        const g = el.getContext('2d', { alpha: false });
+        if (!g)
+            throw new Error('This browser can’t draw the game.');
+        this.g = g;
+        this.sky = new Sky(level);
+        this.ground = buildGround(level);
+    }
+    /** Jump the camera straight to the player, for a new run or a respawn. */
+    snap(run) {
+        this.lookX = 0;
+        const [x, y] = this.target(run);
+        this.camX = x;
+        this.camY = y;
+    }
+    reset(run) {
+        this.bits = [];
+        this.labels = [];
+        this.flash.clear();
+        this.iris = 0;
+        this.snap(run);
+    }
+    target(run) {
+        const p = run.player;
+        const x = p.x + p.w / 2 - VIEW_W * 0.42 + this.lookX;
+        const y = p.y + p.h - VIEW_H * 0.66;
+        return [Math.max(0, Math.min(this.level.w * TILE - VIEW_W, x)), Math.max(0, Math.min(this.level.h * TILE - VIEW_H, y))];
+    }
+    update(run, dt) {
+        this.clock += dt;
+        const p = run.player;
+        this.lookX += ((p.facing > 0 ? 0 : -44) - this.lookX) * Math.min(1, dt * 2);
+        const [tx, ty] = this.target(run);
+        this.camX += (tx - this.camX) * Math.min(1, dt * 9);
+        // Small hops shouldn't rock the view.
+        const slack = p.grounded ? 0 : 26;
+        const dy = ty - this.camY;
+        if (Math.abs(dy) > slack)
+            this.camY += (dy - Math.sign(dy) * slack) * Math.min(1, dt * (p.grounded ? 5 : 9));
+        this.camY = Math.max(0, Math.min(this.level.h * TILE - VIEW_H, this.camY));
+        this.iris = Math.max(0, this.iris - dt * 1.6);
+        for (const [id, t] of this.flash)
+            t <= dt ? this.flash.delete(id) : this.flash.set(id, t - dt);
+        for (const b of this.bits) {
+            b.vy += b.gravity * dt;
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            b.life -= dt;
+        }
+        this.bits = this.bits.filter((b) => b.life > 0);
+        for (const l of this.labels) {
+            l.y -= 22 * dt;
+            l.life -= dt;
+        }
+        this.labels = this.labels.filter((l) => l.life > 0);
+        for (const b of run.bolts)
+            if (Math.random() < 0.5)
+                this.bit(b.x - b.dir * 5, b.y, 8, '#a4dcee', 0.3, 0);
+    }
+    bit(x, y, speed, color, life, gravity = 220, size = 1) {
+        const a = Math.random() * Math.PI * 2;
+        const v = speed * (0.4 + Math.random() * 0.6);
+        this.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * (0.6 + Math.random() * 0.4), color, size, gravity });
+    }
+    burst(n, x, y, speed, colors, life, gravity = 220, big = 1) {
+        if (this.calm)
+            n = Math.ceil(n / 3);
+        for (let i = 0; i < n; i++)
+            this.bit(x + (Math.random() - 0.5) * 8, y + (Math.random() - 0.5) * 8, speed, colors[i % colors.length], life, gravity, 1 + Math.floor(Math.random() * big));
+    }
+    handle(e, run) {
+        const ice = ['#f3f8fa', '#c4ebf5', '#a4dcee', '#579fc7'];
+        switch (e.type) {
+            case 'jump':
+            case 'land':
+                this.burst(4, e.x, e.y, 26, ['#f3f8fa', '#c4e4ef'], 0.3, 60);
+                break;
+            case 'cast':
+                this.burst(4, e.x, e.y, 30, ['#fff3cf', '#e3cd92'], 0.25, 0);
+                break;
+            case 'fizzle':
+                this.burst(5, e.x, e.y, 34, ice, 0.3, 60);
+                break;
+            case 'freeze':
+                this.burst(12, e.x, e.y, 60, ice, 0.4, 40);
+                for (const n of run.enemies)
+                    if (Math.abs(n.x + n.w / 2 - e.x) < 1)
+                        this.flash.set(n.id, 0.12);
+                break;
+            case 'thaw':
+                this.burst(6, e.x, e.y, 30, ['#a4dcee', '#579fc7'], 0.4);
+                break;
+            case 'defeat': {
+                const fur = { penguin: ['#25313f', '#f3f8fa', '#d2555f'], troll: ['#5f9088', '#96c0ac', '#f3f8fa'], bear: ['#f6ead2', '#cdb088', '#f3f8fa'], sprite: ['#cbb0f0', '#8a6bc8', '#f3f8fa'] }[e.kind];
+                this.burst(e.shattered ? 30 : 16, e.x, e.y, e.shattered ? 120 : 80, e.shattered ? ice : fur, 0.75, 260, 3);
+                this.labels.push({ x: e.x, y: e.y - 12, text: `+${e.points}`, life: 0.9 });
+                break;
+            }
+            case 'flake':
+                this.burst(7, e.x, e.y, 44, ['#ffffff', '#e3cd92', '#a4dcee'], 0.4, 0);
+                this.labels.push({ x: e.x, y: e.y - 6, text: `+${e.points}`, life: 0.6 });
+                break;
+            case 'hurt':
+                this.burst(10, e.x, e.y - 10, 70, ['#d2555f', '#f3f8fa'], 0.4);
+                break;
+            case 'icicle':
+                this.burst(12, e.x, e.y, 70, ice, 0.5, 260, 2);
+                break;
+            case 'checkpoint':
+                this.burst(24, e.x, e.y, 70, ['#fff3cf', '#e3cd92', '#f3f8fa'], 0.8, 40);
+                break;
+            case 'respawn':
+                this.snap(run);
+                this.iris = 1;
+                break;
+            case 'gate':
+                this.burst(40, e.x, e.y - 20, 90, ['#fff3cf', '#e3cd92', '#ffffff', '#a4dcee'], 1.2, 30, 2);
+        }
+    }
+    put(s, facing, cx, feet) {
+        this.g.drawImage(facing > 0 ? s.right : s.left, Math.round(cx - s.w / 2 - this.x), Math.round(feet - s.h - this.y));
+    }
+    draw(run, showPlayer = true) {
+        const g = this.g;
+        const t = this.clock;
+        const X = (this.x = Math.round(this.camX));
+        const Y = (this.y = Math.round(this.camY));
+        this.sky.draw(g, X, Y);
+        if (!this.calm)
+            this.snowfall(X, Y, 0.45, 34, 20, '#c4e4ef', 1);
+        this.water(X, Y);
+        g.drawImage(this.ground, X, Y, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
+        this.smoke(X, Y);
+        const inView = (x, m = 40) => x > X - m && x < X + VIEW_W + m;
+        for (const s of this.level.signs)
+            if (inView(s.x))
+                this.put(this.art.sign, 1, s.x, s.y + 2);
+        const cp = this.level.checkpoint;
+        if (inView(cp.x))
+            this.lantern(cp.x, cp.y, run.checkpoint);
+        const gate = this.level.gate;
+        if (inView(gate.x, 80))
+            for (let i = 0; i < 5; i++) {
+                const a = t * 0.7 + i * 1.3;
+                g.fillStyle = '#ffffff';
+                g.fillRect(Math.round(gate.x + Math.sin(a) * 11 - X), Math.round(gate.y - 4 - ((t * 9 + i * 8) % 34) - Y), 1, 1);
+            }
+        for (const f of this.level.flakes) {
+            if (run.taken.has(f.id) || !inView(f.x))
+                continue;
+            const turn = this.calm ? 0 : [0, 0, 0, 1][Math.floor(t * 5 + f.id * 0.7) % 4];
+            this.put(this.art.flake[turn], 1, f.x, f.y + 6 + (this.calm ? 0 : Math.round(Math.sin(t * 2.4 + f.id) * 1.5)));
+        }
+        for (const i of run.icicles) {
+            if (i.state === 'gone' ? i.timer > 0.6 : !inView(i.x))
+                continue;
+            const shake = i.state === 'shaking' ? (Math.floor(t * 24) % 2 ? 1 : -1) : 0;
+            this.put(this.art.icicle, 1, i.x + shake, i.y + 15);
+            if (i.state === 'shaking' && Math.random() < 0.2)
+                this.bit(i.x, i.y + 2, 12, '#c4ebf5', 0.4);
+        }
+        for (const e of run.enemies)
+            if (e.alive && inView(e.x))
+                this.enemy(e);
+        if (showPlayer)
+            this.princess(run);
+        for (const b of run.bolts) {
+            const s = this.art.bolt[Math.floor(t * 16) % 2];
+            g.drawImage(s.right, Math.round(b.x - s.w / 2 - X), Math.round(b.y - s.h / 2 - Y));
+        }
+        for (const b of this.bits) {
+            g.fillStyle = b.color;
+            g.fillRect(Math.round(b.x - X), Math.round(b.y - Y), b.size, b.size);
+        }
+        for (const l of this.labels)
+            this.number(l.text, Math.round(l.x - X), Math.round(l.y - Y));
+        if (!this.calm)
+            this.snowfall(X, Y, 1.15, 26, 34, '#ffffff', 2);
+        if (this.iris > 0) {
+            const n = Math.min(16, Math.round(this.iris * 16));
+            g.drawImage(dither(n), 0, 0);
+        }
+        if (run.phase === 'entering') {
+            const n = Math.round(Math.max(0, run.phaseTime - 1.2) / 0.6 * 16);
+            if (n > 0)
+                g.drawImage(dither(Math.min(16, n)), 0, 0);
+        }
+    }
+    /** The title art above whatever the camera is showing. */
+    drawTitle() {
+        const l = this.art.logo;
+        this.g.drawImage(l, Math.round((VIEW_W - l.width) / 2), 22);
+    }
+    number(text, cx, y) {
+        const g = this.g;
+        const x = Math.round(cx - text.length * 2);
+        for (const pass of [0, 1]) {
+            let px = x;
+            for (const ch of text) {
+                [...DIGITS[ch]].forEach((row, r) => {
+                    for (let c = 0; c < 3; c++) {
+                        if (!(Number(row) & (4 >> c)))
+                            continue;
+                        g.fillStyle = pass ? '#fff3cf' : '#141d31';
+                        if (pass)
+                            g.fillRect(px + c, y + r, 1, 1);
+                        else
+                            g.fillRect(px + c - 1, y + r - 1, 3, 3);
+                    }
+                });
+                px += 4;
+            }
+        }
+    }
+    snowfall(X, Y, depth, n, speed, color, big) {
+        const g = this.g;
+        const cave = this.level.cave;
+        g.fillStyle = color;
+        for (let i = 0; i < n; i++) {
+            const drift = Math.sin(this.clock * 0.8 + i) * 8;
+            const sx = (((hash(i, 21) * 400 + drift - X * depth) % 360) + 360) % 360 - 20;
+            const sy = (((hash(i, 22) * 220 + this.clock * speed * (0.7 + hash(i, 23) * 0.6) - Y * depth) % 200) + 200) % 200 - 10;
+            if (sx + X > cave.x && sx + X < cave.x + cave.w)
+                continue; // no snow indoors
+            const size = hash(i, 24) > 0.8 ? big : 1;
+            g.fillRect(Math.round(sx), Math.round(sy), size, size);
+        }
+    }
+    water(X, Y) {
+        const g = this.g;
+        for (const w of this.level.water) {
+            const l = Math.max(0, w.x - X);
+            const r = Math.min(VIEW_W, w.x + w.w - X);
+            if (r <= l)
+                continue;
+            const top = 15 * TILE + 6 - Y;
+            g.fillStyle = '#23507c';
+            g.fillRect(l, top, r - l, VIEW_H);
+            for (let sx = Math.floor(l); sx < r; sx++) {
+                const wx = sx + X;
+                const y = top + Math.round(Math.sin(wx / 7 + this.clock * 2) * 1.2);
+                g.fillStyle = '#c4ebf5';
+                g.fillRect(sx, y, 1, 1);
+                g.fillStyle = '#4b93bf';
+                g.fillRect(sx, y + 1, 1, 3);
+                if ((wx + Math.floor(this.clock * 6)) % 19 < 6)
+                    g.fillRect(sx, top + 12, 1, 1);
+                if ((wx + 9 - Math.floor(this.clock * 4)) % 23 < 5)
+                    g.fillRect(sx, top + 21, 1, 1);
+            }
+        }
+    }
+    smoke(X, Y) {
+        const h = this.level.hut;
+        if (h.x < X - 100 || h.x > X + VIEW_W + 40)
+            return;
+        for (let i = 0; i < 5; i++) {
+            const life = (this.clock * 0.35 + i / 5) % 1;
+            const s = 2 + Math.floor(life * 4);
+            this.g.fillStyle = life > 0.6 ? '#3b5674' : '#55718f';
+            this.g.fillRect(Math.round(h.x + 50 + Math.sin(life * 5 + i) * 3 + life * 9 - X), Math.round(h.y - 64 - life * 34 - Y), s, s);
+        }
+    }
+    lantern(x, y, lit) {
+        const g = this.g;
+        const sx = Math.round(x - this.x);
+        const sy = Math.round(y - this.y);
+        if (lit) {
+            const r = 20 + Math.round(Math.sin(this.clock * 7) * 1.2);
+            g.fillStyle = '#e3cd92';
+            for (let dy = -r; dy <= r; dy++)
+                for (let dx = -r; dx <= r; dx++) {
+                    const d = Math.hypot(dx, dy) / r;
+                    if (d < 1 && ((dx + dy) & 1) === 0 && (dx & 1) === 0 && hash(dx, dy) > d)
+                        g.fillRect(sx + dx, sy - 26 + dy, 1, 1);
+                }
+        }
+        g.fillStyle = '#141d31';
+        g.fillRect(sx - 2, sy - 22, 5, 23);
+        g.fillStyle = '#7a5140';
+        g.fillRect(sx - 1, sy - 22, 3, 22);
+        g.fillStyle = '#f3f8fa';
+        g.fillRect(sx - 4, sy - 2, 9, 3);
+        this.put(lit ? this.art.lanternOn : this.art.lanternOff, 1, x + 1, y - 20);
+    }
+    enemy(e) {
+        const set = this.art[e.kind];
+        const cx = e.x + e.w / 2;
+        const feet = e.y + e.h + 1;
+        if (this.flash.has(e.id))
+            return this.put(set.white[0], e.facing, cx, feet);
+        if (e.frozen > 0) {
+            // The shell flickers and shivers before it gives way.
+            const thaw = isThawing(e);
+            const blink = thaw && Math.floor(e.frozen * 12) % 2 === 0;
+            return this.put(blink ? set.walk[0] : set.frozen, e.facing, cx + (thaw && !this.calm ? (Math.floor(e.frozen * 20) % 2) : 0), feet + (blink ? 0 : 1));
+        }
+        const step = Math.floor(e.stride / 6) % 2;
+        let s = set.walk[step];
+        let dx = 0;
+        if (e.kind === 'penguin' && e.mode === 'slide')
+            s = set.extra.slide;
+        if (e.kind === 'sprite')
+            s = set.walk[Math.floor(this.clock * 5) % 2];
+        if (e.kind === 'bear' && e.mode === 'warn')
+            s = set.extra.up;
+        if (e.mode === 'warn') {
+            dx = this.calm ? 0 : Math.floor(this.clock * 20) % 2;
+            const g = this.g;
+            const x = Math.round(cx - this.x);
+            const y = Math.round(e.y - this.y) - 13;
+            g.fillStyle = '#141d31';
+            g.fillRect(x - 2, y - 1, 5, 10);
+            g.fillStyle = '#ffd86b';
+            g.fillRect(x - 1, y, 3, 5);
+            g.fillRect(x - 1, y + 6, 3, 2);
+        }
+        if (e.kind === 'sprite') {
+            const turning = spriteTurning(e);
+            if (turning && Math.floor(this.clock * 10) % 2)
+                s = set.white[0];
+            for (let i = 0; i < 3; i++) {
+                const a = this.clock * 2 + i * 2.1;
+                this.g.fillStyle = turning ? '#ffffff' : '#cbb0f0';
+                this.g.fillRect(Math.round(cx + Math.cos(a) * 12 - this.x), Math.round(e.y + 6 + Math.sin(a) * 9 - this.y), 1, 1);
+            }
+        }
+        this.put(s, e.facing, cx + dx, feet);
+    }
+    princess(run) {
+        const p = run.player;
+        const a = this.art.princess;
+        if (p.invulnerable > 0 && run.phase === 'running' && Math.floor(p.invulnerable * 14) % 2)
+            return;
+        let s;
+        const moving = Math.abs(p.vx) > 8;
+        if (run.phase === 'down' || run.phase === 'over' || p.stunned > 0)
+            s = a.hurt;
+        else if (!p.grounded)
+            s = p.casting > 0 ? a.castAir : p.vy < 20 ? a.jump : a.fall;
+        else if (moving)
+            s = (p.casting > 0 ? a.castRun : a.run)[Math.floor(p.stride / 7) % 6];
+        else
+            s = p.casting > 0 ? a.cast : a.idle[Math.floor(this.clock * 1.6) % 2];
+        // The wand sticks out in front, so the sprite's middle isn't hers.
+        this.put(s, p.facing, p.x + p.w / 2 + p.facing * 3, p.y + p.h + 1);
+    }
+    /** A small picture of a sprite, for the page around the game. */
+    static picture(s, scale) {
+        const [c, g] = canvas(s.w * scale, s.h * scale);
+        g.imageSmoothingEnabled = false;
+        g.drawImage(s.right, 0, 0, c.width, c.height);
+        return c;
+    }
+}

@@ -1,0 +1,42 @@
+// Every number worth tuning. Lengths are logical pixels, times are seconds.
+export const TILE = 16;
+export const VIEW_W = 320;
+export const VIEW_H = 180;
+export const STEP = 1 / 60;
+export const PLAYER = {
+    w: 10,
+    h: 20,
+    speed: 80,
+    accel: 520,
+    decel: 640,
+    iceAccel: 230,
+    iceDecel: 85,
+    airAccel: 420,
+    airDecel: 220,
+    gravity: 460,
+    maxFall: 235,
+    // The first draft of the spec had 165, which can't clear a two-tile step.
+    jump: 200,
+    jumpCut: 70,
+    stompBounce: 130,
+    coyote: 0.1,
+    buffer: 0.12,
+    hearts: 3,
+    invulnerable: 1.25,
+    knockback: 0.28,
+};
+export const WAND = { speed: 180, cooldown: 0.35, range: 96, freeze: 4, thawWarning: 1.2 };
+export const SCORE = {
+    flake: 25,
+    penguin: 100,
+    troll: 200,
+    bear: 250,
+    sprite: 150,
+    palace: 1000,
+    heart: 250,
+    allFlakes: 500,
+    perSecond: 10,
+    parTime: 300,
+    maxTime: 3000,
+};
+export const DEAD_ZONE = 0.25;

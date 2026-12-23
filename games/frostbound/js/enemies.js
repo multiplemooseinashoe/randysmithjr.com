@@ -1,0 +1,113 @@
+import { PLAYER, TILE, WAND } from './config.js';
+import { floorAt, moveBody, solidAt } from './physics.js';
+const SIZE = { penguin: [12, 14], troll: [16, 19], bear: [16, 13], sprite: [12, 12] };
+export function createEnemy(spawn) {
+    const [w, h] = SIZE[spawn.kind];
+    return {
+        id: spawn.id,
+        kind: spawn.kind,
+        alive: true,
+        x: spawn.x - w / 2,
+        y: spawn.y - h,
+        w,
+        h,
+        vx: 0,
+        vy: 0,
+        grounded: true,
+        facing: -1,
+        mode: spawn.kind === 'bear' ? 'rest' : 'walk',
+        timer: 1 + (spawn.id % 3) * 0.5,
+        frozen: 0,
+        homeX: spawn.x,
+        homeY: spawn.y - h,
+        range: spawn.range,
+        phase: spawn.id,
+        stride: 0,
+    };
+}
+/** True when the ice sprite is about to turn around. It glows just before. */
+export function spriteTurning(e) {
+    const c = Math.cos(e.phase);
+    return Math.abs(c) > 0.8 && Math.sin(e.phase) * c < 0;
+}
+/** Can this enemy take another step forward without walking off a ledge or into a wall? */
+function pathClear(level, e) {
+    const ahead = e.facing > 0 ? e.x + e.w + 2 : e.x - 2;
+    return floorAt(level, ahead, e.y + e.h + 2) && !solidAt(level, ahead, e.y + e.h - 4);
+}
+function sees(e, target, reach) {
+    const dx = target.x + target.w / 2 - (e.x + e.w / 2);
+    const dy = target.y + target.h - (e.y + e.h);
+    return Math.abs(dx) < reach && Math.abs(dy) < 28;
+}
+export function stepEnemy(level, e, target, dt) {
+    if (e.frozen > 0) {
+        e.frozen = Math.max(0, e.frozen - dt);
+        if (e.kind !== 'sprite') {
+            e.vx = 0;
+            e.vy = Math.min(PLAYER.maxFall, e.vy + PLAYER.gravity * dt);
+            moveBody(level, e, dt);
+        }
+        return;
+    }
+    e.timer -= dt;
+    if (e.kind === 'sprite') {
+        // Side to side, dipping through the middle of each pass.
+        e.phase += dt * 1.25;
+        const oldX = e.x;
+        e.x = e.homeX - e.w / 2 + Math.cos(e.phase) * e.range;
+        e.y = e.homeY + Math.sin(e.phase) ** 2 * TILE * 0.65;
+        if (Math.abs(e.x - oldX) > 0.05)
+            e.facing = e.x > oldX ? 1 : -1;
+        return;
+    }
+    let speed = 0;
+    const past = (e.x + e.w / 2 - e.homeX) * e.facing > e.range;
+    const face = () => (e.facing = target.x + target.w / 2 > e.x + e.w / 2 ? 1 : -1);
+    if (e.kind === 'penguin') {
+        if (e.timer <= 0) {
+            e.mode = e.mode === 'walk' ? 'slide' : 'walk';
+            e.timer = e.mode === 'slide' ? 0.6 : 2.6;
+        }
+        speed = e.mode === 'slide' ? 52 : 22;
+        if (past || !pathClear(level, e))
+            e.facing = e.facing > 0 ? -1 : 1;
+    }
+    else {
+        const troll = e.kind === 'troll';
+        if (e.mode === 'walk' || e.mode === 'rest') {
+            if (troll) {
+                speed = 16;
+                if (past || !pathClear(level, e))
+                    e.facing = e.facing > 0 ? -1 : 1;
+            }
+            else if (sees(e, target, 150))
+                face();
+            if (e.timer <= 0 && sees(e, target, troll ? 68 : 86)) {
+                face();
+                e.mode = 'warn';
+                e.timer = troll ? 0.5 : 0.7;
+                speed = 0;
+            }
+        }
+        else if (e.mode === 'warn') {
+            if (e.timer <= 0) {
+                e.mode = 'charge';
+                e.timer = troll ? 0.75 : 0.65;
+            }
+        }
+        else {
+            speed = troll ? 58 : 84;
+            if (e.timer <= 0 || !pathClear(level, e)) {
+                speed = 0;
+                e.mode = troll ? 'walk' : 'rest';
+                e.timer = 1.6;
+            }
+        }
+    }
+    e.vx = speed * e.facing;
+    e.stride += speed * dt;
+    e.vy = Math.min(PLAYER.maxFall, e.vy + PLAYER.gravity * dt);
+    moveBody(level, e, dt);
+}
+export const isThawing = (e) => e.frozen > 0 && e.frozen < WAND.thawWarning;

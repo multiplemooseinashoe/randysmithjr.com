@@ -18,6 +18,11 @@ Push to `main`. GitHub Pages serves the repo root (Settings > Pages > Deploy fro
   - `js/denver.js` builds a Denver field in 3D. `js/denver-data.js` is generated: buildings, streets, trees and the mountain horizon around each one.
   - A finished round is saved in the browser as `derby-round`, with where every ball would land at each field, so the Denver map can draw it.
   - Open `/derby/#test` to get a `derby` object for scripted testing.
+- `games/frostbound/` is Frostbound, an 8-bit platformer. The files in its `js/` folder are compiled from the TypeScript in `tools/frostbound/src/`, so change those and run `npx -p typescript@6.0.2 tsc -p tools/frostbound`.
+  - `config.ts` holds every tuning number, `level.ts` the level, `art.ts` the sprites (drawn as text) and `scenery.ts` the backgrounds. `sim.ts` runs the rules and knows nothing about the page.
+  - `node --test tools/frostbound/test/*.test.mjs` (Node 22 or later) checks the rules, that all 50 snowflakes can be reached, and that a simple bot can finish.
+  - High scores are in the browser under `frostbound:v1:highScores`, and custom controller buttons under `frostbound:v1:padMaps`.
+  - Open `/games/frostbound/#test` to get a `frostbound` object for scripted testing.
 - `diamonds/` is the Baseball in Denver map. `fields.js` holds the diamonds and `parks.js` the 30 big-league parks to compare with. To mark a field as played on, add its `id` from `fields.js` to the `PLAYED` list at the top of `map.js`. `base.js` and `near.js` hold the map itself, and `photo/` the 2022 aerial photos. Keep the credits in its footer. The home page shows it with `img/diamonds.webp`, or `img/diamonds-small.webp` on phones.
 - `places/` is Everywhere I've Lived: nine SVG maps in `places/maps/`, each 2 km square, 1000 units wide, north up. Entries 05 and 07 share `glover-park.svg`. Frames are centered on public place labels. Never add dates, addresses or the current neighborhood. The home page shows three unlabeled crops, `img/places-*.svg`.
 - `panorama/` is The Front Range from City Park. `panorama.js` draws the labels, compass and cross-sections over the terrain drawing.

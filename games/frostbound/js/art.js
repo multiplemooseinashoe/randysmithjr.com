@@ -1,0 +1,372 @@
+// All of the pixel art, drawn for this game as text. Each letter is a colour.
+export const COLORS = {
+    k: '#141d31', // outline
+    w: '#f3f8fa', // snow white
+    f: '#a4dcee', // frost blue
+    b: '#579fc7', // princess blue
+    d: '#2f6490', // deep blue
+    s: '#6689ab', // ice shadow
+    g: '#e3cd92', // crown gold
+    y: '#b98a45', // gold shadow
+    p: '#f3c9a9', // skin
+    q: '#d9987c', // skin shadow
+    n: '#4a2f4f', // dark plum hair
+    m: '#6d4569', // hair light
+    r: '#d2555f', // berry red
+    R: '#97394a',
+    P: '#25313f', // penguin
+    Q: '#465a6e',
+    T: '#5f9088', // troll
+    t: '#3c625f',
+    u: '#96c0ac',
+    c: '#eadfc4', // horn
+    B: '#f6ead2', // bear cub
+    e: '#cdb088',
+    v: '#cbb0f0', // ice sprite
+    V: '#8a6bc8',
+    o: '#7a5140', // wood
+    O: '#54362f',
+    z: '#a3714f',
+    G: '#3b7072', // pine
+    H: '#28535c',
+};
+const BODY = [
+    '......g..g..g.......',
+    '......gg.g.gg.......',
+    '......gygrgyg.......',
+    '.....bffffffff......',
+    '....bffffffffff.....',
+    '...bbffnnnnnnff.....',
+    '...bbfnnmppppnf.....',
+    '...bbfnnpppppp......',
+    '...bbfnnpkppkp......',
+    '...bbfnnpkppkp......',
+    '...dbbnnqpppqp......',
+    '....dbbnnpppp.......',
+    '....ddwwwwwww.......',
+    '...bbbbwwgwwb.......',
+    '..bbbbffwwwff.......',
+    '..bbbdffwwwff.......',
+    '..bbddsggggys.......',
+    '.bbbddffwwwff.......',
+    '.bbbddffwwwwff......',
+    '.bbdddffwwwwff......',
+    '..bd.sffwwwwffs.....',
+];
+const LEGS = {
+    stand: ['......dd..dd........', '......dd..dd........', '......nnn.nnn.......'],
+    run1: ['.....dd...ddd.......', '...ddd......dd......', '...nn.......nnn.....'],
+    run2: ['.....ddd..dd........', '....nnd...dd........', '....n.....nnn.......'],
+    run3: ['.......dddd.........', '.......dddd.........', '.......nnnnn........'],
+    jump: ['.....ddd..ddd.......', '....ddd....nnn......', '....nn..............'],
+    fall: ['.....dd....dd.......', '....dd.....dd.......', '....nnn....nnn......'],
+};
+/** The cape streaming out behind her. */
+const CAPE = {
+    run: ['..bb................', '.bbbb...............', 'bbbbd...............', 'bbbdd...............', 'bbdd................', '.dd.................'],
+    jump: ['....................', '.bb.................', '.bbb................', 'bbbb................', 'bbbd................', 'bbdd................', 'bbd.................', '.d..................'],
+    fall: ['bb..................', 'bbbb................', 'bbbbb...............', '.bbdd...............', '..dd................'],
+};
+/** Wand arm: held up at rest, straight out when casting. */
+const ARM = {
+    rest: { at: [12, 8], grid: ['...g...', '..ggg..', '.ggwgg.', '..ggg..', '...o...', '...o...', 'bb.o...', 'bfpp...', '...o...', '...o...'] },
+    cast: { at: [11, 11], grid: ['.........g..', '........ggg.', 'bfffpoooggwgg', '.bb.....ggg.', '.........g..'] },
+    up: { at: [12, 3], grid: ['...g...', '..ggg..', '.ggwgg.', '..ggg..', '...o...', '...o...', '...o...', '..pp...', '.ff....', 'bf.....', 'b......'] },
+};
+function stamp(w, h, ...parts) {
+    const out = Array.from({ length: h }, () => Array(w).fill('.'));
+    for (const [grid, ox, oy] of parts)
+        grid.forEach((row, y) => {
+            for (let x = 0; x < row.length; x++)
+                if (row[x] !== '.' && out[y + oy]?.[x + ox] !== undefined)
+                    out[y + oy][x + ox] = row[x];
+        });
+    return out.map((r) => r.join(''));
+}
+function princess(legs, arm, cape, bob = 0) {
+    const a = ARM[arm];
+    const parts = [];
+    if (cape)
+        parts.push([CAPE[cape], 1, 14 + bob]);
+    parts.push([LEGS[legs], 3, 22], [BODY, 3, 1 + bob], [a.grid, 3 + a.at[0], 1 + a.at[1] + bob]);
+    return stamp(28, 25, ...parts);
+}
+const PENGUIN_TOP = [
+    '.....PPPPPP.....',
+    '....PQPPPPPP....',
+    '....PPPPwwPww...',
+    '...PPPPwwwwww...',
+    '...PPPPwkwwkw...',
+    '...PPPPwkwwkw...',
+    '...PPPPwwggggg..',
+    '....PPPPwwyyy...',
+    '..rrrrrrrrrrr...',
+    '..RrPPwwwwww....',
+    '..rrPPwwwwwww...',
+    '.PRrPPwwwwwww...',
+    '.PPPPPwwwwwww...',
+    '..PPPPwwwwwwf...',
+    '...PPPPwwwff....',
+];
+const PENGUIN_SLIDE = [
+    '........rr........',
+    '......PPPrrPPPP...',
+    '...PPPPPPrrPPPPP..',
+    '..PPQQPPPrrPwwwww.',
+    'g.PPPPPPPrrPwkwkw.',
+    'ggPPPPPPPrrwwkwkw.',
+    'ggPPPwwwwrrwwwgggg',
+    '.gPwwwwwwrrwwwwyy.',
+    '..fwwwwwwwwwwwwf..',
+    '....fffffffffff...',
+];
+const TROLL = [
+    '...c...........c......',
+    '..cc..wwwwww...cc.....',
+    '..ccwwwwwwwwwwcc......',
+    '...ccwwTwwwTwwc.......',
+    '....tTTTTTTTTTTt......',
+    '....tTTTTTTTTTTT......',
+    '...ttTTkkTTTTkkT......',
+    '...ttTTwkTTTTwkT......',
+    '...ttTTwkTuuuwkT......',
+    '..tttTTTTuuuuuTT......',
+    '..ttTTTTTuuuuuTT......',
+    '..ttTTTwTTTTTTwTT.....',
+    '.tttTTTwkkkkkkwTTT....',
+    '.tuTTTTTTTTTTTTTTuT...',
+    'ttTTTtTTTuuuuTTTtTTT..',
+    'ttTTttTTuuuuuuTTttTT..',
+    'ttTttTTTuuuuuuTTTtTT..',
+    'cTT.tTTTTuuuuTTTT.TTc.',
+    '.cc.ttTTTTTTTTTTt.cc..',
+];
+const TROLL_LEGS = [
+    ['....ttTTT..tTTTt......', '....tTTTt..tTTTt......', '...ccccc..ccccc.......'],
+    ['...ttTTT....tTTTt.....', '..tTTTt......tTTTt....', '..cccc.......ccccc....'],
+];
+const BEAR = [
+    '............eB....Be..',
+    '...........eqBBBBBBqB.',
+    '...........BBBBBBBBBB.',
+    '..........BBBBBBBBBBBB',
+    '..........BBBkBBBBkBBB',
+    '....BBBBBBBBBkBwwBkBBB',
+    '..BBBBBBBBBBqBwkkwBqBB',
+    '.BBBBBBBBBBBBBwwwwBBB.',
+    'BBBBBBBBBBBBBBBwwBBB..',
+    'eBBBBBBBBBBBeeeeeee...',
+    'eBBBBBBBBBBBBBBBBB....',
+    'eeBBBBBBBBBBBBBBBe....',
+    '.eeBBBBBBBBBBBBBBe....',
+];
+const BEAR_LEGS = [
+    ['.eBBBe.....eBBBe......', '.kBkBk.....kBkBk......'],
+    ['..eBBBe...eBBBe.......', '...kBkBk.kBkBk........'],
+];
+/** Up on its back legs, about to rush. */
+const BEAR_UP = [
+    '.......eB....Be.......',
+    '......eqBBBBBBqB......',
+    '......BBBBBBBBBB......',
+    '.....BBBkBBBBkBBB.....',
+    '.....BBBkBwwBkBBB.....',
+    '..BB.BBqBwkkwBqBB.BB..',
+    '..BBBBBBBwRRwBBBBBBB..',
+    '...BBBBBBBwwBBBBBBB...',
+    '....BBBBeeeeeeBBB.....',
+    '.....BBBwwwwwwBB......',
+    '.....BBwwwwwwwwB......',
+    '.....eBwwwwwwwwBe.....',
+    '.....eBBwwwwwwBBe.....',
+    '.....eeBBBBBBBBee.....',
+    '....eBBBBe..eBBBBe....',
+    '....kBkBk....kBkBk....',
+];
+const SPRITE = [
+    '.......w........',
+    '......vwv.......',
+    '..v...vwv...v...',
+    '..vv.vvwvv.vv...',
+    '...vvvwwvvvv....',
+    '...vvvvvvvvv....',
+    '..vvvkvvvkvvV...',
+    'v.vvvkvvvkvvV.v.',
+    'vvvqvvvvvvvqVvv.',
+    '.vvvvvkkkvvvVV..',
+    '...vvvvvvvvV....',
+    '....vvvvvvV.....',
+    '.....VvvVV......',
+    '......VvV.......',
+    '.......V........',
+];
+const FLAKE = ['...w.w...', '.w..w..w.', '..w.w.w..', 'w..www..w', '.wwwfwww.', 'w..www..w', '..w.w.w..', '.w..w..w.', '...w.w...'];
+const HEART = ['.rr...rr.', 'rwrr.rrrr', 'rwrrrrrrr', 'rrrrrrrrR', '.rrrrrrR.', '..rrrrR..', '...rrR...', '....R....'];
+const BOLT = [
+    ['....f....', '..f.w.f..', '...www...', '.fwwwwwf.', '...www...', '..f.w.f..', '....f....'],
+    ['..f...f..', '...w.w...', '.f.www.f.', '...www...', '.f.www.f.', '...w.w...', '..f...f..'],
+];
+const ICICLE = ['wffffffb', 'wwfffffb', '.wffffb.', '.wffffb.', '.wwfffb.', '..wffb..', '..wffb..', '..wffb..', '..wwfb..', '...wf...', '...wf...', '...wf...', '...ww...', '...w....'];
+const SIGN = ['.wwwwwwwwwww.', 'wwwwwwwwwwwww', 'zzzzzzzzzzzzz', 'zOOzOOOzOOzOz', 'zzzzzzzzzzzzz', 'zOzOOOzOOOzzz', 'ooooooooooooo', '.....zo......', '.....zo......', '.....zo......', '.....zo......', '....wwww.....'];
+const LANTERN_OFF = ['....www....', '...ooooo...', '..o.....o..', '..ossssso..', '..osPPPso..', '..osPPPso..', '..osPPPso..', '..ossssso..', '...ooooo...', '.....o.....'];
+const LANTERN_ON = ['....www....', '...ooooo...', '..o.....o..', '..ogggggo..', '..ogwwwgo..', '..ogwwwgo..', '..ogwwwgo..', '..ogggggo..', '...ooooo...', '.....o.....'];
+const PAUSE = ['ww.ww', 'ww.ww', 'ww.ww', 'ww.ww', 'ww.ww', 'ww.ww', 'ww.ww'];
+const LOGO = {
+    F: ['#######', '#######', '##.....', '##.....', '#####..', '#####..', '##.....', '##.....', '##.....', '##.....'],
+    R: ['######.', '#######', '##...##', '##...##', '######.', '#####..', '##.##..', '##..##.', '##...##', '##...##'],
+    O: ['.#####.', '#######', '##...##', '##...##', '##...##', '##...##', '##...##', '##...##', '#######', '.#####.'],
+    S: ['.######', '#######', '##.....', '##.....', '######.', '.######', '.....##', '.....##', '#######', '######.'],
+    T: ['########', '########', '...##...', '...##...', '...##...', '...##...', '...##...', '...##...', '...##...', '...##...'],
+    B: ['######.', '#######', '##...##', '##...##', '######.', '######.', '##...##', '##...##', '#######', '######.'],
+    U: ['##...##', '##...##', '##...##', '##...##', '##...##', '##...##', '##...##', '##...##', '#######', '.#####.'],
+    N: ['##...##', '###..##', '###..##', '####.##', '##.#.##', '##.#.##', '##.####', '##..###', '##..###', '##...##'],
+    D: ['#####..', '######.', '##..###', '##...##', '##...##', '##...##', '##...##', '##..###', '######.', '#####..'],
+};
+export function canvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d');
+    if (!g)
+        throw new Error('This browser can’t draw the game.');
+    return [c, g];
+}
+function flip(src) {
+    const [c, g] = canvas(src.width, src.height);
+    g.translate(src.width, 0);
+    g.scale(-1, 1);
+    g.drawImage(src, 0, 0);
+    return c;
+}
+/** Draws a grid with a one-pixel dark outline, so everything reads against snow and night alike. */
+function paint(grid, outline = COLORS.k, recolor) {
+    const w = Math.max(...grid.map((r) => r.length));
+    const h = grid.length;
+    const [c, g] = canvas(w + 2, h + 2);
+    const on = (x, y) => (grid[y]?.[x] ?? '.') !== '.';
+    for (let y = -1; y <= h; y++)
+        for (let x = -1; x <= w; x++) {
+            const ch = grid[y]?.[x] ?? '.';
+            if (ch !== '.')
+                g.fillStyle = recolor ? recolor(ch) : COLORS[ch];
+            else if (outline && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)))
+                g.fillStyle = outline;
+            else
+                continue;
+            g.fillRect(x + 1, y + 1, 1, 1);
+        }
+    return { right: c, left: flip(c), w: w + 2, h: h + 2 };
+}
+/** The same creature turned to ice: its shading survives as shades of blue, inside a shell. */
+function freeze(grid) {
+    const light = (ch) => {
+        const n = parseInt(COLORS[ch].slice(1), 16);
+        return ((n >> 16) * 3 + ((n >> 8) & 255) * 5 + (n & 255) * 2) / 10;
+    };
+    const inner = paint(grid, '#2f6490', (ch) => {
+        const l = light(ch);
+        return l > 205 ? '#f3f8fa' : l > 140 ? '#a4dcee' : l > 85 ? '#7fc0de' : l > 50 ? '#579fc7' : '#2f6490';
+    });
+    const w = inner.w + 4;
+    const h = inner.h + 3;
+    const [c, g] = canvas(w, h);
+    // A chipped block of ice around it.
+    g.fillStyle = '#579fc7';
+    g.fillRect(2, 0, w - 4, h);
+    g.fillRect(0, 3, w, h - 4);
+    g.fillRect(1, 1, w - 2, h - 1);
+    g.fillStyle = '#c4ebf5';
+    g.fillRect(2, 1, w - 4, h - 2);
+    g.fillRect(1, 3, w - 2, h - 5);
+    g.fillStyle = '#a4dcee';
+    for (let y = 2; y < h - 1; y++)
+        for (let x = 2; x < w - 2; x++)
+            if ((x + y) % 11 < 4)
+                g.fillRect(x, y, 1, 1);
+    g.drawImage(inner.right, 2, 2);
+    g.fillStyle = '#f3f8fa';
+    g.fillRect(3, 2, Math.floor(w / 3), 1);
+    g.fillRect(2, 3, 1, Math.floor(h / 3));
+    g.fillRect(w - 4, h - 6, 1, 3);
+    return { right: c, left: flip(c), w, h };
+}
+function logo(text, scale) {
+    const letters = [...text].map((ch) => LOGO[ch]);
+    const w = letters.reduce((n, l) => n + l[0].length + 1, -1);
+    const [c, g] = canvas(w * scale + 6, 10 * scale + 14);
+    const fill = (color, dx, dy, test) => {
+        g.fillStyle = color;
+        let ox = 0;
+        for (const l of letters) {
+            l.forEach((row, y) => {
+                for (let x = 0; x < row.length; x++)
+                    if (row[x] === '#' && test(y))
+                        g.fillRect((ox + x) * scale + 3 + dx, y * scale + 6 + dy, scale, scale);
+            });
+            ox += l[0].length + 1;
+        }
+    };
+    for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, 4], [2, 4], [0, 5], [-1, -1], [1, -1]])
+        fill('#141d31', dx, dy, () => true);
+    fill('#2f6490', 0, 3, () => true);
+    fill('#579fc7', 0, 0, () => true);
+    fill('#a4dcee', 0, 0, (y) => y < 6);
+    fill('#d3f0f7', 0, 0, (y) => y < 3);
+    // Snow lying on every upward edge.
+    let ox = 0;
+    letters.forEach((l, n) => {
+        l.forEach((row, y) => {
+            for (let x = 0; x < row.length; x++) {
+                if (row[x] !== '#' || (y > 0 && l[y - 1][x] === '#'))
+                    continue;
+                const px = (ox + x) * scale + 3;
+                const lump = (x * 7 + n * 3 + y) % 3;
+                g.fillStyle = '#ffffff';
+                g.fillRect(px, y * scale + 5 - (lump ? 1 : 0), scale, 3);
+                if (lump === 1)
+                    g.fillRect(px, y * scale + 7, 1, 3);
+            }
+        });
+        ox += l[0].length + 1;
+    });
+    return c;
+}
+export function buildArt() {
+    const enemy = (frames, extra = {}) => ({
+        walk: frames.map((f) => paint(f)),
+        frozen: freeze(frames[0]),
+        white: frames.map((f) => paint(f, COLORS.k, () => '#ffffff')),
+        extra: Object.fromEntries(Object.entries(extra).map(([k, g]) => [k, paint(g)])),
+    });
+    const runs = [['run1', 0], ['run2', -1], ['run3', -1], ['run1', 0], ['run2', -1], ['run3', -1]];
+    return {
+        princess: {
+            idle: [paint(princess('stand', 'rest', null)), paint(stampIdle())],
+            run: runs.map(([l, bob]) => paint(princess(l, 'rest', 'run', bob))),
+            jump: paint(princess('jump', 'up', 'jump')),
+            fall: paint(princess('fall', 'up', 'fall')),
+            cast: paint(princess('stand', 'cast', null)),
+            castRun: runs.map(([l, bob]) => paint(princess(l, 'cast', 'run', bob))),
+            castAir: paint(princess('jump', 'cast', 'jump')),
+            hurt: paint(princess('jump', 'rest', 'fall').map((r) => r.replace(/k(p+)k/, 'q$1q'))),
+        },
+        penguin: enemy([stamp(16, 16, [PENGUIN_TOP, 0, 0], [['...ggg...ggg....'], 0, 15]), stamp(16, 16, [PENGUIN_TOP, 0, 0], [['.....gggggg.....'], 0, 15])], { slide: PENGUIN_SLIDE }),
+        troll: enemy(TROLL_LEGS.map((l) => stamp(22, 22, [TROLL, 0, 0], [l, 0, 19]))),
+        bear: enemy(BEAR_LEGS.map((l) => stamp(22, 15, [BEAR, 0, 0], [l, 0, 13])), { up: BEAR_UP }),
+        sprite: enemy([SPRITE, SPRITE.map((r, y) => (y > 6 && y < 9 ? '.' + r.slice(1, 14) + '..' : r))]),
+        flake: [paint(FLAKE, '#2f6490'), paint(['..w.w..', '.w.w.w.', '..www..', 'w.www.w', '.wwfww.', 'w.www.w', '..www..', '.w.w.w.', '..w.w..'], '#2f6490')],
+        heart: paint(HEART),
+        heartEmpty: paint(HEART, COLORS.k, () => '#3a4f6c'),
+        bolt: BOLT.map((b) => paint(b, null)),
+        icicle: paint(ICICLE, '#2f6490'),
+        sign: paint(SIGN),
+        lanternOff: paint(LANTERN_OFF),
+        lanternOn: paint(LANTERN_ON),
+        pause: paint(PAUSE, null),
+        logo: logo('FROSTBOUND', 3),
+    };
+    function stampIdle() {
+        // Breathing: everything above the hem drops one pixel.
+        return stamp(28, 25, [LEGS.stand, 3, 22], [BODY, 3, 2], [ARM.rest.grid, 15, 10], [LEGS.stand, 3, 22]);
+    }
+}

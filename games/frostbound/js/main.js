@@ -1,0 +1,492 @@
+import { STEP, VIEW_H, VIEW_W } from './config.js';
+import { buildArt } from './art.js';
+import { ACTIONS, Input } from './input.js';
+import { buildLevel } from './level.js';
+import { Run } from './sim.js';
+import { Scores } from './storage.js';
+import { View } from './view.js';
+const $ = (id) => {
+    const el = document.getElementById(id);
+    if (!el)
+        throw new Error(`Missing #${id}`);
+    return el;
+};
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const points = (n) => n.toLocaleString('en-US');
+const HINTS = {
+    move: (m) => ({ keys: 'Use the arrow keys or A and D to walk.', pad: 'Use the D-pad or the left stick to walk.', touch: 'Use the arrows on the left to walk.' })[m],
+    jump: (m) => ({ keys: 'Press Space to jump. Hold it to jump higher.', pad: 'Press the bottom button to jump. Hold it to jump higher.', touch: 'Tap Jump. Hold it to jump higher.' })[m],
+    wand: (m) => `${{ keys: 'Press X', pad: 'Press the left button', touch: 'Tap Wand' }[m]} once to freeze a creature, and again to shatter it. You can also jump on its head.`,
+    troll: () => 'Trolls are slow until you get close. Watch for the yellow mark.',
+    ice: () => 'Ice is slippery, so slow down before the edge.',
+    hut: () => 'The lantern is your checkpoint. If you fall from here on, this is where you’ll come back.',
+    icicle: () => 'Icicles shake before they drop. Keep moving or wait them out.',
+    sprite: () => 'Ice sprites flash white just before they turn around.',
+    bear: () => 'Bear cubs stand up before they rush. That’s your chance to freeze them.',
+    gate: () => 'The palace gate is just ahead.',
+};
+const STEP_TEXT = {
+    left: 'Press left on the D-pad',
+    right: 'Press right on the D-pad',
+    jump: 'Press the button for jump',
+    wand: 'Press the button for the wand',
+    pause: 'Press the button for pause',
+};
+class Game {
+    constructor(art) {
+        this.art = art;
+        this.root = $('game');
+        this.canvas = $('screen');
+        this.level = buildLevel();
+        this.input = new Input(this.root);
+        this.scores = new Scores(() => localStorage);
+        this.panel = 'title';
+        /** Where Back goes from High Scores, Controls and the questions. */
+        this.trail = [];
+        this.frame = 0;
+        this.last = 0;
+        this.spare = 0;
+        this.openedAt = 0;
+        this.saved = false;
+        this.touchWanted = matchMedia('(pointer: coarse)').matches;
+        this.touchForced = false;
+        this.hudText = '';
+        this.onYes = () => { };
+        this.cleanup = [];
+        // ---- The loop: one for the life of the page, however many runs are played.
+        this.tick = (now) => {
+            this.frame = requestAnimationFrame(this.tick);
+            // A long gap means the tab was asleep. Don't try to catch up.
+            const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
+            this.last = now;
+            this.input.poll(now);
+            if (this.panel === null) {
+                this.spare += dt;
+                while (this.spare >= STEP) {
+                    this.spare -= STEP;
+                    this.run.step(this.input.read(), STEP);
+                    for (const e of this.run.events)
+                        this.view.handle(e, this.run);
+                    this.run.events.length = 0;
+                    this.view.update(this.run, STEP);
+                }
+                this.hud();
+                if (this.run.finished)
+                    this.end();
+            }
+            else if (this.panel === 'title' || this.trail[0] === 'title')
+                this.view.update(this.run, Math.min(dt, 0.05));
+            this.view.draw(this.run);
+            if (this.trail[0] === 'title' || this.panel === 'title')
+                this.view.drawTitle();
+        };
+        this.view = new View(this.canvas, this.level, art);
+        this.run = new Run(this.level);
+        this.view.reset(this.run);
+        const calm = matchMedia('(prefers-reduced-motion: reduce)');
+        this.view.calm = calm.matches;
+        const stop = new AbortController();
+        const opt = { signal: stop.signal };
+        calm.addEventListener('change', () => (this.view.calm = calm.matches), opt);
+        this.cleanup.push(() => stop.abort(), this.input.listen());
+        this.input.onMode = () => this.showControls();
+        this.input.onPause = () => this.pause();
+        this.input.onMenu = (m) => this.menu(m);
+        this.input.onPadChange = (on) => {
+            if (!on && this.input.playing)
+                this.pause('The controller disconnected. Reconnect it, or carry on with the keyboard or touch buttons.');
+            this.showControls();
+        };
+        this.root.addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-do]');
+            if (b)
+                this.act(b.dataset.do);
+        }, opt);
+        document.addEventListener('visibilitychange', () => document.hidden && this.pause(), opt);
+        addEventListener('blur', () => this.pause(), opt);
+        addEventListener('resize', () => this.fit(), opt);
+        addEventListener('pagehide', (e) => !e.persisted && this.destroy(), opt);
+        // A touch anywhere on the game brings the touch buttons back.
+        this.root.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'touch')
+                return;
+            this.touchWanted = true;
+            if (this.input.mode === 'keys' || (this.input.mode === 'pad' && this.input.playing)) {
+                this.input.mode = 'touch';
+                this.showControls();
+            }
+        }, opt);
+        if (this.touchWanted)
+            this.input.mode = 'touch';
+        this.touchPads(opt);
+        this.decorate();
+        this.open('title');
+        this.showControls();
+        this.root.classList.add('ready');
+        this.last = performance.now();
+        this.frame = requestAnimationFrame(this.tick);
+    }
+    destroy() {
+        cancelAnimationFrame(this.frame);
+        for (const fn of this.cleanup)
+            fn();
+        document.documentElement.classList.remove('frostbound-playing');
+    }
+    // ---- Runs
+    start() {
+        this.run = new Run(this.level);
+        this.view.reset(this.run);
+        this.saved = false;
+        this.resume();
+    }
+    resume() {
+        this.panel = null;
+        this.trail = [];
+        this.spare = 0;
+        this.input.clear();
+        this.input.flush();
+        this.input.playing = true;
+        this.showPanel();
+        this.canvas.focus({ preventScroll: true });
+    }
+    pause(notice = '') {
+        if (!this.input.playing)
+            return;
+        // Nothing to pause once the run is decided.
+        if (this.run.phase !== 'running')
+            return;
+        $('pause-note').textContent = notice;
+        $('pause-note').hidden = !notice;
+        this.open('pause');
+    }
+    end() {
+        if (this.saved)
+            return;
+        this.saved = true;
+        const r = this.run;
+        const won = r.phase === 'won';
+        const before = this.scores.best;
+        const entry = { score: r.score, flakes: r.taken.size, seconds: Math.floor(r.time), completed: won, at: new Date().toISOString() };
+        const place = this.scores.add(entry);
+        const status = r.score > before ? (before ? `A new personal best. The old one was ${points(before)}.` : 'Your first score on the board.') : place ? `Number ${place} on your list. Your best is ${points(before)}.` : `Your best is ${points(before)}.`;
+        const id = won ? 'won' : 'over';
+        $(`${id}-score`).textContent = points(r.score);
+        $(`${id}-best`).textContent = status;
+        if (won && r.bonuses) {
+            const b = r.bonuses;
+            const played = r.score - b.palace - b.hearts - b.flakes - b.time;
+            this.rows($('won-rows'), [
+                ['Snowflakes and creatures', played],
+                ['Reached the palace', b.palace],
+                [`Hearts left: ${r.player.hearts}`, b.hearts],
+                [b.flakes ? 'Every snowflake' : `Snowflake bonus: ${r.taken.size} of ${this.level.flakes.length}`, b.flakes],
+                [`Time: ${clock(r.time)}`, b.time],
+            ]);
+        }
+        else
+            $('over-flakes').textContent = `You collected ${r.taken.size} of ${this.level.flakes.length} snowflakes in ${clock(r.time)}.`;
+        this.open(id);
+    }
+    rows(el, rows) {
+        el.replaceChildren(...rows.map(([name, n]) => {
+            const row = document.createElement('div');
+            const dt = document.createElement('dt');
+            const dd = document.createElement('dd');
+            dt.textContent = name;
+            dd.textContent = points(n);
+            row.append(dt, dd);
+            return row;
+        }));
+    }
+    // ---- Menus
+    open(panel, trail = []) {
+        this.trail = trail;
+        this.panel = panel;
+        this.openedAt = performance.now();
+        this.input.playing = false;
+        this.input.clear();
+        if (panel === 'title') {
+            this.run = new Run(this.level);
+            this.view.reset(this.run);
+            $('title-best').textContent = this.scores.best ? `Best score: ${points(this.scores.best)}.` : 'No scores yet.';
+        }
+        if (panel === 'scores')
+            this.listScores();
+        if (panel === 'setup')
+            this.setupController();
+        this.showPanel();
+        this.root.querySelector(`#${panel} [data-first]`)?.focus({ preventScroll: true });
+    }
+    back() {
+        this.input.startCapture(null);
+        const to = this.trail[this.trail.length - 1];
+        if (to)
+            this.open(to, this.trail.slice(0, -1));
+    }
+    showPanel() {
+        for (const el of this.root.querySelectorAll('.panel'))
+            el.hidden = el.id !== this.panel;
+        const inGame = this.panel === null || (this.panel !== 'title' && this.trail[0] !== 'title');
+        this.root.classList.toggle('in-game', inGame);
+        this.root.classList.toggle('menu-open', this.panel !== null);
+        document.documentElement.classList.toggle('frostbound-playing', inGame && this.touchWanted);
+        $('store-note').hidden = this.scores.persistent;
+        this.fit();
+        this.hud();
+    }
+    menu(move) {
+        if (!this.panel || this.input.capture) {
+            if (move === 'back' && this.input.capture)
+                this.back();
+            return;
+        }
+        // A button mashed at the end of a run shouldn't skip the results.
+        if ((this.panel === 'over' || this.panel === 'won') && performance.now() - this.openedAt < 600)
+            return;
+        const items = [...this.root.querySelectorAll(`#${this.panel} button`)].filter((b) => b.offsetParent && !b.disabled);
+        const at = items.indexOf(document.activeElement);
+        if (move === 'confirm')
+            (items[at] ?? items.find((b) => 'first' in b.dataset) ?? items[0])?.click();
+        else if (move === 'back') {
+            if (this.trail.length)
+                this.back();
+            else if (this.panel === 'pause')
+                this.resume();
+            else if (this.panel !== 'title')
+                this.open('title');
+        }
+        else {
+            const n = items.length;
+            const to = items[at < 0 ? 0 : (at + (move === 'next' ? 1 : n - 1)) % n];
+            to?.focus();
+            to?.scrollIntoView({ block: 'nearest' });
+        }
+    }
+    ask(question, yes, fn) {
+        $('confirm-text').textContent = question;
+        $('confirm-yes').textContent = yes;
+        this.onYes = fn;
+        this.open('confirm', this.panel ? [...this.trail, this.panel] : []);
+    }
+    act(what) {
+        const deeper = this.panel ? [...this.trail, this.panel] : [];
+        switch (what) {
+            case 'play':
+            case 'retry':
+                return this.start();
+            case 'resume':
+                return this.resume();
+            case 'pause':
+                return this.pause();
+            case 'restart':
+                return this.ask('Start over? This run’s score won’t be saved.', 'Start over', () => this.start());
+            case 'title':
+                if (this.panel === 'pause')
+                    return this.ask('Leave this run? Its score won’t be saved.', 'Leave', () => this.open('title'));
+                return this.open('title');
+            case 'scores':
+                return this.open('scores', deeper);
+            case 'controls':
+                return this.open('controls', deeper);
+            case 'setup':
+                return this.open('setup', deeper);
+            case 'back':
+                return this.back();
+            case 'yes':
+                return this.onYes();
+            case 'clear':
+                return this.ask('Clear all of your high scores?', 'Clear scores', () => {
+                    this.scores.clear();
+                    this.back();
+                });
+            case 'reset-pad': {
+                const p = this.input.activePad;
+                if (p)
+                    this.input.saveMap(p, null);
+                return this.back();
+            }
+            case 'touch':
+                this.touchForced = !this.touchForced;
+                return this.showControls();
+        }
+    }
+    listScores() {
+        const list = this.scores.list;
+        $('scores-none').hidden = list.length > 0;
+        $('scores-table').hidden = !list.length;
+        $('scores-clear').hidden = !list.length;
+        $('scores-body').replaceChildren(...list.map((s, i) => {
+            const tr = document.createElement('tr');
+            const date = new Date(s.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            for (const text of [String(i + 1), points(s.score), String(s.flakes), clock(s.seconds), s.completed ? 'Yes' : 'No', date]) {
+                const td = document.createElement('td');
+                td.textContent = text;
+                tr.append(td);
+            }
+            return tr;
+        }));
+    }
+    setupController() {
+        const p = this.input.activePad;
+        const text = $('setup-text');
+        $('setup-reset').hidden = !p || !this.input.hasCustomMap(p);
+        $('setup-steps').hidden = !p;
+        if (!p) {
+            text.textContent = 'No controller found yet. Pair it in your device’s Bluetooth settings, press any button on it, then open this screen again.';
+            return;
+        }
+        const map = {};
+        const next = (i) => {
+            const a = ACTIONS[i];
+            if (!a) {
+                this.input.saveMap(p, map);
+                this.input.startCapture(null);
+                text.textContent = 'All set. This controller’s buttons are saved in this browser.';
+                $('setup-steps').textContent = '';
+                $('setup-reset').hidden = false;
+                return;
+            }
+            text.textContent = STEP_TEXT[a];
+            $('setup-steps').textContent = `Step ${i + 1} of ${ACTIONS.length}`;
+            this.input.startCapture((s) => {
+                map[a] = s;
+                next(i + 1);
+            });
+        };
+        next(0);
+    }
+    // ---- Screen, status bar and touch buttons
+    showControls() {
+        const pad = this.input.mode === 'pad' && !!this.input.activePad;
+        const touch = this.touchForced || (this.touchWanted && !pad);
+        this.root.classList.toggle('touch', touch);
+        this.root.dataset.input = this.input.mode;
+        $('touch-toggle').hidden = !(this.touchWanted && pad) && !this.touchForced;
+        $('touch-toggle').textContent = this.touchForced ? 'Hide touch buttons' : 'Show touch buttons';
+        const p = this.input.activePad;
+        $('pad-note').textContent = !p ? 'Controller connected? Press any button.' : this.input.isMapped(p) ? 'Controller ready.' : 'Controller found. Set up its buttons under Controls.';
+        this.hudText = '';
+        this.fit();
+    }
+    fit() {
+        const portrait = this.root.clientHeight > this.root.clientWidth;
+        this.root.classList.toggle('tall', portrait);
+        const stage = $('stage');
+        const w = stage.clientWidth;
+        const h = portrait ? Math.min(stage.clientHeight || 1e4, (w * VIEW_H) / VIEW_W) : stage.clientHeight;
+        const dpr = window.devicePixelRatio || 1;
+        const exact = Math.min((w * dpr) / VIEW_W, (h * dpr) / VIEW_H);
+        // Whole multiples keep every pixel the same size. Skip that if it would waste a lot of room.
+        const whole = Math.floor(exact);
+        const k = whole >= 2 && (dpr < 2 || whole / exact > 0.86) ? whole : exact;
+        this.canvas.style.width = `${(VIEW_W * k) / dpr}px`;
+        this.canvas.style.height = `${(VIEW_H * k) / dpr}px`;
+        this.root.style.setProperty('--gap', `${Math.max(0, (stage.clientHeight - (VIEW_H * k) / dpr) / 2)}px`);
+        this.root.style.setProperty('--w', `${(VIEW_W * k) / dpr}px`);
+    }
+    hud() {
+        const r = this.run;
+        const hint = this.panel === null && r.phase === 'running' ? r.hint : null;
+        const text = [r.score, r.taken.size, r.player.hearts, Math.floor(r.time), hint, this.input.mode, this.scores.best].join();
+        if (text === this.hudText)
+            return;
+        this.hudText = text;
+        $('hud-score').textContent = points(r.score);
+        $('hud-flakes').textContent = `${r.taken.size}/${this.level.flakes.length}`;
+        $('hud-time').textContent = clock(r.time);
+        $('hud-best').textContent = points(Math.max(this.scores.best, r.score));
+        const hearts = $('hud-hearts');
+        hearts.setAttribute('aria-label', `${r.player.hearts} of 3 hearts`);
+        [...hearts.children].forEach((h, i) => h.classList.toggle('lost', i >= r.player.hearts));
+        $('hint').textContent = hint ? HINTS[hint](this.input.mode) : '';
+        $('hint').hidden = !hint;
+    }
+    touchPads(opt) {
+        const wire = (pad, pick) => {
+            const buttons = [...pad.querySelectorAll('[data-act]')];
+            const live = new Map();
+            const paint = () => buttons.forEach((b) => b.classList.toggle('on', [...live.values()].includes(b.dataset.act)));
+            const set = (e, a) => {
+                if (a)
+                    live.set(e.pointerId, a);
+                else
+                    live.delete(e.pointerId);
+                this.input.touch(e.pointerId, a);
+                paint();
+            };
+            pad.addEventListener('pointerdown', (e) => {
+                const a = pick(e);
+                if (!a)
+                    return;
+                e.preventDefault();
+                try {
+                    pad.setPointerCapture(e.pointerId);
+                }
+                catch {
+                    // The pointer has already gone.
+                }
+                set(e, a);
+            }, opt);
+            pad.addEventListener('pointermove', (e) => {
+                if (!live.has(e.pointerId))
+                    return;
+                const a = pick(e);
+                if (a && a !== live.get(e.pointerId))
+                    set(e, a);
+            }, opt);
+            for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+                pad.addEventListener(type, (e) => live.has(e.pointerId) && set(e, null), opt);
+            pad.addEventListener('contextmenu', (e) => e.preventDefault(), opt);
+            // iOS still zooms on a fast double tap unless the touch itself is refused.
+            pad.addEventListener('touchstart', (e) => e.preventDefault(), { ...opt, passive: false });
+            addEventListener('blur', () => {
+                live.clear();
+                paint();
+            }, opt);
+        };
+        // Sliding a thumb across the middle switches direction.
+        wire($('pad-move'), (e) => {
+            const box = $('pad-move').getBoundingClientRect();
+            return e.clientX < box.left + box.width / 2 ? 'left' : 'right';
+        });
+        wire($('pad-act'), (e) => {
+            let best = null;
+            let near = 1e9;
+            for (const b of $('pad-act').querySelectorAll('[data-act]')) {
+                const box = b.getBoundingClientRect();
+                const d = Math.hypot(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2);
+                if (d < near)
+                    [near, best] = [d, b.dataset.act];
+            }
+            return best;
+        });
+    }
+    /** Puts the game's own sprites into the page around it. */
+    decorate() {
+        const a = this.art;
+        const use = { flake: a.flake[0], heart: a.heart, penguin: a.penguin.walk[0], troll: a.troll.walk[0], bear: a.bear.walk[0], sprite: a.sprite.walk[0], pause: a.pause };
+        for (const el of document.querySelectorAll('[data-pic]')) {
+            const s = use[el.dataset.pic];
+            if (s)
+                el.append(View.picture(s, 4));
+        }
+    }
+    /** For scripted checks: open the page at #test. */
+    get inspect() {
+        return { run: this.run, level: this.level, view: this.view, input: this.input, panel: this.panel, frame: this.frame, setRun: (r) => (this.run = r) };
+    }
+}
+function boot() {
+    const wait = $('loading');
+    try {
+        const game = new Game(buildArt());
+        wait.hidden = true;
+        if (location.hash === '#test')
+            Object.defineProperty(window, 'frostbound', { get: () => game.inspect });
+    }
+    catch (err) {
+        console.error(err);
+        wait.textContent = 'The game couldn’t start in this browser. Try reloading the page, or open it in an up-to-date Safari, Chrome or Edge.';
+    }
+}
+boot();
