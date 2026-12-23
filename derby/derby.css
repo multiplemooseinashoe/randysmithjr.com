@@ -49,9 +49,9 @@ main{max-width:none;padding:0}
 #stats div:nth-last-child(-n+3){border-bottom:0}
 #stats dt{font-size:13px;line-height:1.2;color:#5a5140}
 #stats dd{margin:0;font:400 19px/1.15 Graduate,Overpass,serif;color:#9c2f18}
-#side{display:flex;gap:4px 16px;align-items:center;padding:0 12px;border-top:1px solid #1d2a22;font-size:15px}
-#side button{min-height:40px;padding:4px 0;border:0;border-bottom:3px solid transparent;background:none}
-#side [aria-pressed=true]{border-color:#b5381f;font-weight:700}
+.opts{display:flex;gap:4px 16px;align-items:center;font-size:15px}#side{padding:0 12px;border-top:1px solid #1d2a22}#level{gap:4px 20px;padding:0 2px 8px;font-size:16px}#level span{color:#5a5140}
+.opts button{min-height:40px;padding:4px 0;border:0;border-bottom:3px solid transparent;background:none}
+.opts [aria-pressed=true]{border-color:#b5381f;font-weight:700}
 .where{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 2px 0;font-size:16px;line-height:1.25}
 #height{color:#5a5140;white-space:nowrap}
 #move,#pick,.text{min-height:44px;padding:4px 0;border:0;background:none;text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px;white-space:nowrap}
@@ -126,4 +126,5 @@ dialog::backdrop{background:#0c1f15bf}
 }
 .where>span{min-width:0}#move{flex:none}
 @media(max-width:360px){#tip{display:none}#card h2{font-size:17px}#stats div{padding-left:7px}#stats dt{font-size:12px}#line{font-size:13px}}
-@media(max-height:560px) and (min-width:601px){.top{min-height:44px}#game{height:calc(100svh - 44px);min-height:300px}#card{width:min(410px,48vw);bottom:8px;padding:8px}#tip{display:none}.face{grid-template-columns:92px minmax(0,1fr)}#card h2{font-size:18px;padding:6px 10px 4px}#line{padding:5px 10px 4px;font-size:14px}#stats div{padding:2px 2px 0 10px}#stats dd{font-size:16px}.where{padding-top:0;font-size:15px}#shout{top:32%}#game:not(.on) #shout{left:52vw;top:auto;bottom:12px}#game:not(.on) #shout b{font-size:26px}#game:not(.on) #shout span{font-size:15px}#shout b{font-size:34px}}
+@media(max-height:560px) and (min-width:601px){.top{min-height:44px}#game{height:calc(100svh - 44px);min-height:300px}#card{width:min(410px,48vw);bottom:8px;padding:8px}#tip{display:none}.face{grid-template-columns:92px minmax(0,1fr)}#card h2{font-size:18px;padding:6px 10px 4px}#line{padding:5px 10px 4px;font-size:14px}#stats div{padding:2px 2px 0 10px}#stats dd{font-size:16px}.where{padding-top:0;font-size:15px}#move,#pick{min-height:40px}#level{padding-bottom:4px;font-size:15px}#level button{min-height:36px}#start{min-height:44px;padding-block:6px}#shout{top:32%}#game:not(.on) #shout{left:52vw;top:auto;bottom:12px}#game:not(.on) #shout b{font-size:26px}#game:not(.on) #shout span{font-size:15px}#shout b{font-size:34px}}
+@media(max-height:385px) and (min-width:601px){#line{display:none}}
