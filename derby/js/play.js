@@ -18,7 +18,7 @@ export function flight(ev,la,sp,x=0,z=3,park=camden){
       if(!inPitch(x,y)&&Math.hypot(x,y)>30){
         if(!kind){if(!fair)kind='foul';else if(z>fence(a).h)kind='hr';else{kind='wall';off=Math.hypot(x,y);hit={bounce:-.25,vx,vy,vz}}}
         if(kind!=='wall'){
-          if(park.hits(x,y,z)){brick=kind==='hr';hit={bounce:-.3,vx,vy,vz}}
+          const wall=park.hits(x,y,z);if(wall){brick=kind==='hr'&&wall;hit={bounce:-.3,vx,vy,vz}}
           else if(z<=ground(x,y))hit={bounce:.35,vx,vy,vz:Math.abs(vz)}
         }
       }else if(z<=.12){z=.12;hit={bounce:.62,vx,vy,vz:Math.abs(vz)};if(!kind)kind=fair?'field':'foul'}

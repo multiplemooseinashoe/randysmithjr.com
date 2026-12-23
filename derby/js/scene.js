@@ -55,7 +55,8 @@ export function createScene(canvas,{phone,calm}){
 
   // ---- the picture on the batter's card, painted from the same figure
   const studio=new THREE.Scene,lens=new THREE.PerspectiveCamera(24,.78,.1,60),keyLight=new THREE.DirectionalLight('#ffe9c8',3.6);keyLight.position.set(5,7,-4);studio.add(new THREE.HemisphereLight('#dfe8ff','#8a7a62',2.1),keyLight);
-  function portrait(out,player){
+  let pic=null;
+  function portrait(out,player){pic=out;
     const w=out.width,h=out.height,i=player.no,skies=[['#e9b872','#d9805a'],['#a9c7c2','#e8d9a8'],['#e6c65e','#dd9a4a'],['#8fb3c9','#d8dcc0'],['#c98a72','#ecd2a0']][i%5],b=document.createElement('canvas');b.width=w;b.height=h;const c=b.getContext('2d'),g=c.createLinearGradient(0,0,0,h*.8);
     g.addColorStop(0,skies[0]);g.addColorStop(1,skies[1]);c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='rgba(255,248,222,.55)';c.beginPath();c.arc(w*(i%2?.24:.78),h*.26,w*.13,0,7);c.fill();c.fillStyle='#7c9b63';c.fillRect(0,h*.76,w,h);c.fillStyle='#5f7f50';c.fillRect(0,h*.7,w,h*.07);
     const t=new THREE.CanvasTexture(b);t.colorSpace=THREE.SRGBColorSpace;studio.background=t;studio.add(bat.group);const f=[40,86,22,140,60][i%5];bat.pose(swing,f);const x=bat.extra;stick.position.set(x[0],x[1],x[2]);stick.quaternion.setFromUnitVectors(UP,A.set(x[3],x[4],x[5]).normalize());
@@ -93,10 +94,14 @@ export function createScene(canvas,{phone,calm}){
   const G='Graduate,Overpass,serif';
   // The scoreboard is about this swing; the running totals are at the top of the screen
   function board({name,big,small,list}){
-    if(!park.board)return;const c=park.board.canvas.getContext('2d'),w=1024,h=468,fit=(t,size,font,max,x,y)=>{let f=size;do{c.font=font(f);f-=3}while(c.measureText(t).width>max);c.fillText(t,x,y)};
-    const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0c2a1c');g.addColorStop(1,'#071a12');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#e8541a';c.fillRect(0,0,w,104);c.textBaseline='middle';c.textAlign='center';c.fillStyle='#160d07';fit(name,74,f=>`400 ${f}px ${G}`,960,w/2,56);
-    c.fillStyle='#fff';fit(big,132,f=>`400 ${f}px ${G}`,940,w/2,196);c.fillStyle='#ffb27a';fit(small,48,f=>`700 ${f}px Overpass,sans-serif`,960,w/2,300);
-    c.fillStyle='#0f3b27';c.fillRect(0,352,w,116);c.fillStyle='#ffe7bd';fit(list,56,f=>`800 ${f}px Overpass,sans-serif`,970,w/2,414);park.board.texture.needsUpdate=true;
+    if(!park.board)return;const o=park.board.canvas,c=o.getContext('2d'),w=o.width,h=o.height,tallBoard=h>500,fit=(t,size,font,max,x,y)=>{let f=size;do{c.font=font(f);f-=3}while(c.measureText(t).width>max);c.fillText(t,x,y)};
+    const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#14523a');g.addColorStop(1,'#0a2a1d');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='rgba(255,255,255,.035)';for(let x=0;x<w;x+=20)c.fillRect(x,0,9,h);c.textBaseline='middle';c.textAlign='center';
+    // the batter's picture on the left when the board is big enough to hold it
+    const foot=tallBoard?92:h-352,x0=tallBoard&&pic?378:0,m=(w+x0)/2,W=w-x0-54,H=h-foot;
+    if(x0){c.drawImage(pic,0,pic.height*.02,pic.width,pic.width*H/x0,0,0,x0,H);c.fillStyle='#e8541a';c.fillRect(x0,0,8,H)}
+    c.fillStyle='#e8541a';c.fillRect(x0,0,w-x0,H*.27);c.fillStyle='#160d07';fit(name,H*.2,f=>`400 ${f}px ${G}`,W,m,H*.145);
+    c.fillStyle='#fff';fit(big,H*.36,f=>`400 ${f}px ${G}`,W,m,H*.53);c.fillStyle='#ffb27a';fit(small,H*.13,f=>`700 ${f}px Overpass,sans-serif`,W,m,H*.82);
+    c.fillStyle='#071a12';c.fillRect(0,H,w,foot);c.fillStyle='#ffe7bd';fit(list,foot*.56,f=>`800 ${f}px Overpass,sans-serif`,w-50,w/2,H+foot*.54);park.board.texture.needsUpdate=true;
   }
   function wall(rows){if(!park.wall)return;const c=park.wall.canvas.getContext('2d'),w=1536,h=256;c.fillStyle='#17402d';c.fillRect(0,0,w,h);c.strokeStyle='#e9e2cf';c.lineWidth=5;c.strokeRect(8,8,w-16,h-16);c.textBaseline='middle';c.fillStyle='#f4eedd';c.textAlign='center';c.font=`400 52px ${G}`;c.fillText('BEST ROUNDS',w/2,48);c.fillRect(8,84,w-16,4);
     for(let i=0;i<4;i++){const r=rows[i],x=(i%2)*(w/2)+34,y=130+(i>>1)*76;c.fillStyle='#0f2f20';c.fillRect(x+w/2-190,y-31,124,62);c.fillStyle='#f4eedd';c.textAlign='left';c.font='700 46px Overpass,sans-serif';c.fillText(r?r[0]:'',x,y+3,540);c.textAlign='center';c.font=`400 50px ${G}`;c.fillText(r?r[1]:'',x+w/2-128,y+2)}park.wall.texture.needsUpdate=true}
@@ -121,7 +126,10 @@ export function createScene(canvas,{phone,calm}){
   let room=0;function makeRoom(to,k){room=lerp(room,to,k);if(room<.004){room=0;cam.clearViewOffset();return}const t=tall();cam.setViewOffset(view.w,view.h,t?0:-view.w*(view.h<480?.2:.13)*room,t?view.h*.2*room:0,view.w,view.h)}
   const wareAt=a=>{const w=data.ware,dx=Math.sin(a),dy=Math.cos(a);let b=1e9;for(let i=0;i<4;i++){const [x,y]=w[i],[u,v]=w[(i+1)%4],ex=u-x,ey=v-y,k=dx*ey-dy*ex,t=(x*ey-y*ex)/k,s=(x*dy-y*dx)/k;if(t>0&&s>=0&&s<=1)b=Math.min(b,t)}return b};
   function chase(b){const x=-b.x*.05,f=Math.hypot(b.x-x,b.z-20);return{p:V(x,13+clamp(f/300)*9,24),l:V(b.x*.94,Math.max(8,b.y*.86),b.z),f:lerp(tall()?64:52,tall()?40:27,ease(clamp((f-60)/330)))}}
-  function catchCam(h){const e=h.path[h.land],a=Math.atan2(e[0],e[1]),d=Math.min(Math.hypot(e[0],e[1])+34,here===camden?wareAt(a)-9:1e4),s=a>0?-.07:.07;return{p:V(Math.sin(a+s)*d,Math.max(e[2]+20,here===camden&&a>.38?70:here.coors?84:here===camden?40:30),-Math.cos(a+s)*d),f:wide(75,150,56)}}
+  function catchCam(h){const q=h.path[h.land],al=Math.atan2(q[0],q[1])*180/Math.PI+45;
+    if(here===camden&&al<29.5){ // the left field decks hang over these seats, so watch from in front of them
+      const d=here.fence(Math.max(1,al)).d+50,a=(al-45)*Math.PI/180;return{p:V(Math.sin(a)*d,39,-Math.cos(a)*d),f:wide(75,150,56)}}
+    const e=h.path[h.land],a=Math.atan2(e[0],e[1]),mid=here===camden&&al<74,d=mid?Math.min(Math.hypot(e[0],e[1])+34,432/Math.cos(a)):Math.min(Math.hypot(e[0],e[1])+34,here===camden?wareAt(a)-9:1e4),s=a>0?-.07:.07;return{p:V(Math.sin(a+s)*d,Math.max(e[2]+20,mid?57:here===camden&&a>.38?70:here.coors?84:here===camden?40:30),-Math.cos(a+s)*d),f:wide(75,150,56)}}
 
   let level=0,ratios=[2],slow=0,fast=0;
   return{
