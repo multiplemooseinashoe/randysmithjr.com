@@ -9,13 +9,19 @@ LOW, HIGH, ROW = -0.6, 2.6, 0.01     # degrees of elevation angle covered by the
 
 
 @njit(cache=True, parallel=True)
-def _walk(z, rr, cc, node, h, c, step, n, low, row, rows, maxsil):
+def _walk(z, rr, cc, node, h, c, step, n, low, row, rows, maxsil, close, start):
     """Per bearing: the distance seen at each elevation angle, and each edge where the ground falls out of sight."""
     A = rr.shape[0]; surf = np.full((rows, A), np.nan, np.float32); sil = np.full((A, maxsil, 3), np.nan); count = np.zeros(A, np.int32)
     k = c / (2 * R)
     for a in prange(A):
         m, dv, q = -1e9, 0.0, 0
-        for s in range(1, n + 1):
+        for s in range(close.shape[1]):
+            d = s + 1.0; g = np.degrees(np.arctan2(close[a, s] - h - k * d * d, d))
+            if g > m:
+                for r in range(max(0, int(np.ceil((m - low) / row))), min(rows, int(np.floor((g - low) / row)) + 1)):
+                    surf[r, a] = d
+                m, dv = g, d
+        for s in range(max(start, 1 + int(close.shape[1] / step)), n + 1):
             d = s * step; t = d / node; i = int(t); u = t - i
             if i + 1 >= rr.shape[1]:
                 i, u = rr.shape[1] - 2, 1.0
@@ -35,9 +41,11 @@ def _walk(z, rr, cc, node, h, c, step, n, low, row, rows, maxsil):
     return surf, sil, count
 
 
-def walk(dem, lon, lat, h, bearings, c=C_STD):
+def walk(dem, lon, lat, h, bearings, c=C_STD, beyond=0):
+    """`beyond` leaves out nearer ground, to see what it hides."""
     rr, cc = geodesics(dem, lon, lat, bearings, RANGE)
-    s, e, n = _walk(dem.z, rr, cc, NODE, h, c, STEP, int(RANGE / STEP), LOW, ROW, int(round((HIGH - LOW) / ROW)), 200)
+    s, e, n = _walk(dem.z, rr, cc, NODE, h, c, STEP, int(RANGE / STEP), LOW, ROW, int(round((HIGH - LOW) / ROW)), 200,
+                    np.empty((len(bearings), 0)) if beyond else dem.close(lon, lat, bearings), int(beyond / STEP))
     return s, e, n, rr, cc
 
 
@@ -87,7 +95,7 @@ def slopes(dem, bearings, surf, rr, cc, h, c=C_STD):
     return out
 
 
-def strokes(bearings, surf, U, V, lit, slope, stretch=3, spacing=.075, seed=7):
+def strokes(bearings, surf, U, V, lit, slope, stretch=3, spacing=.075, seed=7, reach=(6000, 1e9), shade=.60, soft=.5, size=(.10, .22)):
     """Short lines down the shaded slopes. Density follows shade and steepness; lit and gentle ground stays blank."""
     rng = np.random.default_rng(seed); rows, A = surf.shape; db = bearings[1] - bearings[0]; out = []
     taken = {}
@@ -98,9 +106,9 @@ def strokes(bearings, surf, U, V, lit, slope, stretch=3, spacing=.075, seed=7):
         x = bearings[0] + (ix + rng.random()) * spacing; y = LOW + (iy + rng.random()) * spacing / stretch
         a, r = int((x - bearings[0]) / db), int((y - LOW) / ROW)
         if not (0 <= a < A and 0 <= r < rows) or np.isnan(surf[r, a]): continue
-        s = np.clip((.60 - lit[r, a]) / .5, 0, 1) * np.clip((slope[r, a] - .10) / .25, 0, 1)
-        if surf[r, a] < 6000 or rng.random() > s * 1.15: continue
-        P = [(x, y)]; d0 = surf[r, a]; L = .10 + .22 * s; h = .03
+        s = np.clip((shade - lit[r, a]) / soft, 0, 1) * np.clip((slope[r, a] - .10) / .25, 0, 1)
+        if not reach[0] < surf[r, a] < reach[1] or rng.random() > s * 1.15: continue
+        P = [(x, y)]; d0 = surf[r, a]; L = size[0] + size[1] * s; h = .03
         for _ in range(int(L / h)):
             u, v = U[r, a], V[r, a] * stretch; m = np.hypot(u, v)
             if not m > 0: break

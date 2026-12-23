@@ -26,6 +26,14 @@
   "vertical": "NAVD88, metres",
   "license": "U.S. public domain"
  },
+ "near_terrain": {
+  "name": "USGS 1 meter DEM, project CO_DRCOG_2020_B20",
+  "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CO_DRCOG_2020_B20/TIFF/",
+  "use": "Ground within 300 m of the viewer",
+  "downloaded": "2026-12-23",
+  "vertical": "NAVD88, metres",
+  "license": "U.S. public domain"
+ },
  "names": {
   "name": "USGS Geographic Names Information System, Domestic Names, Colorado, Summit class",
   "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_CO_Text.zip",

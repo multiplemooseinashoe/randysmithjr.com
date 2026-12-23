@@ -26,10 +26,11 @@
 <body>
 <header class="bar">
 <nav aria-label="Main"><a href="../">Randy Smith</a></nav>
-<h1 id="title">The Front Range from City Park</h1>
-<div class="acts"><a href="prints/city-park.pdf" data-print="pdf" download>Download print (PDF)</a><a href="prints/city-park.png" data-print="png" download>PNG</a><a href="#method">How this works</a></div>
+<div class="acts"><a href="prints/city-park.pdf" data-print="pdf" download>Preview the 24 × 8 print</a><a href="#method">How this works</a></div>
+<h1>The Front Range from City Park</h1>
+<div class="pano-intro"><p>From the top of the seats at City Park, you can pick out {{SEATS}} summits on a clear day, according to the terrain model. Walk down to home plate and that number drops to {{PLATE}}.</p><p>I wanted to know where the other mountains went.</p></div>
 </header>
-<div class="where js" hidden><label>Standing at <select id="view">{{OPTIONS}}</select></label></div>
+<div class="where js" id="view" role="group" aria-label="Where you’re standing" hidden>{{OPTIONS}}</div>
 <div class="stage" id="stage" tabindex="0" role="region" aria-label="Panorama of the Front Range from south to north. Use the left and right arrow keys to look around.">
 <div class="range" id="range">
 <div class="art" id="art"><img src="data/city-park.svg" alt="The mountains west of Denver, from Pikes Peak in the south, past Mount Blue Sky, to Longs Peak and the Mummy Range in the north" style="height:100%"></div>
@@ -38,7 +39,7 @@
 </div>
 </div>
 <div class="under js" hidden><p class="read" id="read"></p>
-<button type="button" class="link" data-span="out">Zoom out</button><button type="button" class="link" data-span="in">Zoom in</button><button type="button" class="link" id="whole">Show whole range</button><button type="button" class="link" id="true">True proportions</button><button type="button" class="link" id="copy">Copy link</button><button type="button" class="link" id="reset">Reset view</button></div>
+<button type="button" class="link" data-span="out">Zoom out</button><button type="button" class="link" data-span="in">Zoom in</button><button type="button" class="link" id="whole">Show whole range</button><button type="button" class="link" id="true">True proportions</button><button type="button" class="link" id="ghost">Show hidden terrain</button><button type="button" class="link" id="nonames">Hide names</button><button type="button" class="link" id="copy">Copy link</button><button type="button" class="link" id="reset">Reset view</button></div>
 <main>
 <div class="pick js" id="pick" hidden><div id="peak"></div><div id="say"></div><div id="why" hidden></div></div>
 <p id="live" class="quiet" role="status"></p>
@@ -53,16 +54,17 @@
 </section>
 <section id="method" class="split">
 <h2>How this works</h2>
-<div><p>I wanted to know which mountains I could see from City Park. It turns out that moving 130 feet changes the answer.</p>
-<p>The view is from the top of the seats behind home plate at the City Park diamond, about 130 feet back from the plate and 10 feet above it. It isn’t from home plate because the bank with the seats on it blocks Longs Peak and most of the mountains north of west. You can switch to home plate above and see. It’s the same field that’s in <a href="../diamonds/?field=city-park">Baseball in Denver</a>.</p>
+<div><p>The view is from the top of the seats behind home plate at the City Park diamond, about 85 feet back from the plate and 9 feet above it. The bank that holds the seats is what blocks Longs Peak and most of the mountains north of west when you stand at the plate. It’s the same field that’s in <a href="../diamonds/?field=city-park">Baseball in Denver</a>.</p>
 <p>For every fiftieth of a degree from south to north, the model walks 112 miles across the ground in steps of about 25 feet and keeps the highest angle it finds. Your eye is 5 feet 7 inches off the ground. The calculation includes the curve of the earth and the way air normally bends light. The colors change at 17 and 32 miles.</p>
-<p>A summit counts as hidden when ground in front of it rises above the line from your eye to its top. If moving the summit by one cell of the terrain grid, or leaving out the bending of light, changes the answer, I call it uncertain. A ridge only gets a name when a named summit stands on it.</p>
+<p>The nearest 1,000 feet come from a finer laser survey, with a height every 3 feet. The bank is small enough that the coarser terrain blurs it. In the finer survey its top reaches 2.6° above level toward Longs Peak, and Longs Peak only reaches 1.6°.</p>
+<p>The dashed lines show the tops of ranges that closer ground covers. They come from the same terrain, so each one is where you’d see it if the ground in front weren’t there.</p>
+<p>A summit counts as hidden when ground in front of it rises above the line from your eye to its top. If moving the summit by one cell of the terrain grid, or leaving out the bending of light, changes the answer, I call it uncertain. A ridge only gets a name when a named summit stands on it. The Flatirons are a row of rock slabs, so their marker is on the Third Flatiron.</p>
 <p>Heights come from the terrain model at each summit and are rounded to ten feet, so they can differ a little from the numbers on signs. The shading follows the real slopes, lit from the south.</p>
 <p>I checked the skyline against a second survey, made by radar satellite. Beyond the first three miles, the two agree to about a hundredth of a degree across most of the view.</p></div>
 </section>
 </main>
 <footer>
-<p>Terrain: <a href="https://www.usgs.gov/3d-elevation-program">U.S. Geological Survey, 3D Elevation Program</a>, 1/3 arc-second, downloaded December 23, 2026. Names: <a href="https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data">Geographic Names Information System</a>. Both are in the public domain. Second survey: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under Copernicus by the European Union and ESA; all rights reserved.</p>
+<p>Terrain: <a href="https://www.usgs.gov/3d-elevation-program">U.S. Geological Survey, 3D Elevation Program</a>, 1/3 arc-second, and 1 meter lidar within 1,000 feet, downloaded December 23, 2026. Names: <a href="https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data">Geographic Names Information System</a>. Both are in the public domain. Second survey: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under Copernicus by the European Union and ESA; all rights reserved.</p>
 <p><a href="data/sources.json">Sources and settings</a></p>
 </footer>
 <script type="application/json" id="names">{{NAMES}}</script>

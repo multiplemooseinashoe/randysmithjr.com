@@ -2,7 +2,7 @@
 import json, os
 import numpy as np
 from numba import njit, prange
-from pyproj import Geod
+from pyproj import Geod, Transformer
 
 R = 6_371_000.0          # Earth radius used in the curvature term
 C_STD, C_NONE = 6 / 7, 1.0   # with standard refraction, and with none
@@ -11,17 +11,42 @@ RANGE = 180e3
 STEP = 7.5               # under one DEM cell in either direction at 38-41.5 N (7.7 x 10.3 m)
 NODE = 1000.0            # spacing of exact geodesic positions; between them positions are interpolated (error < 0.1 m)
 GEOD = Geod(ellps='GRS80')
+NEAR = 300               # metres of 1 m lidar at the start of each ray, where there is any
+UTM = Transformer.from_crs(4269, 26913, always_xy=True)
 
 
 class Dem:
     """A north-up grid in degrees. Missing cells are NaN and stay NaN."""
     def __init__(self, z, west, north, per_degree):
-        self.z, self.west, self.north, self.n = z, west, north, per_degree
+        self.z, self.west, self.north, self.n, self.near, self.table = z, west, north, per_degree, None, None
 
     @classmethod
     def load(cls, folder):
         m = json.load(open(os.path.join(folder, 'dem.json')))
-        return cls(np.load(os.path.join(folder, 'dem.npy'), mmap_mode='r'), m['west'], m['north'], m['cells_per_degree'])
+        d = cls(np.load(os.path.join(folder, 'dem.npy'), mmap_mode='r'), m['west'], m['north'], m['cells_per_degree'])
+        if os.path.exists(os.path.join(folder, 'near.npz')): d.near = dict(np.load(os.path.join(folder, 'near.npz')))
+        return d
+
+    def fine(self, lon, lat):
+        """Ground height from the 1 m lidar, NaN outside it."""
+        x, y = UTM.transform(np.atleast_1d(lon), np.atleast_1d(lat))
+        return _bils(self.near['z'], float(self.near['north']) - y - .5, x - float(self.near['west']) - .5)
+
+    def close(self, lon, lat, bearings):
+        """Lidar heights at 1, 2, ... NEAR metres along each bearing, or an empty array where there is no lidar."""
+        b = np.atleast_1d(np.asarray(bearings, float)); none = np.empty((len(b), 0))
+        if self.near is None: return none
+        if len(b) == 1:                      # single rays use a table of every 0.02 degrees
+            if self.table is None or self.table[0] != (lon, lat): self.table = ((lon, lat), self.close(lon, lat, np.arange(18000) * .02))
+            q = self.table[1]; return q[[int(round(b[0] / .02)) % 18000]] if len(q[0]) else none
+        B, D = np.meshgrid(b, np.arange(1., NEAR + 1), indexing='ij')
+        lo, la, _ = GEOD.fwd(np.full(B.shape, lon), np.full(B.shape, lat), B, D); z = self.fine(lo.ravel(), la.ravel()).reshape(B.shape)
+        return none if np.isnan(z).any() else z
+
+    def ground(self, lon, lat):
+        """Where someone stands: lidar if we have it."""
+        z = self.fine(lon, lat)[0] if self.near is not None else np.nan
+        return self.at(lon, lat) if np.isnan(z) else float(z)
 
     def rc(self, lon, lat):  # fractional row, column measured from cell centres
         return (self.north - np.asarray(lat)) * self.n - .5, (np.asarray(lon) - self.west) * self.n - .5
@@ -49,13 +74,20 @@ def _bils(z, r, c):
 
 
 @njit(cache=True, parallel=True)
-def _horizon(z, rr, cc, node, h, c, step, n, bands):
+def _horizon(z, rr, cc, node, h, c, step, n, bands, close):
     A, nb = rr.shape[0], len(bands) - 1
     ang = np.full((nb, A), np.nan); dist = np.full((nb, A), np.nan); elev = np.full((nb, A), np.nan)
     miss = np.zeros((nb, A), np.int32)
     k = c / (2 * R)
     for a in prange(A):
-        for s in range(1, n + 1):
+        for s in range(close.shape[1]):
+            d = s + 1.0; b = 0
+            while b < nb - 1 and d > bands[b + 1]:
+                b += 1
+            g = np.arctan2(close[a, s] - h - k * d * d, d)
+            if not g <= ang[b, a]:
+                ang[b, a], dist[b, a], elev[b, a] = g, d, close[a, s]
+        for s in range(1 + int(close.shape[1] / step), n + 1):
             d = s * step
             t = d / node; i = int(t); u = t - i
             if i + 1 >= rr.shape[1]:
@@ -85,7 +117,7 @@ def geodesics(dem, lon, lat, bearings, length=RANGE):
 def horizon(dem, lon, lat, h, bearings, c=C_STD, bands=BANDS, step=STEP):
     """Highest apparent angle (radians), its distance and ground height, per depth band and bearing."""
     rr, cc = geodesics(dem, lon, lat, bearings, bands[-1])
-    return _horizon(dem.z, rr, cc, NODE, h, c, step, int(bands[-1] / step), np.array(bands))
+    return _horizon(dem.z, rr, cc, NODE, h, c, step, int(bands[-1] / step), np.array(bands), dem.close(lon, lat, bearings))
 
 
 def ray(dem, lon, lat, bearing, length, step=STEP):
@@ -94,7 +126,10 @@ def ray(dem, lon, lat, bearing, length, step=STEP):
     rr, cc = geodesics(dem, lon, lat, [bearing], length)
     x = np.arange(rr.shape[1]) * NODE
     r, c = np.interp(d, x, rr[0]), np.interp(d, x, cc[0])
-    return d, _bils(dem.z, r, c)
+    e = _bils(dem.z, r, c); q = dem.close(lon, lat, [bearing])[0]
+    if len(q) and length > 2 * NEAR:
+        k = d > NEAR; d, e = np.r_[np.arange(1., NEAR + 1), d[k]], np.r_[q, e[k]]
+    return d, e
 
 
 def angle(z, h, d, c=C_STD):
