@@ -7,8 +7,6 @@ const PLAYED = [];
 const $ = id => document.getElementById(id);
 const INK = '#16301f', CLAY = '#a94f28', DIRT = '#c98a5e', GRASS = '#7fae78', PAPER = '#f5f2e8';
 const RAYS = [-45, -22.5, 0, 22.5, 45], SPOTS = ['Left', 'Left-center', 'Center', 'Right-center', 'Right'];
-// Camden Yards: 2025 outfield wall from the home page map, turned so that center field is up
-const CAMDEN = { wall: [[-235, 236], [-246, 278], [-162, 335], [-151, 330], [-102, 362], [-32, 410], [129, 369], [223, 227], [225, 225]], d: [333, 365, 402, 375, 318], e: 17 };
 const COORS = 149, COORS_PUBLISHED = [347, 390, 415, 375, 350];
 
 const rad = a => a * Math.PI / 180;
@@ -16,9 +14,25 @@ const by5 = n => 5 * Math.round(n / 5);
 const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt() + ';');
 const compass = b => ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast', 'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest'][Math.round(b / 22.5) % 16];
 const byId = new Map(FIELDS.map(f => [f.id, f]));
+// The big-league park to compare with (parks.js). Coors Field is one of the Denver fields, so it borrows that outline.
+{ const f = byId.get(COORS); Object.assign(PARKS.find(p => p.n === 'Coors Field'), { w: f.f, d: COORS_PUBLISHED, id: COORS }); }
+const CAMDEN = PARKS.find(p => p.n === 'Camden Yards');
 const full = FIELDS.filter(f => f.full).sort((a, b) => b.e - a.e);
 const small = FIELDS.filter(f => !f.full);
-const title = f => f.s && f.id !== COORS ? f.n + ', ' + f.s.toLowerCase() : f.n;
+// Tell apart the smaller diamonds that share a name, numbered in the order of the list below the map
+const which = new Map();
+{
+  const n = {}, big = new Set(full.map(f => f.n)); for (const f of small) (n[f.n] = n[f.n] || []).push(f);
+  for (const l of Object.values(n)) l.forEach((f, i) => { if (l.length > 1 || big.has(f.n)) which.set(f, (big.has(f.n) ? 'smaller field' : 'field') + (l.length > 1 ? ' ' + (i + 1) : '')); });
+}
+const title = f => f.s && f.id !== COORS ? f.n + ', ' + f.s.toLowerCase() : which.has(f) ? f.n + ', ' + which.get(f) : f.n;
+const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const distances = f => f.d && (f.id === COORS ? COORS_PUBLISHED : f.d.map(by5));
+// What a field is compared with: a big-league park or another Denver diamond
+const rivals = new Map(PARKS.map(p => [slug(p.n), p]));
+for (const f of FIELDS) if (f.id !== COORS) rivals.set(f.u, { id: f.id, n: title(f), w: f.f, d: distances(f), e: f.e, b: f.b, a: f.a, k: f.k, local: true });
+let park = CAMDEN;
+const comparing = f => $('compare').checked && park.id !== f.id;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Coordinates are stored as steps from the point before, in units of s feet
@@ -131,11 +145,18 @@ function drawField(c, f, s, plain) {
   c.moveTo(-l[0] * q, -l[0] * q); c.lineTo(0, 0); c.lineTo(l[1] * q, -l[1] * q); c.stroke();
   if (f.f) { c.strokeStyle = INK; c.lineWidth = Math.max(3, px * 1.8); c.lineJoin = 'round'; c.beginPath(); f.f.forEach((p, i) => i ? c.lineTo(p[0], -p[1]) : c.moveTo(p[0], -p[1])); c.stroke(); }
 }
-function camden(c, s) {
-  c.beginPath(); c.moveTo(0, 0); CAMDEN.wall.forEach(p => c.lineTo(p[0], -p[1])); c.closePath();
-  c.fillStyle = '#a94f281c'; c.fill();
-  c.strokeStyle = '#fff'; c.lineWidth = 5 / s; c.stroke();
-  c.strokeStyle = CLAY; c.lineWidth = 2.6 / s; c.setLineDash([9 / s, 5 / s]); c.stroke(); c.setLineDash([]);
+// The fence and foul lines of the rival. One without a fence shows only its infield.
+function outline() {
+  if (park.w) return `M0 0L${park.w.map(p => p[0] + ' ' + -p[1]).join('L')}Z`;
+  const [x, y, R] = park.a || [0, 48, 62], q = Math.SQRT1_2;
+  const hit = s => { const m = q * (s * x + y); return m + Math.sqrt(Math.max(0, m * m - x * x - y * y + R * R)); }, l = hit(-1), r = hit(1);
+  return `M0 0L${-l * q} ${-l * q}A${R} ${R} 0 0 1 ${r * q} ${-r * q}Z`;
+}
+function drawPark(c, s) {
+  const p = new Path2D(outline()); ctx.lineJoin = 'round';
+  c.fillStyle = '#a94f281c'; c.fill(p);
+  c.strokeStyle = '#fff'; c.lineWidth = 5 / s; c.stroke(p);
+  c.strokeStyle = CLAY; c.lineWidth = 2.6 / s; c.setLineDash([9 / s, 5 / s]); c.stroke(p); c.setLineDash([]);
 }
 // The city-scale symbol: a small ballpark that opens the way the field faces
 function symbol(c, f, r, hot) {
@@ -195,7 +216,7 @@ function paint() {
     else { const r = Math.max(min, size); symbol(ctx, f, r, f === over); hits.push([f, a, b, f.full ? Math.max(r, 15) : 11]); }
     if (PLAYED.includes(f.id)) { ctx.setTransform(dpr, 0, 0, dpr, dpr * a, dpr * b); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, k > .05 ? 24 : 15, 0, 7); ctx.stroke(); }
   }
-  if (chosen && $('compare').checked && k > .05) { ctx.setTransform(dpr, 0, 0, dpr, dpr * toX(chosen.x), dpr * toY(chosen.y)); ctx.rotate(rad(chosen.b)); ctx.scale(k, k); camden(ctx, k); }
+  if (chosen && comparing(chosen) && k > .05) { ctx.setTransform(dpr, 0, 0, dpr, dpr * toX(chosen.x), dpr * toY(chosen.y)); ctx.rotate(rad(chosen.b)); ctx.scale(k, k); drawPark(ctx, k); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); labels(k, close);
   $('home').hidden = view.k < all().k * 1.15;
   scaleBar();
@@ -280,7 +301,38 @@ canvas.addEventListener('keydown', e => {
 });
 $('in').onclick = () => zoomAt(W / 2, H / 2, 1.8); $('out').onclick = () => zoomAt(W / 2, H / 2, 1 / 1.8);
 $('home').onclick = () => { fly(all()); canvas.focus({ preventScroll: true }); };
-$('small').onchange = draw; $('compare').onchange = () => { draw(); card(); };
+$('small').onchange = draw; $('compare').onchange = () => { draw(); card(); address(); };
+{
+  const option = ([u, p]) => `<option value="${u}">${esc(p.t ? p.t + ', ' + p.n : p.n)}</option>`, by = (a, b) => a[1].n.localeCompare(b[1].n, 'en', { numeric: true });
+  const local = [...rivals].filter(([, p]) => p.local), is = p => byId.get(p.id).full;
+  $('park').innerHTML = `<optgroup label="Big-league parks">${[...rivals].filter(([, p]) => !p.local).map(option).join('')}</optgroup><optgroup label="Full-size Denver fields">${local.filter(([, p]) => is(p)).sort(by).map(option).join('')}</optgroup><optgroup label="Smaller Denver diamonds">${local.filter(([, p]) => !is(p)).sort(by).map(option).join('')}</optgroup>`;
+}
+$('park').onchange = () => { park = rivals.get($('park').value); $('compare').checked = true; draw(); card(); address(); };
+
+/* Search */
+{
+  const box = $('find'), list = $('found'), plain = t => t.normalize('NFD').replace(/[\u0300-\u036f'’.]/g, '').toLowerCase();
+  const index = [...full, ...small].map(f => ({ f, name: ' ' + plain(title(f)), all: ' ' + plain([title(f), f.s, f.h, f.full ? 'full-size' : ''].join(' ')).replace(/[-–/]/g, ' ') }));
+  let found = [], at = -1;
+  const mark = i => { at = i; [...list.children].forEach((l, j) => l.setAttribute('aria-selected', j === i)); if (i > -1) { box.setAttribute('aria-activedescendant', 'found' + i); list.children[i].scrollIntoView({ block: 'nearest' }); } else box.removeAttribute('aria-activedescendant'); };
+  const close = () => { list.hidden = true; box.setAttribute('aria-expanded', 'false'); mark(-1); };
+  const look = () => {
+    const words = plain(box.value).replace(/[-–/,]/g, ' ').split(/\s+/).filter(Boolean); if (!words.length) return close();
+    const rank = o => words.every(w => o.name.includes(' ' + w)) ? 0 : 1;
+    found = index.filter(o => words.every(w => o.all.includes(' ' + w))).sort((a, b) => rank(a) - rank(b)).map(o => o.f);
+    list.innerHTML = found.length ? found.map((f, i) => `<li role="option" id="found${i}" aria-selected="false"><b>${esc(title(f))}</b><span>${esc([f.full ? 'Full-size' : '', f.h].filter(Boolean).join(', '))}</span></li>`).join('') : '<li class="none">No field matches that.</li>';
+    list.hidden = false; list.scrollTop = 0; box.setAttribute('aria-expanded', 'true'); mark(found.length ? 0 : -1);
+  };
+  const pick = i => { const f = found[i]; if (!f) return; box.value = title(f); close(); box.blur(); choose(f, true); };
+  box.oninput = look; box.onfocus = () => { box.select(); if (box.value && !chosen) look(); }; box.onblur = close;
+  box.onkeydown = e => {
+    if (e.key === 'Escape') { if (list.hidden) box.value = ''; close(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (list.hidden) look(); else pick(at); }
+    else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && found.length) { e.preventDefault(); if (list.hidden) look(); else mark((at + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length); }
+  };
+  list.onpointerdown = e => e.preventDefault(); // Keep the box focused until the click lands
+  list.onclick = e => { const l = e.target.closest('[role=option]'); if (l) pick([...list.children].indexOf(l)); };
+}
 
 /* Field drawings for the card and the list */
 function svgField(f) {
@@ -297,36 +349,66 @@ function svgField(f) {
   if (f.f) s += `<path d="M${f.f.map(pt).join('L')}" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`;
   return s;
 }
+// The last round from the home run derby, when its link (?round=1) brought the visitor here.
+// land: for each full-size field, every ball as [x, y, home run or not, feet], already worked out for that field's fence and elevation
+let round = null;
+try {
+  const r = new URLSearchParams(location.search).has('round') && JSON.parse(localStorage.getItem('derby-round'));
+  if (r && r.v === 1 && r.land) round = r;
+} catch { /* Nothing saved, or saving is turned off */ }
+const landed = f => { const l = round && f.full && round.land[f.id]; return Array.isArray(l) && l.length ? l.filter(p => p.slice(0, 2).every(Number.isFinite)) : null; };
 let photo = false;
 function plan(f) {
-  const on = $('compare').checked, d = distances(f), at = (r, a) => [r * Math.sin(rad(a)), -r * Math.cos(rad(a))];
+  const on = comparing(f), d = distances(f), at = (r, a) => [r * Math.sin(rad(a)), -r * Math.cos(rad(a))];
   let s = photo && f.full ? `<image href="photo/${f.id}.webp" x="-300" y="-450" width="600" height="520"/>` + (f.f ? `<path d="M${f.f.map(p => p[0] + ' ' + -p[1]).join('L')}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>` : '') : svgField(f);
-  if (on) s += `<path d="M0 0L${CAMDEN.wall.map(p => p[0] + ' ' + -p[1]).join('L')}Z" fill="${CLAY}1c" stroke="#fff" stroke-width="6"/><path d="M0 0L${CAMDEN.wall.map(p => p[0] + ' ' + -p[1]).join('L')}Z" fill="none" stroke="${photo ? '#ff9a5e' : CLAY}" stroke-width="3.4" stroke-dasharray="12 7"/>`;
+  if (on) s += `<path d="${outline()}" fill="${CLAY}1c" stroke="#fff" stroke-width="6"/><path d="${outline()}" fill="none" stroke="${photo ? '#ff9a5e' : CLAY}" stroke-width="3.4" stroke-dasharray="12 7"/>`;
   if (d) s += RAYS.map((a, i) => { const [x, y] = at(Math.min(f.d[i], 400) - 36, a * .93); return `<text x="${x}" y="${y + 7}">${d[i]}</text>`; }).join('');
-  return `<svg viewBox="-300 -450 600 520" role="img" aria-label="${esc(title(f))}, drawn with center field at the top${on ? ' and Camden Yards outlined over it' : ''}">${s}</svg>`;
+  const balls = landed(f);
+  if (balls) s += balls.map(([x, y, hr]) => `<circle cx="${+x}" cy="${-y}" r="${hr ? 9 : 7}" fill="${hr ? '#f26a21' : '#fff'}" stroke="${INK}" stroke-width="2"/>`).join('');
+  return `<svg viewBox="${balls ? '-360 -540 720 624' : '-300 -450 600 520'}" role="img" aria-label="${esc(title(f))}, drawn with center field at the top${on ? ' and ' + esc(park.n) + ' outlined over it' : ''}">${s}</svg>`;
 }
-const distances = f => f.d && (f.id === COORS ? COORS_PUBLISHED : f.d.map(by5));
 const signed = n => n ? (n > 0 ? '+' : '−') + Math.abs(n) : '0';
 function card() {
-  const f = chosen || byId.get(COORS), on = $('compare').checked, d = distances(f), i = full.indexOf(f);
-  const where = [f.id === COORS ? f.s : f.s && f.s !== f.n ? f.s : '', f.h].filter(Boolean).join(', ');
+  const f = chosen || byId.get(COORS), on = comparing(f), d = distances(f), i = full.indexOf(f), versus = on && park.d;
+  const where = [f.id === COORS ? f.s : f.s && f.s !== f.n ? f.s : which.has(f) ? which.get(f)[0].toUpperCase() + which.get(f).slice(1) : '', f.h].filter(Boolean).join(', ');
   const kind = f.full ? '' : f.k ? 'A backstop on grass, with no dirt infield.' : 'A smaller infield, for softball or youth baseball.';
   let h = `<h2>${esc(f.n)}</h2>${where ? `<p class="where">${esc(where)}</p>` : ''}<figure class="${photo && f.full ? 'photo' : ''}">${plan(f)}</figure>`;
+  const balls = landed(f), out = balls && balls.filter(b => b[2]).length;
+  if (balls) h += `<p class="plain">${esc(round.who)} hit ${+round.hr} home run${+round.hr === 1 ? '' : 's'} at ${esc(round.park)} in the derby. The same swings would hit ${out} here. Orange dots are the home runs.</p>`;
   if (f.full) h += `<button type="button" class="swap" id="swap">${photo ? 'Show the drawing' : 'Show the 2022 photo'}</button>`;
-  if (d) h += `<table><thead><tr><th scope="col">Feet to the fence</th><th scope="col">Here</th>${on ? '<th scope="col">Camden<br>Yards</th><th scope="col">Differ&shy;ence</th>' : ''}</tr></thead><tbody>${SPOTS.map((s, j) => { const c = by5(CAMDEN.d[j]); return `<tr><th scope="row">${s}</th><td class="here">${d[j]}</td>${on ? `<td>${c}</td><td>${signed(d[j] - c)}</td>` : ''}</tr>`; }).join('')}</tbody></table>`;
+  if (d) h += `<table><thead><tr><th scope="col">Feet to the fence</th><th scope="col">Here</th>${versus ? `<th scope="col">${esc(park.n)}</th><th scope="col">Differ&shy;ence</th>` : ''}</tr></thead><tbody>${SPOTS.map((s, j) => { const c = versus && park.d[j]; return `<tr><th scope="row">${s}</th><td class="here">${d[j]}</td>${versus ? `<td>${c}</td><td>${signed(d[j] - c)}</td>` : ''}</tr>`; }).join('')}</tbody></table>`;
   else if (f.full) h += '<p class="plain">There was no outfield fence of its own to measure in the 2022 photo.</p>';
+  if (on && !park.d && d) h += `<p class="plain">${esc(park.n)} has no outfield fence to compare.</p>`;
   if (kind) h += `<p class="plain">${kind}</p>`;
-  h += `<dl><dt>Batter looks</dt><dd>${compass(f.b)}, ${f.b}°</dd><dt>Elevation</dt><dd>${f.e.toLocaleString('en-US')} ft</dd>${on ? `<dt>Above Camden Yards</dt><dd>${(f.e - CAMDEN.e).toLocaleString('en-US')} ft</dd>` : ''}${f.c ? `<dt>Longest bases allowed</dt><dd>${f.c} ft</dd>` : ''}${PLAYED.includes(f.id) ? '<dt>Played here</dt><dd>Yes</dd>' : ''}</dl>`;
+  h += `<dl><dt>Batter looks</dt><dd>${compass(f.b)}, ${f.b}°</dd>${on && park.local ? `<dt>At ${esc(park.n)}</dt><dd>${compass(park.b)}, ${park.b}°</dd>` : ''}<dt>Elevation</dt><dd>${f.e.toLocaleString('en-US')} ft</dd>${on ? `<dt>${f.e < park.e ? 'Below' : 'Above'} ${esc(park.n)}</dt><dd>${Math.abs(f.e - park.e).toLocaleString('en-US')} ft</dd>` : ''}${f.c ? `<dt>Longest bases allowed</dt><dd>${f.c} ft</dd>` : ''}${PLAYED.includes(f.id) ? '<dt>Played here</dt><dd>Yes</dd>' : ''}</dl>`;
   if (f.z) h += '<p class="caption" style="margin:12px 0 0">The city lists this field as closed for all of 2026.</p>';
   if (f.id === COORS) h += '<p class="caption" style="margin:12px 0 0">These are the published distances.</p>';
-  if (i > -1) h += '<div class="steps"><button type="button" id="prev">← Higher field</button><button type="button" id="next">Lower field →</button></div>';
+  h += '<button type="button" class="swap" id="share">Share this field</button>';
+  if (i > -1) h += `<div class="steps"><button type="button" id="prev"${i ? '' : ' disabled'}>← Higher field</button><button type="button" id="next"${i < full.length - 1 ? '' : ' disabled'}>Lower field →</button></div>`;
   $('card').innerHTML = h;
   if ($('swap')) $('swap').onclick = () => { photo = !photo; card(); $('swap').focus(); };
-  if (i > -1) for (const [id, by] of [['prev', -1], ['next', 1]]) $(id).onclick = () => { choose(full[(i + by + full.length) % full.length], true); $(id).focus({ preventScroll: true }); };
+  $('share').onclick = () => share(f);
+  if (i > -1) for (const [id, by] of [['prev', -1], ['next', 1]]) $(id).onclick = () => { const to = full[i + by]; choose(to, true); const b = $(id).disabled ? $(id === 'prev' ? 'next' : 'prev') : $(id); b.focus({ preventScroll: true }); };
   for (const b of $('many').querySelectorAll('button')) b.toggleAttribute('aria-current', +b.dataset.id === f.id);
 }
+// Every field has its own address, such as ?field=east-high-school&with=fenway-park
+function query(f) {
+  const q = new URLSearchParams(); if (f) q.set('field', f.u);
+  if (park !== CAMDEN && $('compare').checked) q.set('with', [...rivals].find(([, p]) => p === park)[0]);
+  return String(q) && '?' + q;
+}
+function address() {
+  document.title = (chosen ? title(chosen) + ' · ' : '') + 'Baseball in Denver';
+  try { history.replaceState(null, '', (query(chosen) || location.pathname) + location.hash); } catch { /* Some embedded previews don't allow it */ }
+}
+async function share(f) {
+  const url = document.querySelector('link[rel=canonical]').href + query(f), b = $('share');
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { return await navigator.share({ title: title(f), url }); } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; setTimeout(() => { b.textContent = 'Share this field'; }, 2000); }
+  catch { const i = document.createElement('input'); i.readOnly = true; i.value = url; i.className = 'link'; i.setAttribute('aria-label', 'Link to this field'); b.replaceWith(i); i.select(); }
+}
 function choose(f, go) {
-  chosen = f; card(); $('tip').hidden = true;
+  chosen = f; card(); address(); $('tip').hidden = true;
   // Leave room for the longest outfield, and put the middle of the field in the middle of the map
   if (go) { const r = f.full ? 215 : 110; fly({ k: Math.min(W, H) / (f.full ? 640 : 480), x: f.x + r * Math.sin(rad(f.b)), y: f.y + r * Math.cos(rad(f.b)) }); }
 }
@@ -353,6 +435,11 @@ $('key').innerHTML = [['Full-size infield', { full: 1 }], ['Smaller infield', {}
   $('rose').innerHTML = s; $('rose').setAttribute('aria-label', 'Directions the full-size fields face: ' + n.map((v, i) => v ? `${compass(i * 22.5)} ${v}` : '').filter(Boolean).join(', ') + '. The rulebook direction, east-northeast, is shaded.');
 }
 
-new ResizeObserver(resize).observe(canvas); resize(); card();
+new ResizeObserver(resize).observe(canvas); resize();
+{
+  const q = new URLSearchParams(location.search), f = FIELDS.find(f => f.u === q.get('field'));
+  park = rivals.get(q.get('with')) || CAMDEN; $('park').value = [...rivals].find(([, p]) => p === park)[0];
+  if (f) { choose(f); const r = f.full ? 215 : 110; view = settle({ k: Math.min(W, H) / (f.full ? 640 : 480), x: f.x + r * Math.sin(rad(f.b)), y: f.y + r * Math.cos(rad(f.b)) }); draw(); } else card();
+}
 document.fonts?.ready.then(draw);
 }
