@@ -27,7 +27,7 @@ Push to `main`. GitHub Pages serves the repo root (Settings > Pages > Deploy fro
 - `tools/panorama/` makes the panorama. It needs Python with numpy, numba, pyproj, rasterio, shapely and pillow. The terrain is about 4 GB and stays out of the repo.
   1. `mkdir data && python3 fetch_dem.py` saves the USGS terrain in `./data`, and `python3 fetch_near.py data` adds the 1 meter lidar around the diamond. Get the Colorado names file from the link in `sources.json`.
   2. `python3 test_model.py` checks the sightlines against made-up terrain with known answers.
-  3. `python3 surface.py DEM_FOLDER` measures the trees and buildings for the museum views (also needs laspy and lazrs).
+  3. `python3 surface.py DEM_FOLDER` saves the laser points for the museum views, `python3 buildings.py DEM_FOLDER` gets the building outlines, and `surface.py` again draws both (these also need laspy, lazrs and pyarrow).
   4. `python3 build.py DEM_FOLDER NAMES_FILE` writes `panorama/data/`, then `python3 make_page.py` writes both pages.
   - `viewpoints.json` sets where each view stands: `back` is how far behind home plate. `labels.json` lists the peaks that get a permanent label.
 - `404.html` is shown for any missing page.

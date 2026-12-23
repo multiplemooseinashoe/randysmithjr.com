@@ -48,7 +48,7 @@
 <main>
 <div class="pick js" id="pick" hidden><div id="peak"></div><div id="say"></div><div id="why" hidden></div></div>
 <p id="live" class="quiet" role="status"></p>
-<p class="model">The trees and buildings are as they stood in 2020. Weather and haze can change what you see. Elevations and sightlines are approximate. <span id="scale">Heights are drawn three times taller than life.</span></p>
+<p class="model">The trees are as they stood in 2020. Weather and haze can change what you see. Elevations and sightlines are approximate. <span id="scale">Heights are drawn three times taller than life.</span></p>
 <section id="peaks">
 <h2>Find a summit</h2>
 <div class="find js" hidden><label>Name <input type="search" id="q" autocomplete="off" spellcheck="false"></label><label>Show <select id="kind"><option value="all">All of them</option><option value="seen">In view</option><option value="not">Hidden or uncertain</option></select></label><p id="count"></p></div>
@@ -60,12 +60,15 @@
 <li><div class="row"><b>North Arapaho Peak</b><span>13,500 ft</span><small>42.2 miles, 297.4°</small></div></li>
 <li><div class="row"><b>Mount Morrison</b><span>7,880 ft</span><small>15.7 miles, 249.9°</small></div></li>
 <li><div class="row"><b>Devils Head</b><span>9,750 ft</span><small>34.6 miles, 194.1°</small></div></li>
+<li><div class="row"><b>Lookout Mountain</b><span>7,440 ft</span><small>15.7 miles, 265.5°</small></div></li>
 <li><div class="row"><b>Mount Audubon</b><span>13,210 ft</span><small>43.2 miles, 304.4°</small></div></li>
 <li><div class="row"><b>Bergen Peak</b><span>9,710 ft</span><small>24.7 miles, 257.0°</small></div></li>
 <li><div class="row"><b>Bear Peak</b><span>8,450 ft</span><small>23.8 miles, 308.2°</small></div></li>
 <li><div class="row"><b>The Flatirons</b><span>7,210 ft</span><small>24.9 miles, 311.8°</small></div></li>
+<li><div class="row"><b>Long Scraggy Peak</b><span>8,800 ft</span><small>30.7 miles, 206.7°</small></div></li>
 <li><div class="row"><b>Buffalo Peak</b><span>11,590 ft</span><small>39.7 miles, 215.0°</small></div></li>
 <li><div class="row"><b>Windy Peak</b><span>11,970 ft</span><small>40.6 miles, 221.0°</small></div></li>
+<li><div class="row"><b>Legault Mountain</b><span>9,070 ft</span><small>22.6 miles, 229.4°</small></div></li>
 <li><div class="row"><b>Meridian Hill</b><span>11,500 ft</span><small>31.8 miles, 245.7°</small></div></li>
 <li><div class="row"><b>Rosalie Peak</b><span>13,580 ft</span><small>37.7 miles, 249.8°</small></div></li>
 <li><div class="row"><b>Bard Peak</b><span>13,630 ft</span><small>45.9 miles, 267.9°</small></div></li>
@@ -91,7 +94,8 @@
 <section id="method" class="split">
 <h2>How this works</h2>
 <div><p>Both views are from the west side of the Denver Museum of Nature &amp; Science. One is from the fourth-floor Sky Terrace, whose floor is about 49 feet above the ground outside. The other is from the ground just below it.</p>
-<p>The land looks nearly the same from both. What changes is what’s in front of it. The trees and buildings come from the same laser survey as the ground, flown in 2020, out to about 3.7 miles. Trees have grown since then and downtown has changed. Winter branches let more through than this shows. You can turn them off to see the land alone. The dark walls at the two ends of the terrace view are the museum’s own wings.</p>
+<p>The land looks nearly the same from both. What changes is what’s in front of it. The trees come from the same laser survey as the ground, flown in 2020, out to about 3.7 miles. The buildings are drawn from OpenStreetMap’s outlines and heights. Trees have grown since the survey, and winter branches let more through than this shows. You can turn them off to see the land alone. The dark walls at the two ends of the terrace view are the museum’s own wings.</p>
+<p>I lined the drawing up with <a href="https://www.loc.gov/item/2015633529/">Carol M. Highsmith’s photograph from the terrace</a>, at the Library of Congress. The towers and the mountains behind them land in the same places.</p>
 <p>For every fiftieth of a degree from south to north, the model walks 112 miles across the ground in steps of about 25 feet and keeps the highest angle it finds. Your eye is 5 feet 7 inches off the ground. The calculation includes the curve of the earth and the way air normally bends light. The colors change at 17 and 32 miles.</p>
 <p>The nearest 1,000 feet of ground come from a finer laser survey, with a height every 3 feet.</p>
 <p>The dashed lines show the tops of ranges that closer ground covers. They come from the same terrain, so each one is where you’d see it if the ground in front weren’t there.</p>
@@ -102,10 +106,11 @@
 </main>
 <footer>
 <p>Terrain: <a href="https://www.usgs.gov/3d-elevation-program">U.S. Geological Survey, 3D Elevation Program</a>, 1/3 arc-second, and 1 meter lidar within 1,000 feet, downloaded December 23, 2026. Names: <a href="https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data">Geographic Names Information System</a>. Both are in the public domain. Second survey: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under Copernicus by the European Union and ESA; all rights reserved.</p>
+<p>Buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, by way of Overture Maps, downloaded December 23, 2026.</p>
 <p>This is my own project. The Denver Museum of Nature &amp; Science isn’t involved in it.</p>
 <p><a href="../data/sources.json">Sources and settings</a></p>
 </footer>
-<script type="application/json" id="names">[204716, 204979, 181399, 182066, 178428, 182161, 183572, 178497, 182053, 181215, 181212, 183523, 183506, 182515, 182495, 181861, 181392, 181603, 181127, 178460, 178430, 178171, 178233, 177952, 177605, 202467, 204926, 204770, 182173, 183555, 182548, 177623]</script>
+<script type="application/json" id="names">[204716, 204979, 181399, 182066, 178428, 182161, 183572, 182173, 178497, 182053, 181215, 181212, 183555, 183523, 183506, 182548, 182515, 182495, 181861, 181392, 181603, 181127, 178460, 178430, 178171, 178233, 177952, 177605, 202467, 204926, 204770, 177623]</script>
 <script src="../panorama.js"></script>
 </body>
 </html>

@@ -40,7 +40,7 @@ function labels(){
   let x=picks.map(p=>X(p.b));const home=x.slice();
   for(let n=0;n<300;n++){for(let i=0;i<x.length-1;i++){const d=gap-(x[i+1]-x[i]);if(d>0){x[i]-=d/2;x[i+1]+=d/2}}x=x.map((v,i)=>v+(home[i]-v)*.02)}
   shown=picks;if(!picks.some(p=>p.id===focusId))focusId=(picks.includes(on)?on:picks[0])?.id;
-  const top=Y(D.note?2.6:2.3)-(small?18:22);
+  const top=Y(D.front?2.7:D.note?2.6:2.3)-(small?18:22);
   return picks.map((p,i)=>{const ax=X(p.b),ay=Y(p.a),L=i%2?16:small?56:72,tx=x[i]+L*Math.cos(T),ty=top-L*Math.sin(T),long=(p.n.length*7.4+(small?0:52));
     return`<g class="name${p.id===S.peak?' on':''}${clear(p)?'':' gone'}" data-l="${Math.min(ax,x[i]).toFixed(1)}" role="button" tabindex="${p.id===focusId?0:-1}" data-id="${p.id}" aria-pressed="${p.id===S.peak}" aria-label="${esc(p.n)}, about ${feet(p.z)} feet, ${miles(p.d)} away${clear(p)?'':land(p)?', behind trees or buildings':', hidden'}"><path class="hit" d="M${x[i].toFixed(1)} ${top}L${(tx+long*Math.cos(T)).toFixed(1)} ${(ty-long*Math.sin(T)).toFixed(1)}"/><path class="lead" d="M${ax.toFixed(1)} ${(ay-2).toFixed(1)}L${x[i].toFixed(1)} ${top.toFixed(1)}L${tx.toFixed(1)} ${ty.toFixed(1)}"/>${p.k!=='skyline'||p.id===S.peak?`<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="${p.id===S.peak?5:2.6}"/>`:''}<text transform="translate(${(tx+3).toFixed(1)} ${(ty-3).toFixed(1)}) rotate(-52)" y="4"><tspan class="n">${esc(p.n)}</tspan>${small?'':`<tspan class="e" dx="7">${feet(p.z)}</tspan>`}</text></g>`}).join('');
 }
@@ -60,7 +60,7 @@ function draw(){
   const had=document.activeElement?.closest?.('.name');
   const g=ghosts(),hid=g?`<g class="ghost" transform="scale(${K/100} ${V/300}) translate(0 ${(base-HIGH*V)/V*300})">${D.hidden.lines.map(d=>`<path d="${d}"/>`).join('')}<path class="fine" d="${D.hidden.fine}"/></g>`:'';
   over.classList.add('still');requestAnimationFrame(()=>requestAnimationFrame(()=>over.classList.remove('still')));   // no fading while redrawing
-  const front=D.front&&S.town?`<defs><linearGradient id="rise" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-90" y2="60"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade" maskUnits="userSpaceOnUse" x="0" y="-1100" width="18000" height="2100"><rect y="-1100" width="18000" height="2100" fill="url(#rise)"/></mask></defs><g class="front" transform="scale(${K/100} ${V/300}) translate(0 ${(base-HIGH*V)/V*300})"><path class="town" d="${D.front.town}"/><path class="near" d="${D.front.near}" mask="url(#fade)"/></g>`:'';
+  const front=D.front&&S.town?`<defs><linearGradient id="rise" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-90" y2="60"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade" maskUnits="userSpaceOnUse" x="0" y="-1100" width="18000" height="2100"><rect y="-1100" width="18000" height="2100" fill="url(#rise)"/></mask></defs><g class="front" transform="scale(${K/100} ${V/300}) translate(0 ${(base-HIGH*V)/V*300})">${D.front.replaceAll('class="tr','mask="url(#fade)" class="tr')}</g>`:'';
   over.innerHTML=front+hid+(D.note?`<text class="note" id="bank" visibility="hidden">${esc(D.note.text)}</text>`:'')+ruler(H)+labels();
   over.querySelectorAll('.name').forEach(e=>{const t=e.querySelector('text').getBBox().width,m=e.querySelector('text').transform.baseVal.consolidate().matrix;e.dataset.r=(m.e+t*Math.cos(T)+9).toFixed(1)});if(had)over.querySelector(`[data-id="${focusId}"]`)?.focus({preventScroll:true});
   if(!panned)$('read').textContent=hint();

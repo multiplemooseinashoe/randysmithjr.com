@@ -34,13 +34,6 @@
   "vertical": "NAVD88, metres",
   "license": "U.S. public domain"
  },
- "trees_and_buildings": {
-  "name": "USGS 3DEP lidar point cloud, project CO_DRCOG_2_2020",
-  "url": "https://usgs-lidar-public.s3.amazonaws.com/CO_DRCOG_2_2020/",
-  "use": "What stands in front of the range from the museum, out to 6 km. Every point within 700 m, thinned farther out",
-  "downloaded": "2026-12-23",
-  "license": "U.S. public domain"
- },
  "names": {
   "name": "USGS Geographic Names Information System, Domestic Names, Colorado, Summit class",
   "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_CO_Text.zip",
@@ -75,5 +68,20 @@
   ],
   "vertical_stretch_drawn": 3
  },
- "viewpoints": "The City Park view is 40 m behind home plate of field 19 in ../diamonds/fields.js, at the top of the seats, not at home plate itself."
+ "viewpoints": "The City Park view is 40 m behind home plate of field 19 in ../diamonds/fields.js, at the top of the seats, not at home plate itself.",
+ "trees": {
+  "name": "USGS 3DEP lidar point cloud, project CO_DRCOG_2_2020",
+  "url": "https://usgs-lidar-public.s3.amazonaws.com/CO_DRCOG_2_2020/",
+  "use": "The trees that stand in front of the range from the museum, out to 6 km. Every point within 700 m, thinned farther out",
+  "downloaded": "2026-12-23",
+  "license": "U.S. public domain"
+ },
+ "buildings": {
+  "name": "OpenStreetMap building outlines, parts and heights, by way of Overture Maps",
+  "release": "2026-12-16.0",
+  "url": "https://overturemaps.org/",
+  "downloaded": "2026-12-23",
+  "use": "Buildings in front of the range from the museum. Heights of simple buildings come from the lidar",
+  "license": "ODbL, © OpenStreetMap contributors"
+ }
 }
