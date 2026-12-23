@@ -1,0 +1,49 @@
+/* Page styles for Everywhere I've Lived. Colors, type and the map viewer come from assets/site.css. */
+.top{background:var(--forest);color:#fff}
+.top nav{max-width:1240px;margin:auto;padding:12px 5vw;font-size:16px}
+.top nav a{display:inline-block;padding:10px 0;font-weight:700;text-decoration:none}
+.top nav a:hover{text-decoration:underline;text-decoration-color:#fff}
+.top :focus-visible{outline-color:#fff}
+.lede{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 48px;align-items:end;max-width:1240px;margin:auto;padding:22px 5vw 40px}
+.lede h1{font:600 clamp(42px,5.4vw,72px)/1 "Source Serif 4",Georgia,serif;letter-spacing:-.015em}
+.lede p{margin:0 0 12px;font-size:20px;line-height:1.5}
+.lede p:last-child{margin:0}
+.legendbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 32px;padding:22px 0 24px;font:400 14px/1.4 "Overpass Mono",monospace}
+.legendbar p{margin:0}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;list-style:none;margin:0;padding:0}
+.key li{display:flex;gap:8px;align-items:center}
+.key svg{width:30px;height:18px}
+.places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px 48px;list-style:none;margin:0;padding:0}
+.places li{scroll-margin-top:20px}
+.places figure{margin:0}
+.places .pic{border:1px solid var(--pine)}
+.places .pic img{aspect-ratio:1;border:0}
+figcaption{display:flex;gap:16px;align-items:baseline;padding-top:14px}
+.no{flex:none;font:600 16px/1 "Overpass Mono",monospace;color:var(--clay)}
+figcaption h2{font-size:30px}
+figcaption p{margin:2px 0 0}
+.again{padding-top:4px;font-size:17px}
+.split>h2{font-size:36px}
+/* The viewer keeps a scale in view while the map is zoomed */
+#viewer .stage{background:#dedccd}
+#viewer-scale{font:400 14px/1.4 "Overpass Mono",monospace}
+#viewer-scale i{display:block;height:7px;border:solid var(--pine);border-width:0 2px 2px}
+#viewer-link:empty{display:none}
+@media(max-width:700px){
+.lede{grid-template-columns:minmax(0,1fr);padding:14px 5vw 28px}
+.lede p{font-size:19px}
+.places{grid-template-columns:minmax(0,1fr);gap:40px}
+figcaption h2{font-size:27px}
+}
+@page{margin:14mm}
+@media print{
+body{background:none;font-size:11pt}
+.top{background:none;color:inherit}
+.top nav,.places .again a,#viewer{display:none}
+.lede{padding:0 0 12pt}
+main,footer{padding:0;max-width:none}
+.places{display:block;orphans:1;widows:1}
+.places li{display:inline-block;width:46%;margin:0 2% 18pt 0;vertical-align:top;break-inside:avoid}
+.key svg,.places .pic{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.split{break-inside:avoid}
+}

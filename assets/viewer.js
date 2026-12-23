@@ -1,8 +1,9 @@
-// The full-size map viewer. Each .pic link in the maps section points at its largest image, so the
-// links still work without this script. The title, caption and article link are copied from the page.
+// The full-size map viewer, shared by the home page and places/. Each .pic link with a data-w points at
+// its largest image, so the links still work without this script. The title, caption and any article
+// link are copied from the page. A link with data-metres (the ground width) also gets a live scale bar.
 {
-const $=id=>document.getElementById(id),box=$('viewer'),stage=$('stage'),img=$('viewer-img');
-let w=1,h=1,scale=1,fit=1,x=0,y=0,opener;
+const $=id=>document.getElementById(id),box=$('viewer'),stage=$('stage'),img=$('viewer-img'),bar=$('viewer-scale');
+let w=1,h=1,scale=1,fit=1,x=0,y=0,metres=0,opener;
 const held=new Map();
 const most=()=>Math.max(fit*3,Math.min(1.5,fit*12));
 
@@ -10,6 +11,10 @@ function place(){
   const W=stage.clientWidth,H=stage.clientHeight,keep=(v,size,room)=>size<=room?(room-size)/2:Math.min(0,Math.max(room-size,v));
   x=keep(x,w*scale,W);y=keep(y,h*scale,H);
   img.style.transform=`translate(${x}px,${y}px) scale(${scale})`;
+  if(metres&&bar){
+    const px=w*scale/metres,len=[500,200,100,50,20].find(m=>m*px<=280)||20;
+    bar.firstElementChild.style.width=len*px+'px';bar.lastElementChild.textContent=len+' m';
+  }
 }
 // Zoom while keeping one point of the stage still
 function zoom(by,cx=stage.clientWidth/2,cy=stage.clientHeight/2){
@@ -18,24 +23,25 @@ function zoom(by,cx=stage.clientWidth/2,cy=stage.clientHeight/2){
 }
 function reset(){fit=Math.min(stage.clientWidth/w,stage.clientHeight/h);scale=fit;place()}
 function open(link,button){
-  const from=link.closest('article'),small=link.querySelector('img');
-  opener=button;w=+link.dataset.w;h=+link.dataset.h;
+  const from=link.closest('article,figure'),small=link.querySelector('img');
+  opener=button;w=+link.dataset.w;h=+link.dataset.h;metres=+link.dataset.metres||0;
   // The small image is already loaded, so it stands in until the large one arrives
   img.style.width=w+'px';img.style.height=h+'px';img.alt=small.alt;
   img.style.background=`url("${small.currentSrc||small.src}") 0 0/100% 100%`;
   img.src=link.href;
-  $('viewer-title').textContent=from.querySelector('h3').textContent;
+  $('viewer-title').textContent=from.querySelector('h2,h3').textContent;
   $('viewer-caption').textContent=from.querySelector('.caption').textContent;
-  $('viewer-link').replaceChildren(from.querySelector('p>a').cloneNode(true));
+  const story=from.querySelector('p>a[href^="http"]');
+  $('viewer-link').replaceChildren(...story?[story.cloneNode(true)]:[]);
   document.documentElement.style.overflow='hidden';
   box.showModal();reset();stage.focus({preventScroll:true});
 }
-document.querySelectorAll('#dc .pic').forEach(link=>{
+document.querySelectorAll('.pic[data-w]').forEach(link=>{
   link.addEventListener('click',e=>{
     if(e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
     e.preventDefault();open(link,link);
   });
-  link.closest('article').querySelector('.open').addEventListener('click',e=>open(link,e.currentTarget));
+  link.closest('article,figure').querySelector('.open')?.addEventListener('click',e=>open(link,e.currentTarget));
 });
 box.addEventListener('close',()=>{
   document.documentElement.style.overflow='';held.clear();stage.classList.remove('held');

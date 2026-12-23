@@ -85,6 +85,12 @@ p>a:has(+.open){margin-right:24px}
 .denver h2{margin-bottom:20px}
 .denver p{font-size:20px;line-height:1.5}
 .denver img{border:1px solid var(--pine);outline:3px solid var(--pine);outline-offset:3px}
+.lived{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:28px 48px;align-items:center;width:min(90vw,1296px);margin-left:50%;transform:translateX(-50%)}
+.lived h2{margin-bottom:20px}
+.crops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.crops figure{margin:0}
+.crops img{border:1px solid var(--pine)}
+.crops figcaption{padding-top:8px;font:italic 400 16px/1.3 "Source Serif 4",Georgia,serif;color:var(--graphite)}
 .heat{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 48px;align-items:center}
 .cars>div{display:grid;grid-template-columns:3fr 5fr 3fr;gap:8px 40px;padding-top:20px}
 .cars img{aspect-ratio:2/1;object-fit:cover;object-position:50% 45%}
@@ -144,7 +150,9 @@ h3{font-size:27px}
 .nums{font-size:27px}
 .pin{width:32px;height:32px;margin:-16px}
 .pin::after{inset:9px}
-.denver,.heat,.shots,.split,.bison,.cost,.cars>div,.derby>div{grid-template-columns:minmax(0,1fr)}
+.denver,.lived,.heat,.shots,.split,.bison,.cost,.cars>div,.derby>div{grid-template-columns:minmax(0,1fr)}
+.crops{gap:10px}
+.crops figcaption{font-size:14px}
 .split{row-gap:20px}
 section{padding-top:52px}
 .split{margin-top:52px;padding-top:32px}

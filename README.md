@@ -7,7 +7,7 @@ Push to `main`. GitHub Pages serves the repo root (Settings > Pages > Deploy fro
 - `index.html` is the home page. The career entries live only here, in the `career` list.
 - `assets/site.css` holds the home page styles.
 - `assets/ballpark.js` runs the home run on the ballpark map and marks the matching career entry.
-- `assets/viewer.js` opens the published maps at full size. The large files are in `img/full/`.
+- `assets/viewer.js` opens the published maps, and the ones in `places/`, at full size. The large files are in `img/full/`.
 - `img/` holds the published maps, the Glasgow contours, the paper texture and the sharing images.
 - `derby/` is the home run derby, a 3D game. `index.html` and `derby.css` are the page.
   - `js/game.js` runs the round, input and scorekeeping. `js/play.js` has the swing and ball flight, `js/roster.js` the players and ratings.
@@ -19,6 +19,7 @@ Push to `main`. GitHub Pages serves the repo root (Settings > Pages > Deploy fro
   - A finished round is saved in the browser as `derby-round`, with where every ball would land at each field, so the Denver map can draw it.
   - Open `/derby/#test` to get a `derby` object for scripted testing.
 - `diamonds/` is the Baseball in Denver map. `fields.js` holds the diamonds and `parks.js` the 30 big-league parks to compare with. To mark a field as played on, add its `id` from `fields.js` to the `PLAYED` list at the top of `map.js`. `base.js` and `near.js` hold the map itself, and `photo/` the 2022 aerial photos. Keep the credits in its footer. The home page shows it with `img/diamonds.webp`, or `img/diamonds-small.webp` on phones.
+- `places/` is Everywhere I've Lived: nine SVG maps in `places/maps/`, each 2 km square, 1000 units wide, north up. Entries 05 and 07 share `glover-park.svg`. Frames are centered on public place labels. Never add dates, addresses or the current neighborhood. The home page shows three unlabeled crops, `img/places-*.svg`.
 - `404.html` is shown for any missing page.
 - `CNAME` holds the custom domain. Keep it.
 
