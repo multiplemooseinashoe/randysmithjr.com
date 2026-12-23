@@ -1,6 +1,8 @@
 // Everything on screen in 3D: the park, the two players, the ball, fireworks and the cameras
 import * as THREE from '../lib/three.module.min.js';
 import {buildPark,light} from './park.js';
+import {buildDenver} from './denver.js';
+import {camden,surroundings} from './parks.js';
 import {Player,swing,pitch} from './player.js';
 import {clamp,lerp,ease,STEP} from './play.js';
 import data from './park-data.js';
@@ -10,12 +12,18 @@ const MOUND=V(0,.72,-59.6);
 
 export function createScene(canvas,{phone,calm}){
   const R=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}),S=new THREE.Scene,cam=new THREE.PerspectiveCamera(44,1,.4,12000);
-  const park=buildPark(R,phone?0:1);S.add(park.group);const rig=light(S,R,park,phone?0:1);
-  // The park's shadows are drawn once. The players' shadows are redrawn each frame from the stadium lights.
-  const casters=[];park.group.traverse(o=>{if(o.castShadow)casters.push(o)});
-  R.shadowMap.autoUpdate=true;rig.sun.shadow.autoUpdate=false;
-  { const l=rig.lamps,c=l.shadow.camera;l.target.position.set(0,0,-28);l.position.set(-14,95,14);S.add(l.target);l.castShadow=true;l.shadow.mapSize.set(1024,phone?2048:4096);c.left=-10;c.right=10;c.top=44;c.bottom=-44;c.near=20;c.far=160;l.shadow.bias=-.0006;l.shadow.normalBias=.03;l.shadow.radius=2.5;l.shadow.autoUpdate=false }
+  R.shadowMap.autoUpdate=true;
+  // The park's shadows are drawn once. The players' shadows are redrawn each frame.
+  let park=null,rig=null,casters=[],here=camden;
+  function mount(v){
+    if(park){S.remove(park.group,rig.sky,rig.lamps,rig.sun,rig.lamps.target,rig.sun.target,rig.dome);for(const l of[rig.lamps,rig.sun])l.dispose();for(const g of[park.group,rig.dome])g.traverse(o=>{o.geometry?.dispose();for(const m of[o.material].flat())if(m){for(const v of[...Object.values(m),...Object.values(m.uniforms??{}).map(u=>u.value)])v?.isTexture&&v.dispose();m.dispose()}o.isInstancedMesh&&o.dispose()})}
+    const look=v.look||{};park=v;S.add(v.group);rig=light(S,R,v,phone?0:1,look);casters=[];v.group.traverse(o=>{if(o.castShadow)casters.push(o)});rig.sun.shadow.autoUpdate=false;
+    // by day the players' shadows fall away from the sun, at night away from the stadium lights
+    const l=rig.lamps,c=l.shadow.camera;l.target.position.set(0,0,-28);l.position.copy(look.day?look.sun:V(-.14,.95,.42)).multiplyScalar(100).add(l.target.position);S.add(l.target);l.castShadow=true;l.shadow.mapSize.set(look.day?2048:1024,phone&&!look.day?2048:look.day?2048:4096);
+    if(look.day){c.left=c.bottom=-44;c.right=c.top=44}else{c.left=-10;c.right=10;c.top=44;c.bottom=-44}c.near=20;c.far=180;l.shadow.bias=-.0006;l.shadow.normalBias=.03;l.shadow.radius=2.5;l.shadow.autoUpdate=false;
+  }
   const bake=()=>{casters.forEach(o=>o.castShadow=true);rig.sun.shadow.needsUpdate=true;rig.lamps.shadow.needsUpdate=false;R.render(S,cam);casters.forEach(o=>o.castShadow=false);rig.lamps.shadow.needsUpdate=true;rig.lamps.shadow.autoUpdate=true};
+  async function go(p){const v=p===camden?buildPark(R,phone?0:1):await buildDenver(R,phone?0:1,p,await surroundings(p),`../diamonds/photo/${p.id}.webp`);mount(v);here=p}
 
   // ---- players
   const cloth=o=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,...o}),skin=cloth({roughness:.62}),fabric=cloth(),gloss=cloth({roughness:.28});
@@ -45,6 +53,19 @@ export function createScene(canvas,{phone,calm}){
   }
   function posePitcher(frame,next,k){pit.pose(pitch,frame,next==null?null:pitch,next,k);return A.set(pit.extra[0],pit.extra[1],pit.extra[2]).add(MOUND).clone()}
 
+  // ---- the picture on the batter's card, painted from the same figure
+  const studio=new THREE.Scene,lens=new THREE.PerspectiveCamera(24,.78,.1,60),keyLight=new THREE.DirectionalLight('#ffe9c8',3.6);keyLight.position.set(5,7,-4);studio.add(new THREE.HemisphereLight('#dfe8ff','#8a7a62',2.1),keyLight);
+  function portrait(out,player){
+    const w=out.width,h=out.height,i=player.no,skies=[['#e9b872','#d9805a'],['#a9c7c2','#e8d9a8'],['#e6c65e','#dd9a4a'],['#8fb3c9','#d8dcc0'],['#c98a72','#ecd2a0']][i%5],b=document.createElement('canvas');b.width=w;b.height=h;const c=b.getContext('2d'),g=c.createLinearGradient(0,0,0,h*.8);
+    g.addColorStop(0,skies[0]);g.addColorStop(1,skies[1]);c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='rgba(255,248,222,.55)';c.beginPath();c.arc(w*(i%2?.24:.78),h*.26,w*.13,0,7);c.fill();c.fillStyle='#7c9b63';c.fillRect(0,h*.76,w,h);c.fillStyle='#5f7f50';c.fillRect(0,h*.7,w,h*.07);
+    const t=new THREE.CanvasTexture(b);t.colorSpace=THREE.SRGBColorSpace;studio.background=t;studio.add(bat.group);const f=[40,86,22,140,60][i%5];bat.pose(swing,f);const x=bat.extra;stick.position.set(x[0],x[1],x[2]);stick.quaternion.setFromUnitVectors(UP,A.set(x[3],x[4],x[5]).normalize());
+    const o=bat.group.position,k=bat.group.scale.y;lens.aspect=w/h;lens.position.set(o.x+hand*6.4,4.9*k,-9.2);lens.lookAt(o.x+hand*.1,4.55*k,o.z);lens.updateProjectionMatrix();
+    const ratio=R.getPixelRatio(),e=R.toneMappingExposure;R.setPixelRatio(1);R.setSize(w,h,false);R.toneMappingExposure=1.1;R.render(studio,lens);
+    const d=out.getContext('2d',{willReadFrequently:true});d.drawImage(R.domElement,0,0,w,h);R.toneMappingExposure=e;R.setPixelRatio(ratio);R.setSize(view.w,view.h,false);S.add(bat.group);t.dispose();
+    // cheap four-color printing: fewer inks, a dot screen and worn paper
+    const im=d.getImageData(0,0,w,h),q=im.data;for(let y=0;y<h;y++)for(let X=0;X<w;X++){const n=(y*w+X)*4,s=(Math.sin((X+y)*1.05)+Math.sin((X-y)*1.05))*7,z=(Math.random()-.5)*12;for(let j=0;j<3;j++){const v=q[n+j],m=Math.round(v/36)*36;q[n+j]=Math.min(246,Math.max(24,v*.45+m*.55+s+z+[9,3,-9][j]))}}d.putImageData(im,0,0);
+  }
+
   // ---- ball, its trail and its shadow
   const ball=new THREE.Mesh(new THREE.SphereGeometry(.121,20,14),new THREE.MeshBasicMaterial({color:'#fffdf4',toneMapped:false}));S.add(ball);
   const soft=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.35,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
@@ -70,20 +91,26 @@ export function createScene(canvas,{phone,calm}){
 
   // ---- the big board and the wall
   const G='Graduate,Overpass,serif';
-  function board({name,hr,outs,far,note}){
-    const c=park.board.canvas.getContext('2d'),w=1024,h=468;const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0c2a1c');g.addColorStop(1,'#071a12');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#e8541a';c.fillRect(0,0,w,104);c.textBaseline='middle';c.textAlign='center';c.fillStyle='#160d07';let f=74;do{c.font=`400 ${f}px ${G}`;f-=3}while(c.measureText(name).width>960);c.fillText(name,w/2,56);
-    [['Home runs',hr,190],['Outs',outs,512],['Longest',far||'0',834]].forEach(([t,v,x])=>{c.fillStyle='#ffb27a';c.font='700 36px Overpass,sans-serif';c.fillText(t,x,148);c.fillStyle='#fff';c.font=`400 150px ${G}`;c.fillText(v,x,256)});
-    c.fillStyle='#0f3b27';c.fillRect(0,360,w,108);c.fillStyle='#ffe7bd';c.font='800 62px Overpass,sans-serif';c.fillText(note,w/2,420,980);park.board.texture.needsUpdate=true;
+  // The scoreboard is about this swing; the running totals are at the top of the screen
+  function board({name,big,small,list}){
+    if(!park.board)return;const c=park.board.canvas.getContext('2d'),w=1024,h=468,fit=(t,size,font,max,x,y)=>{let f=size;do{c.font=font(f);f-=3}while(c.measureText(t).width>max);c.fillText(t,x,y)};
+    const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0c2a1c');g.addColorStop(1,'#071a12');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#e8541a';c.fillRect(0,0,w,104);c.textBaseline='middle';c.textAlign='center';c.fillStyle='#160d07';fit(name,74,f=>`400 ${f}px ${G}`,960,w/2,56);
+    c.fillStyle='#fff';fit(big,132,f=>`400 ${f}px ${G}`,940,w/2,196);c.fillStyle='#ffb27a';fit(small,48,f=>`700 ${f}px Overpass,sans-serif`,960,w/2,300);
+    c.fillStyle='#0f3b27';c.fillRect(0,352,w,116);c.fillStyle='#ffe7bd';fit(list,56,f=>`800 ${f}px Overpass,sans-serif`,970,w/2,414);park.board.texture.needsUpdate=true;
   }
-  function wall(rows){const c=park.wall.canvas.getContext('2d'),w=1536,h=256;c.fillStyle='#17402d';c.fillRect(0,0,w,h);c.strokeStyle='#e9e2cf';c.lineWidth=5;c.strokeRect(8,8,w-16,h-16);c.textBaseline='middle';c.fillStyle='#f4eedd';c.textAlign='center';c.font=`400 52px ${G}`;c.fillText('BEST ROUNDS',w/2,48);c.fillRect(8,84,w-16,4);
+  function wall(rows){if(!park.wall)return;const c=park.wall.canvas.getContext('2d'),w=1536,h=256;c.fillStyle='#17402d';c.fillRect(0,0,w,h);c.strokeStyle='#e9e2cf';c.lineWidth=5;c.strokeRect(8,8,w-16,h-16);c.textBaseline='middle';c.fillStyle='#f4eedd';c.textAlign='center';c.font=`400 52px ${G}`;c.fillText('BEST ROUNDS',w/2,48);c.fillRect(8,84,w-16,4);
     for(let i=0;i<4;i++){const r=rows[i],x=(i%2)*(w/2)+34,y=130+(i>>1)*76;c.fillStyle='#0f2f20';c.fillRect(x+w/2-190,y-31,124,62);c.fillStyle='#f4eedd';c.textAlign='left';c.font='700 46px Overpass,sans-serif';c.fillText(r?r[0]:'',x,y+3,540);c.textAlign='center';c.font=`400 50px ${G}`;c.fillText(r?r[1]:'',x+w/2-128,y+2)}park.wall.texture.needsUpdate=true}
 
   // ---- cameras: each returns where it is, what it looks at and its field of view
   const view={w:1,h:1,ratio:1},tall=()=>view.w/view.h<1;
   const wide=(half,dist,min)=>Math.max(min,Math.atan(half/dist/(view.w/view.h))*360/Math.PI); // vertical angle that keeps this much width in view
+  // turn from the plate just far enough that the whole scoreboard stands clear of the batter's card
+  function beside(p,f){const w=view.w,edge=Math.min(.55,(w*.05+Math.min(view.h<516?410:470,w*.48)+(w>1100?22:10))/w)-(view.h<480?.2:.13),e=park?.board?.edge??[-7,-503],left=Math.atan2(e[0]-p.x,p.z-e[1]),yaw=left-Math.atan((edge*2-1)*Math.tan(f*Math.PI/360)*w/view.h);return{p,l:V(p.x+Math.sin(yaw)*13,5.2,p.z-Math.cos(yaw)*13),f}}
   const shots={
     hit:()=>({p:V(.75*hand,5.5,13.6),l:V(.1*hand,tall()?4.4:3.4,-30),f:clamp(wide(4.5,13,44),44,66)}),
-    hero:t=>({p:V((-9.4+Math.sin(t*.12)*1.2)*hand,2.7,7.4),l:V(.4*hand,tall()?4.2:5.1,-3.2),f:wide(4.3,11,46)}),
+    hero:t=>hand>0&&!tall()&&here===camden
+      ?beside(V(-6.6+Math.sin(t*.12)*.5,2.7,9.8),wide(6.6,12.5,46))
+      :{p:V((-9.4+Math.sin(t*.12)*1.2)*hand,2.7,7.4),l:V(.4*hand,tall()?4.2:5.1,-3.2),f:wide(4.3,11,46)},
     air:t=>{const a=2.5+t*.045;return{p:V(40+Math.sin(a)*620,330+Math.sin(t*.1)*20,-150+Math.cos(a)*560),l:V(50,30,-170),f:wide(230,560,44)}},
     back:t=>({p:V(-70+t*2.2,54,-455),l:V(0,36,0),f:wide(170,460,42)}),
     flat:()=>({p:V(0,62,72),l:V(0,34,-300),f:wide(190,400,46)}),
@@ -94,11 +121,11 @@ export function createScene(canvas,{phone,calm}){
   let room=0;function makeRoom(to,k){room=lerp(room,to,k);if(room<.004){room=0;cam.clearViewOffset();return}const t=tall();cam.setViewOffset(view.w,view.h,t?0:-view.w*(view.h<480?.2:.13)*room,t?view.h*.2*room:0,view.w,view.h)}
   const wareAt=a=>{const w=data.ware,dx=Math.sin(a),dy=Math.cos(a);let b=1e9;for(let i=0;i<4;i++){const [x,y]=w[i],[u,v]=w[(i+1)%4],ex=u-x,ey=v-y,k=dx*ey-dy*ex,t=(x*ey-y*ex)/k,s=(x*dy-y*dx)/k;if(t>0&&s>=0&&s<=1)b=Math.min(b,t)}return b};
   function chase(b){const x=-b.x*.05,f=Math.hypot(b.x-x,b.z-20);return{p:V(x,13+clamp(f/300)*9,24),l:V(b.x*.94,Math.max(8,b.y*.86),b.z),f:lerp(tall()?64:52,tall()?40:27,ease(clamp((f-60)/330)))}}
-  function catchCam(h){const e=h.path[h.land],a=Math.atan2(e[0],e[1]),d=Math.min(Math.hypot(e[0],e[1])+34,wareAt(a)-9),s=a>0?-.07:.07;return{p:V(Math.sin(a+s)*d,Math.max(e[2]+20,a>.38?70:40),-Math.cos(a+s)*d),f:wide(75,150,56)}}
+  function catchCam(h){const e=h.path[h.land],a=Math.atan2(e[0],e[1]),d=Math.min(Math.hypot(e[0],e[1])+34,here===camden?wareAt(a)-9:1e4),s=a>0?-.07:.07;return{p:V(Math.sin(a+s)*d,Math.max(e[2]+20,here===camden&&a>.38?70:here.coors?84:here===camden?40:30),-Math.cos(a+s)*d),f:wide(75,150,56)}}
 
   let level=0,ratios=[2],slow=0,fast=0;
   return{
-    THREE,scene:S,cam,renderer:R,park,shots,now,view,bake,dress,poseBatter,posePitcher,placeBall,placeTrail,fireworks,board,wall,aimCam,makeRoom,chase,catchCam,swing,pitch,STEP,
+    THREE,scene:S,cam,renderer:R,go,shots,now,view,bake,dress,portrait,poseBatter,posePitcher,placeBall,placeTrail,fireworks,board,wall,aimCam,makeRoom,chase,catchCam,swing,pitch,STEP,
     size(w,h){const d=Math.min(2,devicePixelRatio||1);ratios=[d,...[1.6,1.3,1].filter(x=>x<d)];level=Math.min(level,ratios.length-1);view.w=w;view.h=h;R.setPixelRatio(ratios[level]);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()},
     // drop the resolution a step if this device can't keep up
     pace(ms){if(ms>200)return;slow=ms>24?slow+1:Math.max(0,slow-.5);if(slow>45&&level<ratios.length-1){level++;slow=0;R.setPixelRatio(ratios[level]);R.setSize(view.w,view.h,false)}},
