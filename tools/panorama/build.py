@@ -120,6 +120,7 @@ def artwork(bands, lines, marks):
 
 
 def stand(v):
+    if 'spot' in v: return tuple(v['spot'])
     lo, la = v['home_plate']
     if v['back']['metres']: lo, la, _ = GEOD.fwd(lo, la, v['back']['bearing'], v['back']['metres'])
     return lo, la
@@ -127,7 +128,8 @@ def stand(v):
 
 def judge(dem, gnis, v):
     """Skyline and a verdict on every summit."""
-    lo, la = stand(v); ground = dem.ground(lo, la); h = ground + EYE; o = (lo, la)
+    lo, la = stand(v); ground = v.get('deck') or dem.ground(lo, la);   # `deck` is the height of a floor above the ground
+    h = ground + EYE; o = (lo, la)
     a, d, e, miss = horizon(dem, lo, la, h, AZ, bands=tuple(EDGES)); assert miss.sum() == 0, 'terrain is missing inside the range'
     deg = np.degrees(a); w = np.nanargmax(deg, 0); ix = np.arange(len(AZ)); sky = deg[w, ix]
     return dict(o=o, h=h, ground=ground, deg=deg, sky=sky, far=d[w, ix], rising=int((d[-1] > RANGE - 100).sum()),
@@ -159,6 +161,14 @@ def hidden(dem, o, h, deg):
     return dict(lines=out, fine=fine)
 
 
+def front(f):
+    """Outlines of what stands in front of the range: buildings downtown, then whatever is closer."""
+    x = 180.025 + np.arange(3600) * .05; out = {}
+    for k, (top, _) in zip(('near', 'town'), f):
+        out[k] = ''.join('M' + path(np.r_[[[x[s][0] - .025, LOW]], np.c_[x[s], np.clip(top[s], LOW, 6)], [[x[s][-1] + .025, LOW]]], True, 1.5)[1:] for s in pieces(top > LOW, 1))
+    return out
+
+
 def build(dem, key, v, J, seen):
     """Write one viewpoint. `seen` holds every summit visible from any viewpoint, so that a peak can be followed between them."""
     o, h, ground, deg, sky = (J[k] for k in ('o', 'h', 'ground', 'deg', 'sky')); lo, la = o; rising = J['rising']
@@ -174,6 +184,10 @@ def build(dem, key, v, J, seen):
         if p['moved'] > 15: q['moved'] = p['moved']
         if s.get('first'): f = s['first']; q['f'] = [round(f['distance'], 1), round(f['z'], 1), round(float(np.degrees(f['angle'])), 3)]
         if close: q['near'] = close
+        if J['front'] is not None and s['kind'] in ('skyline', 'visible'):     # behind a tree or a building?
+            i = int((q['b'] - 180) * 20)
+            for top, far in J['front']:
+                if np.median(top[max(0, i - 1):i + 2]) > q['a']: q['t'] = int(far[i]); break
         peaks.append(q)
     # name a blocking ridge only when a published summit stands on it: within 500 m, and no more than 90 m higher
     for q in peaks:
@@ -187,8 +201,8 @@ def build(dem, key, v, J, seen):
     marks = strokes(AZ, s, U, V, lit, sl) + strokes(AZ, s, U, V, lit, sl, spacing=.064, seed=11, reach=(14000, 30000), shade=.74, soft=.42, size=(.12, .3))
     svg = artwork(deg, lines, marks)
     q = np.rint(sky * 1000).astype(int); t = np.rint(J['far'] / 100).astype(int)
-    json.dump(dict(view=key, field=v['field'], title=v['title'], short=v['short'], stand=v['stand'], note=v.get('note'), lon=round(lo, 6), lat=round(la, 6), ground=round(ground, 2), eye=EYE,
-                   edges=[0, 28, 52, 180], still_rising=rising, hidden=hidden(dem, o, h, deg), sky=dict(start=180, step=.02, angle=[int(q[0]), *map(int, np.diff(q))], hm=[int(t[0]), *map(int, np.diff(t))]), peaks=peaks),
+    json.dump(dict(view=key, field=v.get('field'), title=v['title'], short=v['short'], stand=v['stand'], note=v.get('note'), lon=round(lo, 6), lat=round(la, 6), ground=round(ground, 2), eye=EYE,
+                   edges=[0, 28, 52, 180], still_rising=rising, hidden=hidden(dem, o, h, deg), front=None if J['front'] is None else front(J['front']), sky=dict(start=180, step=.02, angle=[int(q[0]), *map(int, np.diff(q))], hm=[int(t[0]), *map(int, np.diff(t))]), peaks=peaks),
               open(f'{OUT}/{key}.json', 'w'), separators=(',', ':'), ensure_ascii=False)
     open(f'{OUT}/{key}.svg', 'w').write(svg)
     from collections import Counter
@@ -199,4 +213,6 @@ if __name__ == '__main__':
     dem = Dem.load(sys.argv[1]); V = json.load(open(f'{HERE}/viewpoints.json')); os.makedirs(OUT, exist_ok=True)
     K = sys.argv[3:] or list(V); J = {k: judge(dem, sys.argv[2], V[k]) for k in K}
     seen = {p['id'] for j in J.values() for p, s in j['summits'] if s['kind'] in ('skyline', 'visible', 'uncertain')}
+    F = np.load(f'{sys.argv[1]}/front.npz') if any(V[k].get('front') for k in K) else {}
+    for k in K: J[k]['front'] = F[k] if V[k].get('front') else None
     for k in K: build(dem, k, V[k], J[k], seen)

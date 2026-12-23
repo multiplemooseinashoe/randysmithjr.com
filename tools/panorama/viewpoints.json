@@ -9,5 +9,15 @@
   "home_plate": [-104.94488, 39.7505], "back": {"bearing": 315, "metres": 0},
   "stand": "home plate", "caption": "home plate",
   "note": {"text": "The bank behind home plate", "bearing": 325, "angle": 2.02}
+ },
+ "museum-terrace": {
+  "title": "The Front Range from the Museum", "short": "Fourth-floor terrace",
+  "spot": [-104.943627, 39.747518], "deck": 1632.5, "front": true,
+  "stand": "the museum’s fourth-floor terrace"
+ },
+ "museum-ground": {
+  "title": "The Front Range from the Museum", "short": "Ground level",
+  "spot": [-104.943738, 39.747511], "front": true,
+  "stand": "the ground on the museum’s west side"
  }
 }

@@ -1,21 +1,15 @@
-"""Writes panorama/index.html, with the City Park drawing and a plain list that work before the script runs."""
+"""Writes panorama/index.html and panorama/museum/index.html, with a drawing and a plain list that work before the script runs."""
 import json, math, os
 from html import escape
+from museum import section
 HERE = os.path.dirname(os.path.abspath(__file__)); P = os.path.join(HERE, '../../panorama')
-D = json.load(open(f'{P}/data/city-park.json')); L = json.load(open(f'{HERE}/labels.json')); V = json.load(open(f'{HERE}/viewpoints.json'))
-FT, MI = .3048, 1609.344
-first = ['Mount Blue Sky', 'Longs Peak', 'Pikes Peak', 'James Peak', 'Mestaa’ėhehe Mountain', 'North Arapaho Peak', 'Mount Morrison', 'Devils Head', 'Lookout Mountain|Jefferson', 'Mount Audubon', 'Bergen Peak', 'Bear Peak|Boulder', 'The Flatirons']
-order = first + [n for n in L['city-park'] if n not in first]; peaks = []
-for n in order:
-    n, _, c = n.partition('|')
-    peaks.append(max((p for p in D['peaks'] if p['n'] == n and c in p['c'] and p['k'] in ('skyline', 'visible')), key=lambda p: (p['k'] == 'skyline', p['z'])))
-rows = '\n'.join(f'<li><div class="row"><b>{escape(p["n"])}</b><span>{round(p["z"] / FT / 10) * 10:,} ft</span><small>{p["d"] / MI:.1f} miles, {p["b"]:.1f}°</small></div></li>' for p in peaks)
-opts = ''.join(f'<button type="button" data-view="{k}" aria-pressed="{str(not i).lower()}">{escape(v["short"])}</button>' for i, (k, v) in enumerate(V.items()))
+L = json.load(open(f'{HERE}/labels.json')); V = json.load(open(f'{HERE}/viewpoints.json')); FT, MI = .3048, 1609.344
+FIRST = ['Mount Blue Sky', 'Longs Peak', 'Pikes Peak', 'James Peak', 'Mestaa’ėhehe Mountain', 'North Arapaho Peak', 'Mount Morrison', 'Devils Head', 'Lookout Mountain|Jefferson', 'Mount Audubon', 'Bergen Peak', 'Bear Peak|Boulder', 'The Flatirons']
 
 
-def count(view):
-    """Summits in view, counted the way the page's own list counts them."""
-    return str(sum(p['k'] in ('skyline', 'visible') for p in json.load(open(f'{P}/data/{view}.json'))['peaks']))
+def seen(view):
+    """Summits in view, picked the way the page's own list picks them: on the skyline or in front of it, and not behind a tree or a building."""
+    return [p for p in json.load(open(f'{P}/data/{view}.json'))['peaks'] if p['k'] in ('skyline', 'visible') and 't' not in p]
 
 
 def diamond():
@@ -33,7 +27,34 @@ def diamond():
             f'<path class="plate" d="M0 0h5l2.5 2.5l-5 5l-2.5 -2.5z"/><circle class="you" r="6.5"/></svg>')
 
 
-
 t = open(f'{HERE}/page.html').read()
-for k, v in dict(DIAMOND=diamond(), SEATS=count('city-park'), PLATE=count('city-park-home-plate'), ROWS=rows, OPTIONS=opts, NAMES=json.dumps([p['id'] for p in peaks])).items(): t = t.replace('{{' + k + '}}', v)
-open(f'{P}/index.html', 'w').write(t)
+n = {k: str(len(seen(k))) for k in V}; about = lambda k: f'about {round(int(n[k]), -1)}'     # what a tree covers is only roughly known
+PAGES = [dict(
+    views=['city-park', 'city-park-home-plate'], PATH='', SITE='../', HERE='', PLACE='diamond', TITLE='The Front Range from City Park', ABOUT='A labeled drawing of the mountains you can see from City Park in Denver, and why you can’t see the others.',
+    SOCIAL='panorama-social.png', SOCIALALT='Drawing of the Front Range with Mount Blue Sky and its neighbors labeled', OTHERHREF='museum/', OTHER='From the museum', INSET=diamond(), TOWN='', PRINTALT='The City Park panorama',
+    DISCLOSE='This drawing models the terrain. Buildings, trees, weather and haze can change what you see.', CHECK='''<p>I checked the skyline against a second survey, made by radar satellite. Beyond the first three miles, the two agree to about a hundredth of a degree across most of the view.</p>''', SUBJECT='Front%20Range%20print',
+    INTRO=f'<p>From the top of the seats at City Park, the terrain model puts {n["city-park"]} summits in view. Walk 85 feet down to home plate and only {n["city-park-home-plate"]} remain.</p><p>I wanted to know where the other mountains went.</p>', FOOT='',
+    SPOT='''<p>The view is from the top of the seats behind home plate at the City Park diamond, about 85 feet back from the plate and 9 feet above it. The bank that holds the seats is what blocks Longs Peak and most of the mountains north of west when you stand at the plate. It’s the same field that’s in <a href="{{SITE}}diamonds/?field=city-park">Baseball in Denver</a>.</p>''',
+    NEAR='''<p>The nearest 1,000 feet come from a finer laser survey, with a height every 3 feet. The bank is small enough that the coarser terrain blurs it. In the finer survey its top reaches 2.6° above level toward Longs Peak, and Longs Peak only reaches 1.6°.</p>'''),
+  dict(
+    views=['museum-terrace', 'museum-ground'], PATH='museum/', SITE='../../', HERE='../', PLACE='museum', TITLE='The Front Range from the Museum', ABOUT='A labeled drawing of the mountains from the west side of the Denver Museum of Nature & Science, with the trees and downtown buildings in front of them.',
+    SOCIAL='panorama-museum-social.png', SOCIALALT='Drawing of the Front Range behind the downtown Denver skyline, with the peaks labeled', OTHERHREF='../', OTHER='From the ballfield', INSET=section(), TOWN='<label><input type="checkbox" id="town" checked>Trees and buildings</label>', PRINTALT='The museum panorama',
+    DISCLOSE='The trees and buildings are as they stood in 2020. Weather and haze can change what you see.', CHECK='''<p>I checked the version of this skyline from the City Park ballfield, about 1,100 feet away, against a second survey, made by radar satellite. Beyond the first three miles, the two agree to about a hundredth of a degree across most of the view.</p>''', SUBJECT='Front%20Range%20museum%20print',
+    INTRO=f'<p>From the fourth-floor terrace of the museum in City Park, {about("museum-terrace")} summits clear the trees and the downtown skyline. Take the elevator down to ground level and {about("museum-ground")} do.</p>',
+    FOOT='<p>This is my own project. The Denver Museum of Nature &amp; Science isn’t involved in it.</p>\n',
+    SPOT='''<p>Both views are from the west side of the Denver Museum of Nature &amp; Science. One is from the fourth-floor Sky Terrace, whose floor is about 49 feet above the ground outside. The other is from the ground just below it.</p>
+<p>The land looks nearly the same from both. What changes is what’s in front of it. The trees and buildings come from the same laser survey as the ground, flown in 2020, out to about 3.7 miles. Trees have grown since then and downtown has changed. Winter branches let more through than this shows. You can turn them off to see the land alone. The dark walls at the two ends of the terrace view are the museum’s own wings.</p>''',
+    NEAR='''<p>The nearest 1,000 feet of ground come from a finer laser survey, with a height every 3 feet.</p>''')]
+for g in PAGES:
+    v = g['views'][0]; have = seen(v); names = L['city-park']; order = [x for x in FIRST + [x for x in names if x not in FIRST]]; peaks = []
+    for x in order:
+        x, _, c = x.partition('|'); k = [p for p in have if p['n'] == x and c in p['c']]
+        if k: peaks.append(max(k, key=lambda p: (p['k'] == 'skyline', p['z'])))
+    rows = '\n'.join(f'<li><div class="row"><b>{escape(p["n"])}</b><span>{round(p["z"] / FT / 10) * 10:,} ft</span><small>{p["d"] / MI:.1f} miles, {p["b"]:.1f}°</small></div></li>' for p in peaks)
+    ids = [p['id'] for p in peaks]; ids += [p['id'] for x in order for p in json.load(open(f'{P}/data/{v}.json'))['peaks'] if (p['n'], ) == (x.partition('|')[0], ) and x.partition('|')[2] in p['c'] and p['k'] in ('skyline', 'visible') and p['id'] not in ids and 't' in p]
+    opts = ''.join(f'<button type="button" data-view="{k}" aria-pressed="{str(not i).lower()}">{escape(V[k]["short"])}</button>' for i, k in enumerate(g['views']))
+    h = t
+    for k, x in (dict(g, ROWS=rows, OPTIONS=opts, NAMES=json.dumps(ids), VIEW=v) | dict(SITE=g['SITE'])).items():
+        if k not in ('views', 'SITE', 'HERE'): h = h.replace('{{' + k + '}}', escape(x) if k == 'ABOUT' else x)
+    h = h.replace('{{SITE}}', g['SITE']).replace('{{HERE}}', g['HERE']); assert '{{' not in h
+    os.makedirs(f'{P}/{g["PATH"]}', exist_ok=True); open(f'{P}/{g["PATH"]}index.html', 'w').write(h)

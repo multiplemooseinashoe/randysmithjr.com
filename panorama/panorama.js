@@ -2,6 +2,7 @@
 // the per-viewpoint files that tools/panorama/build.py writes. Angles and visibility are never stretched.
 {
 const $=id=>document.getElementById(id),stage=$('stage'),range=$('range'),over=$('over'),art=$('art');
+const HERE=document.body.dataset.here||'',DIAMOND=document.body.dataset.place!=='museum';
 const FT=.3048,MI=1609.344,R=6371000,C=6/7,HIGH=2.6,LOW=-.6,FOOT=46,SPANS=[180,90,60,30],T=52*Math.PI/180;
 const VIEWS=[...document.querySelectorAll('#view [data-view]')].map(b=>b.dataset.view),narrow=()=>stage.clientWidth<700;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
@@ -14,22 +15,22 @@ const compass=b=>['S','SSW','SW','WSW','W','WNW','NW','NNW','N'][Math.round((b-1
 const plain=s=>s.normalize('NFD').replace(/[^\p{L}\p{N} ]/gu,'').toLowerCase().trim();
 const also={204716:'mount evans mt blue sky mt evans'};
 const peak=id=>D.peaks.find(p=>p.id===id);
-const clear=p=>p.k==='skyline'||p.k==='visible';
+const land=p=>p.k==='skyline'||p.k==='visible',clear=p=>land(p)&&!(S.town&&p.t);   // p.t: how far away the tree or building in front of it is
 // Hidden ranges show on their own from home plate, and when the chosen peak is hidden, until someone decides otherwise
-const ghosts=()=>S.ghost??(S.view!==VIEWS[0]||peak(S.peak)?.k==='hidden');
+const ghosts=()=>S.ghost??(!!D.note||peak(S.peak)?.k==='hidden');
 
 // ---- address
 function read(){
   const q=new URLSearchParams(location.search),n=(k,lo,hi)=>{const v=q.get(k);return v!==null&&v.trim()!==''&&+v>=lo&&+v<=hi?+v:null};
   const v=VIEWS.includes(q.get('view'))?q.get('view'):start.view,id=q.get('peak');
-  return{view:v,bearing:n('bearing',180,360)??start.bearing(),span:n('span',20,180)??start.span(),peak:/^\d{1,9}$/.test(id||'')?+id:null,tall:q.get('scale')!=='true',names:q.get('names')!=='false',ghost:{true:true,false:false}[q.get('hidden')]??null};
+  return{view:v,bearing:n('bearing',180,360)??start.bearing(),span:n('span',20,180)??start.span(),peak:/^\d{1,9}$/.test(id||'')?+id:null,tall:q.get('scale')!=='true',names:q.get('names')!=='false',ghost:{true:true,false:false}[q.get('hidden')]??null,town:q.get('town')!=='false'};
 }
-let later;function write(){clearTimeout(later);later=setTimeout(()=>{const q=new URLSearchParams({view:S.view,bearing:Math.round(S.bearing*10)/10,span:S.span});if(S.peak)q.set('peak',S.peak);if(!S.tall)q.set('scale','true');if(!S.names)q.set('names','false');if(S.ghost!==null)q.set('hidden',S.ghost);try{history.replaceState(null,'','?'+q)}catch{}},150)}
+let later;function write(){clearTimeout(later);later=setTimeout(()=>{const q=new URLSearchParams({view:S.view,bearing:Math.round(S.bearing*10)/10,span:S.span});if(S.peak)q.set('peak',S.peak);if(!S.tall)q.set('scale','true');if(!S.names)q.set('names','false');if(S.ghost!==null)q.set('hidden',S.ghost);if(!S.town)q.set('town','false');try{history.replaceState(null,'','?'+q)}catch{}},150)}
 
 // ---- the drawing
 const X=b=>(b-180)*K;let base=0;const Y=a=>base-a*V;
 function labels(){
-  const small=narrow(),gap=small?26:28,on=peak(S.peak),picks=[],g=ghosts(),may=p=>clear(p)||g&&p.k==='hidden'&&p.a>LOW;
+  const small=narrow(),gap=small?26:28,on=peak(S.peak),picks=[],g=ghosts(),may=p=>clear(p)||p===on&&land(p)||g&&p.k==='hidden'&&p.a>LOW;
   if(!S.names){shown=[];return''}
   const add=p=>{if(!p||!may(p)||picks.includes(p))return;
     const want=picks.concat(p).sort((a,b)=>a.b-b.b),i=want.indexOf(p),far=(n,k)=>want[n]?Math.abs(X(want[n].b)-X(p.b))/k:9e9;
@@ -39,16 +40,16 @@ function labels(){
   let x=picks.map(p=>X(p.b));const home=x.slice();
   for(let n=0;n<300;n++){for(let i=0;i<x.length-1;i++){const d=gap-(x[i+1]-x[i]);if(d>0){x[i]-=d/2;x[i+1]+=d/2}}x=x.map((v,i)=>v+(home[i]-v)*.02)}
   shown=picks;if(!picks.some(p=>p.id===focusId))focusId=(picks.includes(on)?on:picks[0])?.id;
-  const top=Y(S.view===VIEWS[0]?2.3:2.6)-(small?18:22);
+  const top=Y(D.note?2.6:2.3)-(small?18:22);
   return picks.map((p,i)=>{const ax=X(p.b),ay=Y(p.a),L=i%2?16:small?56:72,tx=x[i]+L*Math.cos(T),ty=top-L*Math.sin(T),long=(p.n.length*7.4+(small?0:52));
-    return`<g class="name${p.id===S.peak?' on':''}${clear(p)?'':' gone'}" data-l="${Math.min(ax,x[i]).toFixed(1)}" role="button" tabindex="${p.id===focusId?0:-1}" data-id="${p.id}" aria-pressed="${p.id===S.peak}" aria-label="${esc(p.n)}, about ${feet(p.z)} feet, ${miles(p.d)} away${clear(p)?'':', hidden'}"><path class="hit" d="M${x[i].toFixed(1)} ${top}L${(tx+long*Math.cos(T)).toFixed(1)} ${(ty-long*Math.sin(T)).toFixed(1)}"/><path class="lead" d="M${ax.toFixed(1)} ${(ay-2).toFixed(1)}L${x[i].toFixed(1)} ${top.toFixed(1)}L${tx.toFixed(1)} ${ty.toFixed(1)}"/>${p.k!=='skyline'||p.id===S.peak?`<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="${p.id===S.peak?5:2.6}"/>`:''}<text transform="translate(${(tx+3).toFixed(1)} ${(ty-3).toFixed(1)}) rotate(-52)" y="4"><tspan class="n">${esc(p.n)}</tspan>${small?'':`<tspan class="e" dx="7">${feet(p.z)}</tspan>`}</text></g>`}).join('');
+    return`<g class="name${p.id===S.peak?' on':''}${clear(p)?'':' gone'}" data-l="${Math.min(ax,x[i]).toFixed(1)}" role="button" tabindex="${p.id===focusId?0:-1}" data-id="${p.id}" aria-pressed="${p.id===S.peak}" aria-label="${esc(p.n)}, about ${feet(p.z)} feet, ${miles(p.d)} away${clear(p)?'':land(p)?', behind trees or buildings':', hidden'}"><path class="hit" d="M${x[i].toFixed(1)} ${top}L${(tx+long*Math.cos(T)).toFixed(1)} ${(ty-long*Math.sin(T)).toFixed(1)}"/><path class="lead" d="M${ax.toFixed(1)} ${(ay-2).toFixed(1)}L${x[i].toFixed(1)} ${top.toFixed(1)}L${tx.toFixed(1)} ${ty.toFixed(1)}"/>${p.k!=='skyline'||p.id===S.peak?`<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="${p.id===S.peak?5:2.6}"/>`:''}<text transform="translate(${(tx+3).toFixed(1)} ${(ty-3).toFixed(1)}) rotate(-52)" y="4"><tspan class="n">${esc(p.n)}</tspan>${small?'':`<tspan class="e" dx="7">${feet(p.z)}</tspan>`}</text></g>`}).join('');
 }
 function ruler(H){
   const y=H-FOOT+6,major=K>9?10:K>5?20:45;let s='',t='';
   for(let b=180;b<=360;b+=K<3?10:5){s+=`M${X(b).toFixed(1)} ${y}v${b%45?b%10?5:8:11}`;if(b%45&&b%major===0&&(major<20||b%45>12&&b%45<33))t+=`<text x="${X(b).toFixed(1)}" y="${y+25}">${b}°</text>`}
   [['S',180],['SW',225],['W',270],['NW',315],['N',360]].forEach(([n,b])=>t+=`<text class="c" x="${(b===180?X(b)+12:b===360?X(b)-12:X(b)).toFixed(1)}" y="${y+30}">${n}</text>`);
   let h='';const p=peak(S.peak);
-  if(p&&!clear(p)&&!(S.names&&ghosts()&&p.k==='hidden'&&p.a>LOW)){const x=X(p.b),w=p.n.length*8+70,r=x+w>X(360);h=`<g class="behind"><path d="M${x-6} ${y-19}h12l-6 10z"/><text x="${r?x-12:x+12}" y="${y-9}" text-anchor="${r?'end':'start'}">${esc(p.n)}, ${p.k==='hidden'?'hidden':'uncertain'}</text></g>`}
+  if(p&&!land(p)&&!(S.names&&ghosts()&&p.k==='hidden'&&p.a>LOW)){const x=X(p.b),w=p.n.length*8+70,r=x+w>X(360);h=`<g class="behind"><path d="M${x-6} ${y-19}h12l-6 10z"/><text x="${r?x-12:x+12}" y="${y-9}" text-anchor="${r?'end':'start'}">${esc(p.n)}, ${p.k==='hidden'?'hidden':'uncertain'}</text></g>`}
   return`<g class="ruler" aria-hidden="true"><path d="M0 ${y}H${X(360)}"/><path d="${s}"/>${t}</g>${h}`;
 }
 function draw(){
@@ -59,12 +60,13 @@ function draw(){
   const had=document.activeElement?.closest?.('.name');
   const g=ghosts(),hid=g?`<g class="ghost" transform="scale(${K/100} ${V/300}) translate(0 ${(base-HIGH*V)/V*300})">${D.hidden.lines.map(d=>`<path d="${d}"/>`).join('')}<path class="fine" d="${D.hidden.fine}"/></g>`:'';
   over.classList.add('still');requestAnimationFrame(()=>requestAnimationFrame(()=>over.classList.remove('still')));   // no fading while redrawing
-  over.innerHTML=hid+(D.note?`<text class="note" id="bank" visibility="hidden">${esc(D.note.text)}</text>`:'')+ruler(H)+labels();
+  const front=D.front&&S.town?`<defs><linearGradient id="rise" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-90" y2="60"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade" maskUnits="userSpaceOnUse" x="0" y="-1100" width="18000" height="2100"><rect y="-1100" width="18000" height="2100" fill="url(#rise)"/></mask></defs><g class="front" transform="scale(${K/100} ${V/300}) translate(0 ${(base-HIGH*V)/V*300})"><path class="town" d="${D.front.town}"/><path class="near" d="${D.front.near}" mask="url(#fade)"/></g>`:'';
+  over.innerHTML=front+hid+(D.note?`<text class="note" id="bank" visibility="hidden">${esc(D.note.text)}</text>`:'')+ruler(H)+labels();
   over.querySelectorAll('.name').forEach(e=>{const t=e.querySelector('text').getBBox().width,m=e.querySelector('text').transform.baseVal.consolidate().matrix;e.dataset.r=(m.e+t*Math.cos(T)+9).toFixed(1)});if(had)over.querySelector(`[data-id="${focusId}"]`)?.focus({preventScroll:true});
   if(!panned)$('read').textContent=hint();
   spots();quiet=performance.now()+120;stage.scrollLeft=X(S.bearing)-w/2;trim();
   document.querySelectorAll('[data-span]').forEach(b=>b.disabled=b.dataset.span==='in'?S.span<=30:S.span>=180);
-  $('whole').textContent=S.span===180?'Return to previous view':'Whole range';$('labels').checked=S.names;$('ghost').checked=ghosts();$('dashes').hidden=!ghosts();$('true').checked=!S.tall;
+  $('whole').textContent=S.span===180?'Return to previous view':'Whole range';$('labels').checked=S.names;$('ghost').checked=ghosts();$('dashes').hidden=!ghosts();$('true').checked=!S.tall;if($('town'))$('town').checked=S.town;
   $('scale').textContent=S.tall?'Heights are drawn three times taller than life.':'Heights and widths are at the same scale.';
 }
 // The bank's own name goes in clear ground inside the bank: above the dashed lines and between the leader lines, or else below them all
@@ -112,6 +114,7 @@ stage.addEventListener('keydown',e=>{
 // ---- the chosen peak
 function tell(p){
   const from=D.stand;
+  if(land(p)&&p.t&&S.town)return p.t<60?`The museum itself is in front of it from ${from}.`:p.t>2500?`Downtown is in front of it from ${from}. The land in between would let you see it.`:`A tree or a building ${miles(p.t)} away is in front of it from ${from}. The land in between would let you see it.`;
   if(p.k==='skyline')return`You can see it from ${from}. Its top is on the skyline.`;
   if(p.k==='visible')return`You can see it from ${from}, with higher ground behind it.`;
   if(p.k==='unknown')return'Some of the terrain in between is missing from the model, so I can’t say.';
@@ -121,7 +124,7 @@ function tell(p){
 function panel(){
   const p=peak(S.peak),box=$('peak');$('why').hidden=true;$('why').innerHTML='';
   if(!p){const g=peak(205084)||D.peaks.find(q=>q.n==='Grays Peak');box.innerHTML=S.peak?`<h2>Not in this view</h2><p>That summit is outside the area I modeled from ${esc(D.stand)}, or it isn’t in my list.</p>`:`<h2>Pick a peak</h2><p>Choose a name on the drawing, or search the list below.</p>`;
-    $('say').innerHTML=g?`<p>${esc(g.n)} is about ${feet(g.z)} feet tall, and you can’t see it from here.</p><p><button type="button" class="solid" data-go="${g.id}">Why can’t I see it?</button></p>`:'';if(!S.peak&&S.view===VIEWS[0])$('say').innerHTML+='<p>You can see Longs Peak from the top of the seats. Walk 85 feet down to home plate and it’s gone.</p><p><button type="button" class="link" data-longs>Show me from home plate</button></p>';return}
+    $('say').innerHTML=g?`<p>${esc(g.n)} is about ${feet(g.z)} feet tall, and you can’t see it from here.</p><p><button type="button" class="solid" data-go="${g.id}">Why can’t I see it?</button></p>`:'';if(DIAMOND&&!S.peak&&S.view===VIEWS[0])$('say').innerHTML+='<p>You can see Longs Peak from the top of the seats. Walk 85 feet down to home plate and it’s gone.</p><p><button type="button" class="link" data-longs>Show me from home plate</button></p>';return}
   const twin=D.peaks.filter(q=>q.n===p.n).length>1;
   box.innerHTML=`<h2>${esc(p.n)}</h2><dl class="facts"><dt>Elevation</dt><dd>about ${feet(p.z)} ft</dd><dt>Distance</dt><dd>${miles(p.d)}</dd><dt>Bearing</dt><dd>${p.b.toFixed(1)}° ${compass(p.b)}</dd><dt>Angle</dt><dd>${Math.abs(p.a).toFixed(2)}° ${p.a<0?'below':'above'} level</dd>${twin?`<dt>County</dt><dd>${esc(p.c)}</dd>`:''}</dl><div class="steps"><button type="button" class="link" data-step="-1">Previous peak</button><button type="button" class="link" data-step="1">Next peak</button></div>`;
   $('say').innerHTML=`<p>${tell(p)}${p.note?' '+esc(p.note):''}</p>`+(p.p&&p.k!=='unknown'?`<p><button type="button" class="solid" id="ask" aria-expanded="false" aria-controls="why">${p.k==='hidden'?'Why can’t I see it?':'Show the sightline'}</button></p>`:'');
@@ -170,15 +173,15 @@ function list(){
   const rank=p=>{const i=NAMES.indexOf(p.id);return i<0?1e3:i};L.sort((a,b)=>q?plain(a.n).localeCompare(plain(b.n)):rank(a)-rank(b)||b.z-a.z);
   const n=L.length,cut=all||q?n:Math.min(n,30);
   $('count').textContent=n?`${n} ${n===1?'summit':'summits'}`:'No match. The list has every summit in view, plus hidden ones that are over 13,000 feet or within 28 miles.';
-  const w2={skyline:'on the skyline',visible:'in view',hidden:'hidden',uncertain:'uncertain',unknown:'not enough data'};
-  $('list').innerHTML=L.slice(0,cut).map(p=>`<li><button type="button" data-id="${p.id}"><b>${esc(p.n)}</b><span>${feet(p.z)} ft</span><small>${miles(p.d)}, ${w2[p.k]}${D.twins.has(p.n)?`, ${esc(p.c)} County`:''}</small></button></li>`).join('');
+  const w2={skyline:'on the skyline',visible:'in view',hidden:'hidden',covered:'behind trees or buildings',uncertain:'uncertain',unknown:'not enough data'};
+  $('list').innerHTML=L.slice(0,cut).map(p=>`<li><button type="button" data-id="${p.id}"><b>${esc(p.n)}</b><span>${feet(p.z)} ft</span><small>${miles(p.d)}, ${w2[land(p)&&!clear(p)?'covered':p.k]}${D.twins.has(p.n)?`, ${esc(p.c)} County`:''}</small></button></li>`).join('');
   $('more').hidden=cut>=n;$('more').textContent=`Show all ${n}`;mark();
 }
 const mark=()=>$('list').querySelectorAll('button').forEach(b=>+b.dataset.id===S.peak?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
 
 // ---- viewpoints
 async function load(v){
-  return cache[v]||=(async()=>{const[d,s]=await Promise.all([fetch(`data/${v}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch(`data/${v}.svg`).then(r=>{if(!r.ok)throw 0;return r.text()})]);
+  return cache[v]||=(async()=>{const[d,s]=await Promise.all([fetch(`${HERE}data/${v}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch(`${HERE}data/${v}.svg`).then(r=>{if(!r.ok)throw 0;return r.text()})]);
     let a=0,h=0;d.up=d.sky.angle.map(q=>(a+=q)/1000);d.out=d.sky.hm.map(q=>(h+=q)*100);const c={};d.peaks.forEach(p=>c[p.n]=(c[p.n]||0)+1);d.twins=new Set(Object.keys(c).filter(n=>c[n]>1));d.svg=s;
     // the highest and lowest dashed line at every tenth of a degree
     d.ridge=[];d.foot=[];for(const line of (d.hidden.lines.join('')+d.hidden.fine).split('M').slice(1)){const n=line.match(/-?\d+/g).map(Number);let x=n[0],y=n[1];for(let i=2;i<n.length;i+=2){const u=x+n[i],v=y+n[i+1];for(let q=Math.floor(x/10);q<=Math.ceil(u/10);q++)d.ridge[q]=Math.max(d.ridge[q]??-9,HIGH-Math.min(y,v)/300),d.foot[q]=Math.min(d.foot[q]??9,HIGH-Math.max(y,v)/300);x=u;y=v}}
@@ -191,8 +194,8 @@ async function show(v){
   const old=D&&D!==d&&!calm.matches?art.firstElementChild:null;D=d;S.view=v;art.innerHTML=d.svg;
   if(old){old.classList.add('going');art.append(old);setTimeout(()=>old.remove(),700)}
   document.querySelectorAll('#view [data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===v));
-  $('park').classList.toggle('back',v===VIEWS[0]);$('park').setAttribute('aria-label',`The diamond from above. You’re at ${d.stand}.`);
-  document.querySelectorAll('[data-print]').forEach(a=>a[a.src?'src':'href']=`prints/${v}${a.dataset.print}`);
+  $('park').classList.toggle('back',v===VIEWS[0]);$('park').setAttribute('aria-label',`${DIAMOND?'The diamond from above':'The museum from the side'}. You’re at ${d.stand}.`);
+  document.querySelectorAll('[data-print]').forEach(a=>a[a.src?'src':'href']=`${HERE}prints/${v}${a.dataset.print}`);
   draw();panel();list();write();const p=peak(S.peak);if(p&&open)why(p);
 }
 
@@ -209,8 +212,9 @@ const keep=()=>S.bearing=Math.max(180+S.span/2,Math.min(360-S.span/2,S.bearing))
 $('whole').onclick=()=>{if(S.span===180){S.span=back?.span??start.span();S.bearing=back?.bearing??start.bearing()}else{back={span:S.span,bearing:S.bearing};S.span=180}keep();draw();write()};
 $('labels').onchange=()=>{S.names=!S.names;draw();write()};
 $('ghost').onchange=()=>{S.ghost=!ghosts();draw();write()};
+if($('town'))$('town').onchange=()=>{S.town=!S.town;draw();panel();list();write()};
 $('true').onchange=()=>{S.tall=!S.tall;draw();write()};
-$('reset').onclick=()=>{S={view:start.view,bearing:start.bearing(),span:start.span(),peak:null,tall:true,names:true,ghost:null};$('q').value='';$('kind').value='all';all=false;$('why').hidden=true;show(S.view)};
+$('reset').onclick=()=>{S={view:start.view,bearing:start.bearing(),span:start.span(),peak:null,tall:true,names:true,ghost:null,town:true};$('q').value='';$('kind').value='all';all=false;$('why').hidden=true;show(S.view)};
 $('copy').onclick=async()=>{clearTimeout(later);write();await new Promise(r=>setTimeout(r,170));let ok=true;try{await navigator.clipboard.writeText(location.href)}catch{ok=false}$('copy').textContent=ok?'Link copied':'Copy it from the address bar';setTimeout(()=>$('copy').textContent='Copy link',2500)};
 $('q').addEventListener('input',list);$('kind').addEventListener('change',list);$('more').onclick=()=>{all=true;list()};
 new ResizeObserver(()=>{if(D&&stage.clientWidth!==S.w){S.w=stage.clientWidth;const o=!$('why').hidden;draw();if(o)why(peak(S.peak))}}).observe(stage);

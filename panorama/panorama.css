@@ -62,6 +62,13 @@ select{appearance:none;padding-right:36px;background:var(--paper) url("data:imag
 #over .note{fill:var(--paper);font:italic 400 17px "Source Serif 4",Georgia,serif}
 .art .going{position:absolute;inset:0;animation:going .6s forwards}
 @keyframes going{to{opacity:0}}
+.front .town{fill:#4d655e;stroke:#16301f;stroke-width:.5;vector-effect:non-scaling-stroke}
+.front .near{fill:#2b4a3b}
+.park.museum{height:auto;align-self:center;stroke-width:.28}
+.park.museum path,.park.museum circle{stroke-width:.28}
+.park.museum .dirt{stroke-width:.13}
+.park.museum .land{fill:#37594d;stroke:none}
+.park.museum .you{stroke:var(--paper);stroke-width:.5}
 .behind path{fill:var(--paper)}
 #over .behind text{fill:var(--paper);font:600 15px "Source Serif 4",Georgia,serif}
 .under{padding:6px 3vw 0;font-size:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 32px;align-items:center}
