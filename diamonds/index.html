@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Baseball in Denver</title>
+<meta name="claude:search" content="An interactive map of the baseball and softball diamonds in Denver, drawn like a printed survey sheet. Choose a field to see its fence distances, elevation and the way it faces, and lay the outline of Camden Yards over it.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A map of 160 ball diamonds in Denver, with fence distances, elevation, orientation and a comparison with Camden Yards.">
+<link rel="canonical" href="https://randysmithjr.com/diamonds/">
+<meta property="og:title" content="Baseball in Denver">
+<meta property="og:description" content="A map of 160 ball diamonds in Denver, with fence distances, elevation, orientation and a comparison with Camden Yards.">
+<meta property="og:url" content="https://randysmithjr.com/diamonds/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://randysmithjr.com/img/diamonds-social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Map of Denver with every ball diamond marked">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&amp;family=Overpass+Mono:wght@400;600&amp;family=Source+Serif+4:ital,wght@0,600;1,400&amp;display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="diamonds.css">
+</head>
+<body>
+<header class="top">
+<nav aria-label="Main"><a href="../">Randy Smith</a><a href="#fields">The fields</a><a href="#facing">Which way they face</a><a href="#method">Method</a></nav>
+<div class="lede">
+<h1>Baseball in Denver</h1>
+<p>There are 160 ball diamonds on this map. Only 29 have an infield big enough for 90-foot bases, which is what you need for adult baseball.</p>
+</div>
+</header>
+<main>
+<div class="atlas">
+<figure class="sheet">
+<div class="plan" id="frame">
+<canvas id="map" tabindex="0" role="application" aria-label="Map of ball diamonds in Denver. Arrow keys move it, plus and minus zoom. Every field is also listed below the map."></canvas>
+<div id="tip" hidden></div>
+<div class="zoom"><button type="button" id="in" aria-label="Zoom in">+</button><button type="button" id="out" aria-label="Zoom out">−</button></div>
+<button type="button" id="home" hidden>Whole city</button>
+<p id="nudge" hidden>Use two fingers to move the map</p>
+</div>
+<div class="collar">
+<svg class="north" viewBox="0 0 24 44" role="img" aria-label="North is up"><path d="M12 14L5 34L12 30Z" fill="#16301f"/><path d="M12 14L19 34L12 30Z" fill="none" stroke="#16301f"/><text x="12" y="10" text-anchor="middle">N</text></svg>
+<div class="scale" id="scale" role="img"><i></i><i></i><span>0</span><span id="scaleEnd"></span></div>
+<ul class="key" id="key"></ul>
+<label class="check"><input type="checkbox" id="small" checked>Show smaller diamonds</label>
+<label class="check"><input type="checkbox" id="compare" checked>Compare with Camden Yards</label>
+</div>
+</figure>
+<section class="card" id="card" aria-live="polite"></section>
+</div>
+
+<section id="fields">
+<h2>The full-size fields</h2>
+<p>All 29 are drawn at one scale with north up, from the highest to the lowest. Coors Field is famous for its altitude, and it’s the lowest one here. Thomas Jefferson High School plays about 400 feet above it. Home plate at East High is almost exactly a mile above the one at Camden Yards.</p>
+<ol class="many" id="many"></ol>
+<p class="caption">A solid edge is a fence. Fields without one had no outfield fence of their own in the 2022 photos.</p>
+<details id="rest"><summary>The other <span id="restCount"></span> diamonds</summary><p>These are mostly for softball and youth baseball. Some are only a backstop on a lawn.</p><ul class="others" id="others"></ul></details>
+</section>
+
+<section id="facing" class="split">
+<h2>Which way they face</h2>
+<div class="face">
+<svg id="rose" viewBox="-170 -170 340 340" role="img"></svg>
+<div><p>The rulebook says it’s desirable for a batter to look east-northeast, which keeps the afternoon sun out of the hitter’s eyes.</p>
+<p>Denver mostly ignores this. The most common direction for a full-size field is northwest, toward a summer sunset.</p>
+<p class="caption">Each wedge counts the full-size fields that face that way, from home plate to center field.</p></div>
+</div>
+</section>
+
+<section id="method" class="split">
+<h2>How it was made</h2>
+<div class="story notes">
+<p>The fence distances aren’t official. They were measured from aerial photos taken in 2022, where each pixel covers three inches, and rounded to the nearest five feet. As a check, the same method on Coors Field came within three feet of all five published distances.</p>
+<p>For city parks, a field counts as full-size when Denver’s 2026 field inventory allows 90-foot bases on it. The city doesn’t list schools and colleges that way, so there a field counts when the infield dirt reaches at least 147 feet from home plate. A regulation infield reaches about 155.</p>
+<p>Three fields needed a closer look. Denver Academy has a grass infield, but its bases are 90 feet apart. Northfield’s baseball field is in the city inventory without a base distance, so it was measured. North High’s softball field is big enough, but its bases were set at 60 feet, so it’s with the smaller ones.</p>
+<p>Left-center and right-center are measured halfway between the foul line and dead center, for Denver and for Camden Yards. Those aren’t always the spots where a park paints its numbers.</p>
+<p>Elevation is the ground at home plate, from the U.S. Geological Survey. Neighborhoods are the city’s statistical ones. A few fields may have changed since the photos were taken.</p>
+</div>
+</section>
+</main>
+<footer>
+<p>Diamonds, streets, buildings, water and parks © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and others, by way of <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>. Aerial photos: Denver Regional Aerial Photography Project, 2022, from the <a href="https://registry.opendata.aws/colorado-imagery/">State of Colorado</a>. Elevation: USGS 3D Elevation Program. Base distances: <a href="https://www.denvergov.org/files/assets/public/v/4/parks-and-recreation/documents/rentals-amp-permits/athletics-amp-fields/2026_athleticfield_inventory.pdf">Denver’s 2026 field inventory</a>. Neighborhoods: Denver Open Data, by way of <a href="https://github.com/codeforgermany/click_that_hood">Click That ’Hood</a>. Coors Field distances: <a href="https://en.wikipedia.org/wiki/Coors_Field">Wikipedia</a>.</p>
+<p>The field data is available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>.</p>
+</footer>
+<script src="fields.js"></script>
+<script src="base.js"></script>
+<script src="map.js"></script>
+</body>
+</html>
