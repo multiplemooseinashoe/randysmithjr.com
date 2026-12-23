@@ -93,7 +93,9 @@ p>a:has(+.open){margin-right:24px}
 .split p{max-width:38em}
 .split .story p{font-size:21px;line-height:1.5;max-width:32em}
 .derby>div{display:grid;grid-template-columns:4fr 7fr;gap:8px 40px;padding-top:20px}
-.bison{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 40px;align-items:start;margin-bottom:0}
+.bison{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 40px;align-items:start}
+.cost{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 48px;align-items:center;margin-bottom:0}
+.derby .pic,.cost .pic{cursor:pointer}
 .bison img{max-width:260px}
 .go{font-weight:700}
 .go::after{content:"→";display:inline-block;margin-left:.4em;transition:transform .15s}
@@ -142,7 +144,7 @@ h3{font-size:27px}
 .nums{font-size:27px}
 .pin{width:32px;height:32px;margin:-16px}
 .pin::after{inset:9px}
-.denver,.heat,.shots,.split,.bison,.cars>div,.derby>div{grid-template-columns:minmax(0,1fr)}
+.denver,.heat,.shots,.split,.bison,.cost,.cars>div,.derby>div{grid-template-columns:minmax(0,1fr)}
 .split{row-gap:20px}
 section{padding-top:52px}
 .split{margin-top:52px;padding-top:32px}
@@ -151,6 +153,7 @@ article{margin-bottom:56px}
 .cars img{aspect-ratio:auto}
 .heat img{max-width:260px}
 .derby img{aspect-ratio:3/2;object-fit:cover;object-position:60% 50%}
+.cost img{aspect-ratio:1/1;object-fit:cover;object-position:100% 50%}
 .bison img{max-width:200px}
 .split .story p{font-size:19px}
 #viewer[open]{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}
