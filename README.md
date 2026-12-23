@@ -14,8 +14,11 @@ Push to `main`. GitHub Pages serves the repo root (Settings > Pages > Deploy fro
   - `js/park.js` builds the ballpark, `js/scene.js` the players, ball and cameras, `js/player.js` the moving figures, `js/sound.js` the sound.
   - `js/park-data.js` (outlines) and `js/player-data.js` (body and motion) are generated files.
   - `lib/` holds three.js 0.180.0 and its license.
+  - `js/parks.js` lists the parks: Camden Yards plus every full-size field in `diamonds/fields.js`, which the page loads first. `/derby/?field=east-high-school` opens one directly, using the map's field names. Fence heights are assumed to be 8 feet, and fields with no fence use a 350-foot line.
+  - `js/denver.js` builds a Denver field in 3D. `js/denver-data.js` is generated: buildings, streets, trees and the mountain horizon around each one.
+  - A finished round is saved in the browser as `derby-round`, with where every ball would land at each field, so the Denver map can draw it.
   - Open `/derby/#test` to get a `derby` object for scripted testing.
-- `diamonds/` is the Baseball in Denver map. To mark a field as played on, add its `id` from `fields.js` to the `PLAYED` list at the top of `map.js`. `base.js` and `near.js` hold the map itself, and `photo/` the 2022 aerial photos. Keep the credits in its footer. The home page shows it with `img/diamonds.webp`, or `img/diamonds-small.webp` on phones.
+- `diamonds/` is the Baseball in Denver map. `fields.js` holds the diamonds and `parks.js` the 30 big-league parks to compare with. To mark a field as played on, add its `id` from `fields.js` to the `PLAYED` list at the top of `map.js`. `base.js` and `near.js` hold the map itself, and `photo/` the 2022 aerial photos. Keep the credits in its footer. The home page shows it with `img/diamonds.webp`, or `img/diamonds-small.webp` on phones.
 - `404.html` is shown for any missing page.
 - `CNAME` holds the custom domain. Keep it.
 

@@ -5,8 +5,9 @@ const PIT=`Shane Baz,R,74,190,179.2|Trevor Rogers,L,77,217,169.2|Brandon Young,R
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 export const players=[...HIT.split('|').map(r=>{const [name,pos,bats,ht,wt,ab,h,hr]=r.split(','),n=+ab;
   const rate=(+hr+4.95)/(n+150),avg=(+h+36)/(n+150),out=name==='Jordan Westburg';
-  return{name,pos,bats,ht:+ht,wt:+wt,power:Math.round(clamp(50+(rate-.02)*1080,40,99)),contact:Math.round(clamp(60+(avg-.235)*620,35,95)),
+  return{name,pos,bats,ht:+ht,wt:+wt,ab:n,h:+h,hr:+hr,power:Math.round(clamp(50+(rate-.02)*1080,40,99)),contact:Math.round(clamp(60+(avg-.235)*620,35,95)),
     line:out?'Injured, missed the 2026 season':n?`${hr} home run${hr==='1'?'':'s'} in ${ab} at-bat${ab==='1'?'':'s'}`:'Played, but had no at-bats'}}),
  ...PIT.split('|').map(r=>{const [name,bats,ht,wt,ip]=r.split(',');
-  return{name,pos:'P',bats,ht:+ht,wt:+wt,power:Math.round(clamp(28+(wt-165)*.2+(ht-70)*.6,25,52)),contact:32,
+  return{name,pos:'P',bats,ht:+ht,wt:+wt,ip,power:Math.round(clamp(28+(wt-165)*.2+(ht-70)*.6,25,52)),contact:32,
     line:ip==='0'?'Injured, missed the 2026 season':`${ip} innings pitched`}})];
+players.forEach((p,i)=>{p.no=i+1}); // card numbers

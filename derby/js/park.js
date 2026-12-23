@@ -5,7 +5,7 @@ import D from './park-data.js';
 
 export const STREET=16; // the field sits below the street outside
 const D2R=Math.PI/180,lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
-let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+let seed=11;export const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const at=(a,d)=>[d*Math.sin((a-45)*D2R),d*Math.cos((a-45)*D2R)]; // angle from the left field line, distance
 
 // ---------- The fence. Angles run from 0 at the left field pole to 90 at the right field pole.
@@ -17,7 +17,7 @@ export function fence(a){
 }
 
 // ---------- Small mesh builder: flat quads with color and texture coordinates
-class Build{
+export class Build{
   constructor(){this.p=[];this.n=[];this.c=[];this.u=[]}
   quad(a,b,c,d,col,uv,shade=[1,1,1,1]){ // counterclockwise from the outside
     uv=uv||[0,0,1,0,1,1,0,1];
@@ -34,8 +34,8 @@ class Build{
   mesh(mat,cast=true,receive=true){const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(this.u,2));const m=new THREE.Mesh(g,mat);m.castShadow=cast;m.receiveShadow=receive;m.matrixAutoUpdate=false;return m}
 }
 const col=h=>new THREE.Color(h);
-function canvas(w,h,draw,{repeat=false,srgb=true,aniso=8}={}){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;return t}
-const speckle=(c,w,h,n,a)=>{for(let i=0;i<n;i++){c.fillStyle=rnd()<.5?`rgba(0,0,0,${rnd()*a})`:`rgba(255,255,255,${rnd()*a})`;c.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2)}};
+export function canvas(w,h,draw,{repeat=false,srgb=true,aniso=8}={}){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;return t}
+export const speckle=(c,w,h,n,a)=>{for(let i=0;i<n;i++){c.fillStyle=rnd()<.5?`rgba(0,0,0,${rnd()*a})`:`rgba(255,255,255,${rnd()*a})`;c.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2)}};
 
 // ---------- Seating tiers: which path, offsets from the field edge, heights, rows
 const S3=(s,o,y)=>[s[0]+s[2]*o,y,-(s[1]+s[3]*o)];
@@ -97,11 +97,15 @@ const GRAIN=`
   float g1=texture2D(grain,vWorld.xz*.21).r,g2=texture2D(grain,vWorld.xz*.031).g,g3=texture2D(grain,vWorld.xz*1.3).r;float near=1.-smoothstep(20.,170.,distance(vWorld,cameraPosition));
   float isGrass=smoothstep(.0,.06,diffuseColor.g-diffuseColor.r);
   diffuseColor.rgb*=mix(1.,.62+.76*g1,.35+.35*near)*mix(1.,.55+.9*g3,near*mix(.45,.85,isGrass))*(.88+.24*g2);`;
-function groundMat(map,grain,opt={}){
+export function groundMat(map,grain,opt={}){
   const m=new THREE.MeshLambertMaterial({map,...opt});
   m.onBeforeCompile=s=>{s.uniforms.grain={value:grain};s.vertexShader='varying vec3 vWorld;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWorld=(modelMatrix*vec4(position,1.)).xyz;');s.fragmentShader='varying vec3 vWorld;uniform sampler2D grain;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+GRAIN)};
   return m;
 }
+
+// Fine noise that keeps grass and dirt from looking flat up close
+export const grainTexture=()=>canvas(256,256,(c,w)=>{const d=c.createImageData(w,w);for(let i=0;i<w*w;i++){d.data[i*4]=120+(rnd()-.5)*230;d.data[i*4+3]=255}
+    const n=(f,s)=>(x,y)=>Math.sin((x*f+s)*2*Math.PI/w)*Math.sin((y*f+s*2)*2*Math.PI/w),a=n(2,9),b=n(5,40),e=n(3,77);for(let y=0;y<w;y++)for(let x=0;x<w;x++)d.data[(y*w+x)*4+1]=128+a(x,y)*45+b(y,x)*30+e(x+y,y)*40;c.putImageData(d,0,0)},{repeat:true,srgb:false});
 
 // ---------- Build everything
 export function buildPark(renderer,quality){
@@ -110,8 +114,7 @@ export function buildPark(renderer,quality){
   const solid=new Build,seats=new Build,brick=new Build,trim=new Build,glass=new Build;
   const CONC=col('#a8a294'),STEEL=col('#2f5f4a'),DARK=col('#26302b'),PAD=col('#2a6a4c'),WHITE=col('#ffffff'),DECK=col('#7d7a70');
   // field
-  const grain=canvas(256,256,(c,w)=>{const d=c.createImageData(w,w);for(let i=0;i<w*w;i++){d.data[i*4]=120+(rnd()-.5)*230;d.data[i*4+3]=255}
-    const n=(f,s)=>(x,y)=>Math.sin((x*f+s)*2*Math.PI/w)*Math.sin((y*f+s*2)*2*Math.PI/w),a=n(2,9),b=n(5,40),e=n(3,77);for(let y=0;y<w;y++)for(let x=0;x<w;x++)d.data[(y*w+x)*4+1]=128+a(x,y)*45+b(y,x)*30+e(x+y,y)*40;c.putImageData(d,0,0)},{repeat:true,srgb:false});
+  const grain=grainTexture();
   const size=Math.min(big?4096:2048,renderer.capabilities.maxTextureSize);
   const flat=(tex,x0,y0,s,lift,opt)=>{const g=new THREE.PlaneGeometry(s,s).rotateX(-Math.PI/2),m=new THREE.Mesh(g,groundMat(tex,grain,opt));m.position.set(x0+s/2,lift,-(y0+s/2));m.receiveShadow=true;return m};
   G.add(flat(canvas(size,size,(c,w)=>paintField(c,w,GX,GY,GS,false),{aniso:maxA}),GX,GY,GS,0));
@@ -272,7 +275,7 @@ export function buildPark(renderer,quality){
 }
 
 // ---------- The crowd: one quad each, drawn from a sheet of painted fans
-function makeCrowd(spots,quality,time){
+export function makeCrowd(spots,quality,time){
   const N=16,cw=64,ch=96,sheet=document.createElement('canvas');sheet.width=N*cw;sheet.height=2*ch;const c=sheet.getContext('2d');
   const tops=['#e8541a','#f0e9da','#1d1e20','#e8541a','#d9632b','#8b9299','#f0e9da','#e8541a','#2b2c2f','#c9c2b4','#e8541a','#3c5a7a','#f0e9da','#17181a','#e8541a','#7a2f2a'],skins=['#e0b08c','#8a5a3c','#c98f68','#f0c8a6','#6b4329','#b57a54'],hats=['#17181a','#e8541a',null,'#17181a','#17181a',null,'#e8541a',null];
   for(let p=0;p<2;p++)for(let i=0;i<N;i++){const x=i*cw+cw/2,y=p*ch,s=skins[(i*5+2)%skins.length],t=tops[i],h=hats[i%hats.length];c.save();c.lineCap='round';
@@ -304,14 +307,14 @@ function makeCrowd(spots,quality,time){
 }
 
 // ---------- Sky: painted once from the sun's position, then only a textured dome
-export function buildSky(sun){
+export function buildSky(sun,look){
   const W=1024,H=512,t=canvas(W,H,(c)=>{const im=c.createImageData(W,H),h2=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)},ns=(x,y,z)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),f=x-i,g=y-j,e=z-k,s=v=>v*v*(3-2*v),q=(a,b,d)=>h2(a+d*57,b+d*113),l=d=>lerp(lerp(q(i,j,d),q(i+1,j,d),s(f)),lerp(q(i,j+1,d),q(i+1,j+1,d),s(f)),s(g));return lerp(l(k),l(k+1),s(e))},fb=(x,y,z)=>{let a=.5,v=0;for(let i=0;i<5;i++){v+=a*ns(x,y,z);x*=2.03;y*=2.03;z*=2.03;a*=.5}return v};
-    const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),stops=[[0,[238,170,128]],[.05,[232,160,138]],[.13,[196,152,166]],[.26,[128,140,182]],[.5,[72,104,160]],[1,[38,66,118]]],warm=[[0,[255,196,116]],[.05,[255,178,104]],[.13,[246,160,112]],[.26,[190,156,152]],[.5,[92,118,166]],[1,[40,68,120]]];
+    const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),stops=look?.stops||[[0,[238,170,128]],[.05,[232,160,138]],[.13,[196,152,166]],[.26,[128,140,182]],[.5,[72,104,160]],[1,[38,66,118]]],warm=look?.warm||[[0,[255,196,116]],[.05,[255,178,104]],[.13,[246,160,112]],[.26,[190,156,152]],[.5,[92,118,166]],[1,[40,68,120]]];
     const ramp=(s,v)=>{for(let i=1;i<s.length;i++)if(v<=s[i][0])return mix(s[i-1][1],s[i][1],(v-s[i-1][0])/(s[i][0]-s[i-1][0]));return s[s.length-1][1]};
     for(let y=0;y<H;y++){const el=Math.PI*(.5-(y+.5)/H),sy=Math.sin(el),ce=Math.cos(el);for(let x=0;x<W;x++){const az=(x/W)*2*Math.PI-Math.PI,dx=Math.cos(az)*ce,dz=Math.sin(az)*ce,s=dx*sun.x+sy*sun.y+dz*sun.z,v=Math.max(0,sy);
       let k=mix(ramp(stops,v),ramp(warm,v),clamp((s+.35)/1.25)**1.4);const gl=Math.pow(clamp(s),60)*.7+Math.pow(clamp(s),600)*2;k=[k[0]+255*gl,k[1]+215*gl,k[2]+150*gl];
-      if(sy>.015){const q=1/(sy+.16),cx=dx*q*1.5,cz=dz*q*1.5,n=fb(cx+3,cz*1.8+7,1.3),cov=clamp((n-.5)*4.6)*clamp(sy*9)*clamp(1.5-sy*1.1),n2=fb(cx+3+sun.x*.16,cz*1.8+7+sun.z*.16,1.3),lit=clamp((n-n2)*5+.55),cl=mix([126,112,142],mix([255,196,160],[255,214,150],clamp(s)),lit);k=mix(k,cl,cov*.86)}
-      if(sy<0)k=mix(k,[120,112,104],clamp(-sy*14));const o=(y*W+x)*4;im.data[o]=k[0];im.data[o+1]=k[1];im.data[o+2]=k[2];im.data[o+3]=255}}c.putImageData(im,0,0)});
+      if(sy>.015){const q=1/(sy+.16),cx=dx*q*1.5,cz=dz*q*1.5,n=fb(cx+3,cz*1.8+7,1.3),cov=clamp((n-.5)*4.6)*clamp(sy*9)*clamp(1.5-sy*1.1),n2=fb(cx+3+sun.x*.16,cz*1.8+7+sun.z*.16,1.3),lit=clamp((n-n2)*5+.55),cl=mix(look?.shade||[126,112,142],mix(look?.cloud||[255,196,160],[255,214,150],clamp(s)),lit);k=mix(k,cl,cov*.86)}
+      if(sy<0)k=mix(k,look?.below||[120,112,104],clamp(-sy*14));const o=(y*W+x)*4;im.data[o]=k[0];im.data[o+1]=k[1];im.data[o+2]=k[2];im.data[o+3]=255}}c.putImageData(im,0,0)});
   const m=new THREE.Mesh(new THREE.SphereGeometry(9500,48,24),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));
   // match the painted azimuth to the sphere's own mapping
   m.geometry.attributes.uv.array.forEach((_,i,a)=>{if(i%2)return;const p=m.geometry.attributes.position,j=i/2,X=p.getX(j),Z=p.getZ(j);void X;void Z;a[i]=1-a[i]});
@@ -321,13 +324,13 @@ export const outline=P;
 export const SUN=(()=>{const e=13*D2R,a=-107*D2R;return new THREE.Vector3(Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e))})();
 
 // ---------- Dusk light: low sun with one shadow map drawn a single time, sky light, and the ballpark lights
-export function light(scene,renderer,park,quality){
+export function light(scene,renderer,park,quality,look={}){
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  scene.add(buildSky(SUN));scene.fog=new THREE.Fog('#c4a49c',700,8200);
-  const sky=new THREE.HemisphereLight('#b4c0ea','#8a7a62',2.1),lamps=new THREE.DirectionalLight('#fff1dc',1.7),sun=new THREE.DirectionalLight('#ffb673',3.4),c=sun.shadow.camera,mid=new THREE.Vector3(60,0,-150);
-  lamps.position.set(-.15,1,.42);sun.position.copy(SUN).multiplyScalar(1500).add(mid);sun.target.position.copy(mid);
+  const dir=look.sun||SUN,dome=buildSky(dir,look.sky);scene.add(dome);scene.fog=new THREE.Fog(...(look.fog||['#c4a49c',700,8200]));
+  const sky=new THREE.HemisphereLight(...(look.hemi||['#b4c0ea','#8a7a62',2.1])),lamps=new THREE.DirectionalLight(...(look.lamps||['#fff1dc',1.7])),sun=new THREE.DirectionalLight(...(look.light||['#ffb673',3.4])),c=sun.shadow.camera,mid=new THREE.Vector3(...(look.mid||[60,0,-150]));
+  lamps.position.set(-.15,1,.42);sun.position.copy(dir).multiplyScalar(1500).add(mid);sun.target.position.copy(mid);
   c.left=-700;c.right=700;c.top=400;c.bottom=-400;c.near=100;c.far=2900;const n=quality>0?4096:2048;sun.castShadow=true;sun.shadow.mapSize.set(n,n);sun.shadow.bias=-.0008;sun.shadow.normalBias=1.2;
   scene.add(sky,lamps,sun,sun.target);
-  const u=park.crowd.uniforms;u.light.value.set(.98,.92,.92);u.fogColor.value.copy(scene.fog.color);u.fogNear.value=scene.fog.near;u.fogFar.value=scene.fog.far;
-  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;return{sky,lamps,sun};
+  const u=park.crowd.uniforms;u.light.value.set(...(look.crowd||[.98,.92,.92]));u.fogColor.value.copy(scene.fog.color);u.fogNear.value=scene.fog.near;u.fogFar.value=scene.fog.far;
+  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;return{sky,lamps,sun,dome};
 }
