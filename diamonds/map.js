@@ -383,7 +383,7 @@ function card() {
   h += `<dl><dt>Batter looks</dt><dd>${compass(f.b)}, ${f.b}°</dd>${on && park.local ? `<dt>At ${esc(park.n)}</dt><dd>${compass(park.b)}, ${park.b}°</dd>` : ''}<dt>Elevation</dt><dd>${f.e.toLocaleString('en-US')} ft</dd>${on ? `<dt>${f.e < park.e ? 'Below' : 'Above'} ${esc(park.n)}</dt><dd>${Math.abs(f.e - park.e).toLocaleString('en-US')} ft</dd>` : ''}${f.c ? `<dt>Longest bases allowed</dt><dd>${f.c} ft</dd>` : ''}${PLAYED.includes(f.id) ? '<dt>Played here</dt><dd>Yes</dd>' : ''}</dl>`;
   if (f.z) h += '<p class="caption" style="margin:12px 0 0">The city lists this field as closed for all of 2026.</p>';
   if (f.id === COORS) h += '<p class="caption" style="margin:12px 0 0">These are the published distances.</p>';
-  h += '<button type="button" class="swap" id="share">Share this field</button>';
+  h += `<p class="links">${f.full ? `<a class="swap" href="../derby/?field=${f.u}">Hit here in the derby</a>` : ''}<button type="button" class="swap" id="share">Share this field</button></p>`;
   if (i > -1) h += `<div class="steps"><button type="button" id="prev"${i ? '' : ' disabled'}>← Higher field</button><button type="button" id="next"${i < full.length - 1 ? '' : ' disabled'}>Lower field →</button></div>`;
   $('card').innerHTML = h;
   if ($('swap')) $('swap').onclick = () => { photo = !photo; card(); $('swap').focus(); };

@@ -111,4 +111,5 @@ footer{max-width:1440px}
 .face p{font-size:19px}
 #rose{max-width:320px}
 }
-#share{display:block;margin-top:12px}
+.links{display:flex;flex-wrap:wrap;gap:4px 24px;margin:12px 0 0}
+.links a{color:inherit}
