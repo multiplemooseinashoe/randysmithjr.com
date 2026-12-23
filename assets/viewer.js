@@ -30,7 +30,7 @@ function open(link,button){
   document.documentElement.style.overflow='hidden';
   box.showModal();reset();stage.focus({preventScroll:true});
 }
-document.querySelectorAll('#maps .pic').forEach(link=>{
+document.querySelectorAll('#dc .pic').forEach(link=>{
   link.addEventListener('click',e=>{
     if(e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
     e.preventDefault();open(link,link);

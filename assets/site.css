@@ -77,8 +77,14 @@ section>h2{margin-bottom:32px}
 article{margin-bottom:72px}
 .pic img{border:1px solid var(--line)}
 .pic{display:block;cursor:zoom-in}
-.open{margin-left:24px;padding:0;border:0;background:none;text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
+p>a:has(+.open){margin-right:24px}
+.open{padding:0;border:0;background:none;text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
 .open:hover{text-decoration-thickness:3px}
+/* The featured map is wider than the text column, in line with the opening */
+.denver{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:28px 48px;align-items:center;width:min(90vw,1296px);margin-left:50%;transform:translateX(-50%)}
+.denver h2{margin-bottom:20px}
+.denver p{font-size:20px;line-height:1.5}
+.denver img{border:1px solid var(--pine);outline:3px solid var(--pine);outline-offset:3px}
 .heat{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 48px;align-items:center}
 .cars>div{display:grid;grid-template-columns:3fr 5fr 3fr;gap:8px 40px;padding-top:20px}
 .cars img{aspect-ratio:2/1;object-fit:cover;object-position:50% 45%}
@@ -136,7 +142,7 @@ h3{font-size:27px}
 .nums{font-size:27px}
 .pin{width:32px;height:32px;margin:-16px}
 .pin::after{inset:9px}
-.heat,.shots,.split,.bison,.cars>div,.derby>div{grid-template-columns:minmax(0,1fr)}
+.denver,.heat,.shots,.split,.bison,.cars>div,.derby>div{grid-template-columns:minmax(0,1fr)}
 .split{row-gap:20px}
 section{padding-top:52px}
 .split{margin-top:52px;padding-top:32px}
@@ -144,7 +150,7 @@ section{padding-top:52px}
 article{margin-bottom:56px}
 .cars img{aspect-ratio:auto}
 .heat img{max-width:260px}
-.derby img{aspect-ratio:3/2;object-fit:cover;object-position:42% 50%}
+.derby img{aspect-ratio:3/2;object-fit:cover;object-position:60% 50%}
 .bison img{max-width:200px}
 .split .story p{font-size:19px}
 #viewer[open]{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}

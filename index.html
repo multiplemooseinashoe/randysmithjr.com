@@ -29,7 +29,7 @@
 <h1>I’m Randy Smith.</h1>
 <p>I studied cartography in Glasgow, taught GIS in Maryland and spent a few years making maps about Washington, D.C.</p>
 <p>These days I lead a software engineering team at Novogradac in Denver.</p>
-<p>I also manage an adult baseball team and apparently <a href="derby/">can’t leave well enough alone</a> when it comes to baseball.</p>
+<p>I also manage an adult baseball team, and I’ve built a <a href="diamonds/">map of Denver’s ball diamonds</a> and a <a href="derby/">home run derby</a>.</p>
 </div>
 <figure class="sheet">
 <div class="plan" id="plan">
@@ -70,7 +70,7 @@
 <g id="ball"><circle r="5" fill="#fff" stroke="#6b4a33" stroke-width=".6"/><path d="M-3 -3.6Q-.7 0 -3 3.6M3 -3.6Q.7 0 3 3.6" fill="none" stroke="#a94f28" stroke-width="1.1"/></g>
 </g>
 </svg>
-<button type="button" class="pin" data-k="1" style="--x:47.78%;--y:65.38%" aria-label="First base: GIS specialist and instructor, Hood College, Maryland"></button><button type="button" class="pin" data-k="2" style="--x:45.28%;--y:55.34%" aria-label="Second base: Senior fellow, D.C. Policy Center"></button><button type="button" class="pin" data-k="3" style="--x:34.75%;--y:57.74%" aria-label="Third base: GIS software engineer, then senior engineer, Novogradac"></button><button type="button" class="pin" data-k="4" style="--x:37.26%;--y:67.78%" aria-label="Home plate: Software engineering manager, senior manager since 2023, Novogradac, Denver"></button>
+<button type="button" class="pin" data-k="1" style="--x:47.78%;--y:65.38%" aria-label="First base: GIS specialist and instructor, Hood College, Maryland"></button><button type="button" class="pin" data-k="2" style="--x:45.28%;--y:55.34%" aria-label="Second base: Senior fellow, D.C. Policy Center"></button><button type="button" class="pin" data-k="3" style="--x:34.75%;--y:57.74%" aria-label="Third base: GIS software engineer, then senior engineer, Novogradac"></button><button type="button" class="pin" data-k="4" style="--x:37.26%;--y:67.78%" aria-label="Home plate: Software engineering manager, now senior, Novogradac, Denver"></button>
 </div>
 <div class="collar">
 <p class="title"><b>Oriole Park at Camden Yards</b>Baltimore, Maryland<span class="hint">Select a base to follow my career.</span></p>
@@ -81,13 +81,21 @@
 </div>
 <p class="now" id="now" aria-hidden="true"></p>
 </figure>
-<div class="past"><ol class="career" aria-label="Career, once around the bases"><li><button type="button" class="stop" data-k="0"><span class="base">At bat<br>2013</span><span class="job"><b>MSc, Geospatial and Mapping Science</b>University of Glasgow</span><svg class="diamond" viewBox="-1 -1 18 20" aria-hidden="true"><path d="M8 15m0 -3l3 3l-3 3l-3 -3z"/><path d="M14 9m0 -3l3 3l-3 3l-3 -3z"/><path d="M8 3m0 -3l3 3l-3 3l-3 -3z"/><path d="M2 9m0 -3l3 3l-3 3l-3 -3z"/></svg></button></li><li><button type="button" class="stop" data-k="1"><span class="base">First<br>2015</span><span class="job"><b>GIS specialist and instructor</b>Hood College, Maryland</span><svg class="diamond" viewBox="-1 -1 18 20" aria-hidden="true"><path d="M8 15m0 -3l3 3l-3 3l-3 -3z"/><path d="M14 9m0 -3l3 3l-3 3l-3 -3z" class="on"/><path d="M8 3m0 -3l3 3l-3 3l-3 -3z"/><path d="M2 9m0 -3l3 3l-3 3l-3 -3z"/></svg></button></li><li><button type="button" class="stop" data-k="2"><span class="base">Second<br>2017</span><span class="job"><b>Senior fellow</b>D.C. Policy Center</span><svg class="diamond" viewBox="-1 -1 18 20" aria-hidden="true"><path d="M8 15m0 -3l3 3l-3 3l-3 -3z"/><path d="M14 9m0 -3l3 3l-3 3l-3 -3z"/><path d="M8 3m0 -3l3 3l-3 3l-3 -3z" class="on"/><path d="M2 9m0 -3l3 3l-3 3l-3 -3z"/></svg></button></li><li><button type="button" class="stop" data-k="3"><span class="base">Third<br>2017</span><span class="job"><b>GIS software engineer, then senior engineer</b>Novogradac</span><svg class="diamond" viewBox="-1 -1 18 20" aria-hidden="true"><path d="M8 15m0 -3l3 3l-3 3l-3 -3z"/><path d="M14 9m0 -3l3 3l-3 3l-3 -3z"/><path d="M8 3m0 -3l3 3l-3 3l-3 -3z"/><path d="M2 9m0 -3l3 3l-3 3l-3 -3z" class="on"/></svg></button></li><li><button type="button" class="stop" data-k="4"><span class="base">Home<br>2021</span><span class="job"><b>Software engineering manager, senior manager since 2023</b>Novogradac, Denver</span><svg class="diamond" viewBox="-1 -1 18 20" aria-hidden="true"><path d="M8 15m0 -3l3 3l-3 3l-3 -3z" class="on"/><path d="M14 9m0 -3l3 3l-3 3l-3 -3z"/><path d="M8 3m0 -3l3 3l-3 3l-3 -3z"/><path d="M2 9m0 -3l3 3l-3 3l-3 -3z"/></svg></button></li></ol>
+<div class="past"><ol class="career" aria-label="Career, once around the bases"><li><button type="button" class="stop" data-k="0"><span class="base">At bat<br>2013</span><span class="job"><b>MSc, Geospatial and Mapping Science</b>University of Glasgow</span><svg class="diamond" viewBox="-1 -1 18 20" aria-hidden="true"><path d="M8 15m0 -3l3 3l-3 3l-3 -3z"/><path d="M14 9m0 -3l3 3l-3 3l-3 -3z"/><path d="M8 3m0 -3l3 3l-3 3l-3 -3z"/><path d="M2 9m0 -3l3 3l-3 3l-3 -3z"/></svg></button></li><li><button type="button" class="stop" data-k="1"><span class="base">First<br>2015</span><span class="job"><b>GIS specialist and instructor</b>Hood College, Maryland</span><svg class="diamond" viewBox="-1 -1 18 20" aria-hidden="true"><path d="M8 15m0 -3l3 3l-3 3l-3 -3z"/><path d="M14 9m0 -3l3 3l-3 3l-3 -3z" class="on"/><path d="M8 3m0 -3l3 3l-3 3l-3 -3z"/><path d="M2 9m0 -3l3 3l-3 3l-3 -3z"/></svg></button></li><li><button type="button" class="stop" data-k="2"><span class="base">Second<br>2017</span><span class="job"><b>Senior fellow</b>D.C. Policy Center</span><svg class="diamond" viewBox="-1 -1 18 20" aria-hidden="true"><path d="M8 15m0 -3l3 3l-3 3l-3 -3z"/><path d="M14 9m0 -3l3 3l-3 3l-3 -3z"/><path d="M8 3m0 -3l3 3l-3 3l-3 -3z" class="on"/><path d="M2 9m0 -3l3 3l-3 3l-3 -3z"/></svg></button></li><li><button type="button" class="stop" data-k="3"><span class="base">Third<br>2017</span><span class="job"><b>GIS software engineer, then senior engineer</b>Novogradac</span><svg class="diamond" viewBox="-1 -1 18 20" aria-hidden="true"><path d="M8 15m0 -3l3 3l-3 3l-3 -3z"/><path d="M14 9m0 -3l3 3l-3 3l-3 -3z"/><path d="M8 3m0 -3l3 3l-3 3l-3 -3z"/><path d="M2 9m0 -3l3 3l-3 3l-3 -3z" class="on"/></svg></button></li><li><button type="button" class="stop" data-k="4"><span class="base">Home<br>2021</span><span class="job"><b>Software engineering manager, now senior</b>Novogradac, Denver</span><svg class="diamond" viewBox="-1 -1 18 20" aria-hidden="true"><path d="M8 15m0 -3l3 3l-3 3l-3 -3z" class="on"/><path d="M14 9m0 -3l3 3l-3 3l-3 -3z"/><path d="M8 3m0 -3l3 3l-3 3l-3 -3z"/><path d="M2 9m0 -3l3 3l-3 3l-3 -3z"/></svg></button></li></ol>
 <p class="note">The contour lines back here are the hills around Glasgow, every 20 metres.</p></div>
 </div>
 </header>
 <main>
-<section id="maps">
-<h2>Selected maps</h2>
+<section id="maps" class="denver">
+<div><h2>Baseball in Denver</h2>
+<p>Coors Field is famous for its elevation. It also happens to be the lowest full-size baseball field in Denver.</p>
+<p>I mapped 160 diamonds across the city, measured the outfield fences at the full-size ones and worked out which way every batter faces.</p>
+<p>Home plate at East High School sits a mile above home plate at Camden Yards.</p>
+<p><a class="go" href="diamonds/">Open the map</a></p></div>
+<a href="diamonds/"><picture><source media="(max-width:700px)" srcset="img/diamonds-small.webp" width="730" height="730"><img src="img/diamonds.webp" width="1650" height="1130" alt="A contour map of Denver. Red quarter circles mark the full-size baseball fields and green ones the smaller diamonds, each turned the way its batters face."></picture></a>
+</section>
+<section id="dc">
+<h2>Selected maps from Washington, D.C.</h2>
 <article class="cars">
 <a class="pic" href="img/full/car2go-routes.webp" data-w="5500" data-h="4250"><img src="img/car2go-routes.webp" width="2000" height="1545" alt="White lines on black tracing Car2Go trips across Washington and Arlington on June 6, 2017. The busiest roads are the brightest."></a>
 <div><h3>A day in the life of a Car2Go</h3>
@@ -119,23 +127,17 @@
 <p>Today I lead a team of 15 engineers working on software for affordable housing, real estate and community development.</p></div>
 </section>
 <section id="projects">
-<h2>Things I’m working on</h2>
+<h2>Personal projects</h2>
 <article class="derby">
 <a class="pic" href="derby/"><img src="img/derby.webp" width="1820" height="749" loading="lazy" alt="A batter waits at home plate at dusk, with the warehouse glowing beyond right field."></a>
 <div><h3>Camden Yards Home Run Derby</h3>
-<div><p>I made a home run derby with the entire 2026 Orioles roster. You can even hit with the pitchers, although I had to make some educated guesses about their power.</p>
+<div><p>I made a 3D home run derby with the entire 2026 Orioles roster. You can even hit with the pitchers, although I had to make some educated guesses about their power.</p>
 <p><a class="go" href="derby/">Play the derby</a></p></div></div>
-</article>
-<article class="derby">
-<a class="pic" href="diamonds/"><img src="img/diamonds.webp" width="1820" height="749" loading="lazy" alt="A map of Denver with ball diamonds marked across the city, each drawn facing the way its batters look."></a>
-<div><h3>Baseball in Denver</h3>
-<div><p>I mapped 160 ball diamonds in Denver. You can see how high each one sits and which way it faces, and lay Camden Yards over the full-size ones.</p>
-<p><a class="go" href="diamonds/">Open the map</a></p></div></div>
 </article>
 <article class="bison">
 <a href="https://denverbisonbaseball.com"><img src="bison-logo.svg" width="3600" height="2328" loading="lazy" alt="Bison Baseball Club logo"></a>
 <div><h3>Bison Baseball Club</h3>
-<p>After nearly 20 years away from baseball, I started playing again. Somewhere along the way I ended up managing a team.</p>
+<p>After nearly 20 years away from baseball, I started playing again. Now I manage a team.</p>
 <p>We’re a group of 15 guys in Denver, and I’m trying to get enough local businesses behind us that nobody has to pay to play. We’re not there yet.</p>
 <p>I’ve spent an unreasonable amount of time thinking about baseball uniforms.</p>
 <p>Our first season as the Bison opens April 4, 2027.</p>
@@ -144,8 +146,7 @@
 </section>
 <section id="other" class="split">
 <h2>A few other things</h2>
-<div class="story"><p>I’m from Rochester, New York. I support the Orioles, which has not always been a good choice.</p>
-<p>I run, climb and occasionally convince myself that I can still throw a decent breaking ball.</p></div>
+<div class="story"><p>I’m from Rochester, New York, and I’m an Orioles fan. I also run, climb and still throw a breaking ball.</p></div>
 </section>
 <section id="elsewhere" class="split">
 <h2>Elsewhere</h2>
@@ -157,7 +158,7 @@
 </main>
 <footer>
 <p>I use Claude Code and Codex on personal projects.</p>
-<p>Ballpark map: streets and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, via Overture Maps. The outfield distances are the park’s posted ones. The seating, dugouts and roof details are illustrative. Glasgow elevation: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles</a>.</p>
+<p>Ballpark and Denver maps: streets and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, via Overture Maps. The outfield distances are the park’s posted ones. The seating, dugouts and roof details are illustrative. Glasgow elevation: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles</a>.</p>
 <p>Not affiliated with the Baltimore Orioles or Major League Baseball.</p>
 </footer>
 <dialog id="viewer" aria-labelledby="viewer-title">

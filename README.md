@@ -15,7 +15,7 @@ Push to `main`. GitHub Pages serves the repo root (Settings > Pages > Deploy fro
   - `js/park-data.js` (outlines) and `js/player-data.js` (body and motion) are generated files.
   - `lib/` holds three.js 0.180.0 and its license.
   - Open `/derby/#test` to get a `derby` object for scripted testing.
-- `diamonds/` is the Baseball in Denver map. To mark a field as played on, add its `id` from `fields.js` to the `PLAYED` list at the top of `map.js`. `base.js` and `near.js` hold the map itself, and `photo/` the 2022 aerial photos. Keep the credits in its footer.
+- `diamonds/` is the Baseball in Denver map. To mark a field as played on, add its `id` from `fields.js` to the `PLAYED` list at the top of `map.js`. `base.js` and `near.js` hold the map itself, and `photo/` the 2022 aerial photos. Keep the credits in its footer. The home page shows it with `img/diamonds.webp`, or `img/diamonds-small.webp` on phones.
 - `404.html` is shown for any missing page.
 - `CNAME` holds the custom domain. Keep it.
 
