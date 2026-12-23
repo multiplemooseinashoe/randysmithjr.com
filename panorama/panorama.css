@@ -1,5 +1,16 @@
 /* The Front Range panorama. Colors, type and base elements come from assets/site.css. */
-.bar{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:4px 56px;align-items:end;padding:12px 3vw 18px}
+.bar{display:grid;grid-template:"nav nav acts" auto "head park said" auto "pick park said" auto/minmax(0,auto) 190px minmax(0,1fr);gap:4px 48px;align-items:start;padding:12px 3vw 6px}
+.bar nav{grid-area:nav}
+.bar h1{grid-area:head;padding-bottom:12px;max-width:9.5em}
+.bar .acts{grid-area:acts;margin-left:0}
+.pano-intro{grid-area:said;align-self:center;max-width:36em}
+.bar .where{grid-area:pick;align-self:end;margin:0 0 6px;width:460px}
+.park{grid-area:park;width:190px;height:190px;fill:none;stroke:var(--pine);stroke-width:1}
+.park .dirt{stroke-width:.6}
+.park .grass{fill:var(--paper)}
+.park .plate{fill:var(--pine);stroke:none}
+.park .you{fill:var(--clay);stroke:var(--paper);stroke-width:2;transition:transform .7s ease-in-out}
+.park.back .you{transform:translate(var(--x),var(--y))}
 .bar nav{font-size:16px}
 .bar nav a{display:inline-block;padding:8px 0;font-weight:700;text-decoration:none}
 .bar nav a:hover{text-decoration:underline;text-decoration-color:var(--clay)}
@@ -53,9 +64,25 @@ select{appearance:none;padding-right:36px;background:var(--paper) url("data:imag
 @keyframes going{to{opacity:0}}
 .behind path{fill:var(--paper)}
 #over .behind text{fill:var(--paper);font:600 15px "Source Serif 4",Georgia,serif}
-.under{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;padding:4px 3vw 0;font-size:16px}
-.under .read{flex:1 1 300px;margin:0;min-height:1.5em;font:400 14px/1.5 "Overpass Mono",monospace}
-.under .link{min-width:24px;justify-content:center}
+.under{padding:6px 3vw 0;font-size:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 32px;align-items:center}
+.under .read{margin:0;min-height:1.5em;font:400 14px/1.5 "Overpass Mono",monospace}
+.dashes{display:flex;align-items:center;gap:10px;margin:0;font:italic 400 16px/1.4 "Source Serif 4",Georgia,serif}
+.dashes svg{flex:none}
+.sets{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 56px}
+.sets>div{display:flex;flex-wrap:wrap;gap:0 22px}
+.sets .sign{min-width:44px;justify-content:center;font-size:26px;line-height:1;text-decoration:none}
+.sets .sign:first-child{margin-left:-14px;margin-right:-14px}
+.sets .sign:hover{color:var(--clay)}
+.sets .sign:disabled{opacity:.35}
+.sets label{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.sets input{appearance:none;width:17px;height:17px;margin:0;border:1.5px solid var(--pine);background:var(--paper);cursor:pointer}
+.sets input:checked{background:var(--pine);box-shadow:inset 0 0 0 3px var(--paper)}
+#print figure{margin:0}
+#print img{display:block;width:100%;height:auto}
+#print .caption{margin-top:10px}
+.buy{display:flex;flex-wrap:wrap;gap:0 32px;margin:8px 0 0}
+.buy a{display:inline-flex;align-items:center;min-height:44px}
+.buy a:first-child{font-weight:700}
 
 main{padding-top:20px}
 .pick{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px 56px;align-items:start;padding:28px 0 0}
@@ -92,16 +119,21 @@ main{padding-top:20px}
 #more{margin-top:12px}
 .quiet{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [hidden]{display:none!important}
-@media(max-width:1000px){
-.bar{grid-template-columns:minmax(0,1fr)}
-.bar h1{order:1;padding:4px 0 6px}
-.pano-intro{order:2}
+@media(max-width:1150px){
+.bar{grid-template:"nav nav" auto "acts acts" auto "head head" auto "said park" auto "pick pick" auto/minmax(0,1fr) 150px;gap:4px 24px}
+.bar h1{max-width:none}
+.park{width:150px;height:150px}
+.under{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:700px){
 #over .note{font-size:14px}
 .bar{padding:6px 5vw 14px}
 .acts{justify-self:start;gap:0 20px}
-.where{max-width:none;margin:0 5vw 6px}
+.bar{grid-template-columns:minmax(0,1fr) 104px;gap:4px 14px}
+.park{width:104px;height:104px;align-self:center}
+.bar .where{width:100%;max-width:none}
+.sets{gap:0 28px}
+.sets>div{gap:0 18px}
 .under{padding-left:5vw;padding-right:5vw}
 .range{height:371px}
 .name .n{font-size:15px}
@@ -109,6 +141,7 @@ main{padding-top:20px}
 .pick h2{font-size:32px}
 }
 @page{margin:12mm}
+@media(prefers-reduced-motion:reduce){.park .you{transition:none}}
 @media print{
 body{background:none;font-size:11pt}
 .bar nav,.acts,.where,.under,.steps,.find,#peaks,#viewer,.solid,.link{display:none}

@@ -26,11 +26,12 @@
 <body>
 <header class="bar">
 <nav aria-label="Main"><a href="../">Randy Smith</a></nav>
-<div class="acts"><a href="prints/city-park.pdf" data-print="pdf" download>Preview the 24 × 8 print</a><a href="#method">How this works</a></div>
+<div class="acts"><a href="#print">The 24 × 8 print</a><a href="#method">How this works</a></div>
 <h1>The Front Range from City Park</h1>
-<div class="pano-intro"><p>From the top of the seats at City Park, you can pick out 184 summits on a clear day, according to the terrain model. Walk down to home plate and that number drops to 78.</p><p>I wanted to know where the other mountains went.</p></div>
-</header>
+<div class="pano-intro"><p>From the top of the seats at City Park, the terrain model puts 186 summits in view. Walk 85 feet down to home plate and only 78 remain.</p><p>I wanted to know where the other mountains went.</p></div>
 <div class="where js" id="view" role="group" aria-label="Where you’re standing" hidden><button type="button" data-view="city-park" aria-pressed="true">Top of the seats</button><button type="button" data-view="city-park-home-plate" aria-pressed="false">Home plate</button></div>
+<svg class="park js" id="park" viewBox="-84 -84 202 202" role="img" aria-label="The diamond from above" style="--x:-60.3px;--y:-60.3px" hidden><path d="M-64.3 14.8A66 66 0 0 1 18.2 -63.4M-67.7 15.6A69.5 69.5 0 0 1 19.2 -66.8M-71.1 16.4A73 73 0 0 1 20.1 -70.2M-74.5 17.2A76.5 76.5 0 0 1 21.1 -73.5M-77.9 18.0A80 80 0 0 1 22.1 -76.9M-64.3 14.8L-77.9 18.0M18.2 -63.4L22.1 -76.9"/><circle cx="31.8" cy="31.8" r="82"/><path class="dirt" d="M16.7 -48.8H46.9M5.0 -45.7H58.6M-2.7 -42.6H66.3M-8.7 -39.5H72.3M-13.7 -36.4H77.3M-18.0 -33.3H81.7M-21.8 -30.2H85.5M-25.2 -27.1H88.9M-28.3 -24.0H91.9M-31.0 -20.9H94.6M-33.5 -17.8H97.1M-35.7 -14.7H99.4M-37.8 -11.6H101.4M-39.6 -8.5H103.2M-41.3 -5.4H104.9M-42.8 -2.3H106.4M-44.1 0.8H107.7M-45.3 3.9H108.9M-46.3 7.0H110.0M-47.3 10.1H110.9M-48.0 13.2H111.7M-48.7 16.3H112.3M-49.2 19.4H112.9M-49.7 22.5H113.3M-49.9 25.6H113.6M-50.1 28.7H113.8M-50.2 31.8H113.8M-50.1 34.9H113.8M-49.9 38.0H113.6M-49.7 41.1H113.3M-49.2 44.2H112.9M-48.7 47.3H112.3M-48.0 50.4H111.7M-47.3 53.5H110.9M-46.3 56.6H110.0M-45.3 59.7H108.9M-44.1 62.8H107.7M-42.8 65.9H106.4M-41.3 69.0H104.9M-39.6 72.1H103.2M-37.8 75.2H101.4M-35.7 78.3H99.4M-33.5 81.4H97.1M-31.0 84.5H94.6M-28.3 87.6H91.9M-25.2 90.7H88.9M-21.8 93.8H85.5M-18.0 96.9H81.7M-13.7 100.0H77.3M-8.7 103.1H72.3M-2.7 106.2H66.3M5.0 109.3H58.6M16.7 112.4H46.9"/><path class="grass" d="M11 11H82V82H11Z"/><circle cx="42.8" cy="42.8" r="9"/><g class="grass"><path d="M87 -3h6v6h-6z"/><path d="M87 87h6v6h-6z"/><path d="M-3 87h6v6h-6z"/></g><path class="plate" d="M0 0h5l2.5 2.5l-5 5l-2.5 -2.5z"/><circle class="you" r="6.5"/></svg>
+</header>
 <div class="stage" id="stage" tabindex="0" role="region" aria-label="Panorama of the Front Range from south to north. Use the left and right arrow keys to look around.">
 <div class="range" id="range">
 <div class="art" id="art"><img src="data/city-park.svg" alt="The mountains west of Denver, from Pikes Peak in the south, past Mount Blue Sky, to Longs Peak and the Mummy Range in the north" style="height:100%"></div>
@@ -38,8 +39,12 @@
 <svg id="over"></svg>
 </div>
 </div>
-<div class="under js" hidden><p class="read" id="read"></p>
-<button type="button" class="link" data-span="out">Zoom out</button><button type="button" class="link" data-span="in">Zoom in</button><button type="button" class="link" id="whole">Show whole range</button><button type="button" class="link" id="true">True proportions</button><button type="button" class="link" id="ghost">Show hidden terrain</button><button type="button" class="link" id="nonames">Hide names</button><button type="button" class="link" id="copy">Copy link</button><button type="button" class="link" id="reset">Reset view</button></div>
+<div class="under js" hidden><p class="read" id="read"></p><p class="dashes" id="dashes" hidden><svg width="44" height="16" aria-hidden="true"><path d="M0 0H44V16H0Z" fill="#37594d"/><path d="M3 10l6-4 6 3 8-5 7 6 5-3 6 3" fill="none" stroke="#f5f2e8" stroke-width="1.3" stroke-dasharray="4 3"/></svg>Dashed lines are ranges hidden behind closer ground.</p>
+<div class="sets">
+<div role="group" aria-label="Look around"><button type="button" class="link sign" data-span="out" aria-label="Zoom out">−</button><button type="button" class="link sign" data-span="in" aria-label="Zoom in">+</button><button type="button" class="link" id="whole">Whole range</button></div>
+<div role="group" aria-label="Appearance"><label><input type="checkbox" id="true">True proportions</label><label><input type="checkbox" id="ghost">Hidden terrain</label><label><input type="checkbox" id="labels" checked>Names</label></div>
+<div role="group" aria-label="Share"><button type="button" class="link" id="copy">Copy link</button><button type="button" class="link" id="reset">Reset</button></div>
+</div></div>
 <main>
 <div class="pick js" id="pick" hidden><div id="peak"></div><div id="say"></div><div id="why" hidden></div></div>
 <p id="live" class="quiet" role="status"></p>
@@ -82,6 +87,11 @@
 <li><div class="row"><b>Storm Mountain</b><span>9,910 ft</span><small>55.8 miles, 335.4°</small></div></li>
 </ol>
 <button type="button" class="link" id="more" hidden></button>
+</section>
+<section id="print">
+<h2>The 24 × 8 print</h2>
+<figure><img src="prints/city-park-framed.webp" data-print="-framed.webp" width="1600" height="780" loading="lazy" alt="The City Park panorama in a thin dark frame with a cream mat"><figcaption class="caption">A mockup, not a photograph. The watermark isn’t on the finished print.</figcaption></figure>
+<p class="buy"><a href="mailto:multiplemooseinashoe@gmail.com?subject=Front%20Range%20print">Interested in a print?</a><a href="prints/city-park.pdf" data-print=".pdf">See the whole sheet (PDF)</a></p>
 </section>
 <section id="method" class="split">
 <h2>How this works</h2>

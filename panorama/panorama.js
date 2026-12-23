@@ -57,22 +57,37 @@ function draw(){
   range.style.width=W+'px';range.style.height=H+'px';art.style.aspectRatio='auto';art.style.height=relief+1+'px';art.style.bottom=FOOT-1+'px';
   base=H-FOOT+LOW*V;over.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const had=document.activeElement?.closest?.('.name');
-  const g=ghosts(),n=V>=20&&D.note,near=narrow(),hid=g?`<g class="ghost" transform="scale(${K/100} ${V/300}) translate(0 ${(base-HIGH*V)/V*300})">${D.hidden.lines.map(d=>`<path d="${d}"/>`).join('')}<path class="fine" d="${D.hidden.fine}"/></g>`:'';
+  const g=ghosts(),hid=g?`<g class="ghost" transform="scale(${K/100} ${V/300}) translate(0 ${(base-HIGH*V)/V*300})">${D.hidden.lines.map(d=>`<path d="${d}"/>`).join('')}<path class="fine" d="${D.hidden.fine}"/></g>`:'';
   over.classList.add('still');requestAnimationFrame(()=>requestAnimationFrame(()=>over.classList.remove('still')));   // no fading while redrawing
-  over.innerHTML=hid+(n?`<text class="note" x="${near?X(314.6)+12:X(n.bearing).toFixed(1)}" y="${Y(V<30?-.2:n.angle).toFixed(1)}" text-anchor="${near?'start':'middle'}">${esc(n.text)}</text>`:'')+ruler(H)+labels();
+  over.innerHTML=hid+(D.note?`<text class="note" id="bank" visibility="hidden">${esc(D.note.text)}</text>`:'')+ruler(H)+labels();
   over.querySelectorAll('.name').forEach(e=>{const t=e.querySelector('text').getBBox().width,m=e.querySelector('text').transform.baseVal.consolidate().matrix;e.dataset.r=(m.e+t*Math.cos(T)+9).toFixed(1)});if(had)over.querySelector(`[data-id="${focusId}"]`)?.focus({preventScroll:true});
-  quiet=performance.now()+120;stage.scrollLeft=X(S.bearing)-w/2;trim();
+  if(!panned)$('read').textContent=hint();
+  spots();quiet=performance.now()+120;stage.scrollLeft=X(S.bearing)-w/2;trim();
   document.querySelectorAll('[data-span]').forEach(b=>b.disabled=b.dataset.span==='in'?S.span<=30:S.span>=180);
-  $('whole').textContent=S.span===180?'Return to previous view':'Show whole range';$('nonames').textContent=S.names?'Hide names':'Show names';$('ghost').textContent=ghosts()?'Hide hidden terrain':'Show hidden terrain';
-  $('true').textContent=S.tall?'True proportions':'Taller, for detail';
+  $('whole').textContent=S.span===180?'Return to previous view':'Whole range';$('labels').checked=S.names;$('ghost').checked=ghosts();$('dashes').hidden=!ghosts();$('true').checked=!S.tall;
   $('scale').textContent=S.tall?'Heights are drawn three times taller than life.':'Heights and widths are at the same scale.';
 }
+// The bank's own name goes in clear ground inside the bank: above the dashed lines and between the leader lines, or else below them all
+let bank=[];
+function spots(){
+  bank=[];const t=$('bank');if(!t)return;
+  t.style.fontSize=V<50?'14px':'';const w=t.getBBox().width,at=b=>D.up[Math.max(0,Math.min(9000,Math.round((b-180)/.02)))],dash=ghosts()?D.ridge:null,foot=ghosts()?D.foot:null,home=X(D.note.bearing);
+  const lines=[...over.querySelectorAll('.name')].map(e=>{const p=peak(+e.dataset.id),x=[...e.querySelector('.lead').getAttribute('d').matchAll(/[ML](-?[\d.]+)/g)].map(m=>+m[1]);return p.a<at(p.b)-.02?[Math.min(x[0],x[1])-7,Math.max(x[0],x[1])+7]:null}).filter(Boolean);
+  for(let x=X(290);x+w<X(360)-8;x+=6){
+    const crossed=lines.some(l=>l[1]>x&&l[0]<x+w),off=Math.abs(x+w/2-home);
+    let top=9,low=-.35,under=9;for(let b=180+(x-6)/K;b<=180+(x+w+6)/K;b+=.1){const i=Math.round((b-180)*10);top=Math.min(top,at(b));if(dash){low=Math.max(low,dash[i]??-9);under=Math.min(under,foot[i]??9)}}
+    if(!crossed&&(top-low)*V>25)bank.push({x,y:Math.min(Y(low)-7,Math.max(Y(top)+20,Y((top+low)/2)+5)),off,w});
+    else if(under<9&&(under-LOW)*V>27)bank.push({x,y:(Y(under)+Y(LOW))/2+5,off:off+1e4,w});
+  }
+  bank.sort((a,b)=>a.off-b.off);
+}
+function place(){const t=$('bank');if(!t)return;const l=stage.scrollLeft,w=stage.clientWidth,s=bank.find(s=>s.x>l+10&&s.x+s.w<l+w-10);t.setAttribute('visibility',s?'visible':'hidden');if(s){t.setAttribute('x',s.x);t.setAttribute('y',s.y)}}
 // Names that would be cut off at the edge fade out until there is room for them
-function trim(){const l=stage.scrollLeft,w=stage.clientWidth;over.querySelectorAll('.name').forEach(e=>e.classList.toggle('cut',+e.dataset.l<l+2||+e.dataset.r>l+w-2))}
+function trim(){place();const l=stage.scrollLeft,w=stage.clientWidth;over.querySelectorAll('.name').forEach(e=>e.classList.toggle('cut',+e.dataset.l<l+2||+e.dataset.r>l+w-2))}
 stage.addEventListener('scroll',()=>{trim();if(performance.now()<quiet)return;const was=S.bearing;S.bearing=Math.min(360,Math.max(180,180+(stage.scrollLeft+stage.clientWidth/2)/K));if(!panned&&Math.abs(S.bearing-was)>.05){panned=true;$('read').textContent=''}write()},{passive:true});
 const go=b=>{const w=stage.clientWidth;stage.scrollTo({left:X(b)-w/2,behavior:calm.matches?'auto':'smooth'})};
 const inView=p=>{const x=X(p.b)-stage.scrollLeft,e=over.querySelector(`[data-id="${p.id}"]`);return x>20&&x<stage.clientWidth-20&&!e?.classList.contains('cut')};
-const hint=()=>panned?'':matchMedia('(pointer:coarse)').matches?'Swipe the drawing to look around.':'Drag the drawing to look around.';
+const hint=()=>panned||S.span===180?'':matchMedia('(pointer:coarse)').matches?'Swipe the drawing to look around.':'Drag the drawing to look around.';
 
 // ---- what the pointer is over
 function readout(b){const i=Math.round((b-180)/.02);if(i<0||i>9000)return;$('read').textContent=`${b.toFixed(1)}° ${compass(b)}. The skyline is ${D.up[i].toFixed(2)}° ${D.up[i]<0?'below':'above'} level, ${miles(D.out[i])} away.`.replace('-','')}
@@ -164,7 +179,10 @@ const mark=()=>$('list').querySelectorAll('button').forEach(b=>+b.dataset.id===S
 // ---- viewpoints
 async function load(v){
   return cache[v]||=(async()=>{const[d,s]=await Promise.all([fetch(`data/${v}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch(`data/${v}.svg`).then(r=>{if(!r.ok)throw 0;return r.text()})]);
-    let a=0,h=0;d.up=d.sky.angle.map(q=>(a+=q)/1000);d.out=d.sky.hm.map(q=>(h+=q)*100);const c={};d.peaks.forEach(p=>c[p.n]=(c[p.n]||0)+1);d.twins=new Set(Object.keys(c).filter(n=>c[n]>1));d.svg=s;return d})().catch(e=>{delete cache[v];throw e});
+    let a=0,h=0;d.up=d.sky.angle.map(q=>(a+=q)/1000);d.out=d.sky.hm.map(q=>(h+=q)*100);const c={};d.peaks.forEach(p=>c[p.n]=(c[p.n]||0)+1);d.twins=new Set(Object.keys(c).filter(n=>c[n]>1));d.svg=s;
+    // the highest and lowest dashed line at every tenth of a degree
+    d.ridge=[];d.foot=[];for(const line of (d.hidden.lines.join('')+d.hidden.fine).split('M').slice(1)){const n=line.match(/-?\d+/g).map(Number);let x=n[0],y=n[1];for(let i=2;i<n.length;i+=2){const u=x+n[i],v=y+n[i+1];for(let q=Math.floor(x/10);q<=Math.ceil(u/10);q++)d.ridge[q]=Math.max(d.ridge[q]??-9,HIGH-Math.min(y,v)/300),d.foot[q]=Math.min(d.foot[q]??9,HIGH-Math.max(y,v)/300);x=u;y=v}}
+    return d})().catch(e=>{delete cache[v];throw e});
 }
 async function show(v){
   const me=++turn,open=!$('why').hidden;let d;
@@ -173,7 +191,8 @@ async function show(v){
   const old=D&&D!==d&&!calm.matches?art.firstElementChild:null;D=d;S.view=v;art.innerHTML=d.svg;
   if(old){old.classList.add('going');art.append(old);setTimeout(()=>old.remove(),700)}
   document.querySelectorAll('#view [data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===v));
-  document.querySelectorAll('[data-print]').forEach(a=>a.href=`prints/${v}.${a.dataset.print}`);
+  $('park').classList.toggle('back',v===VIEWS[0]);$('park').setAttribute('aria-label',`The diamond from above. You’re at ${d.stand}.`);
+  document.querySelectorAll('[data-print]').forEach(a=>a[a.src?'src':'href']=`prints/${v}${a.dataset.print}`);
   draw();panel();list();write();const p=peak(S.peak);if(p&&open)why(p);
 }
 
@@ -188,15 +207,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 });
 const keep=()=>S.bearing=Math.max(180+S.span/2,Math.min(360-S.span/2,S.bearing));
 $('whole').onclick=()=>{if(S.span===180){S.span=back?.span??start.span();S.bearing=back?.bearing??start.bearing()}else{back={span:S.span,bearing:S.bearing};S.span=180}keep();draw();write()};
-$('nonames').onclick=()=>{S.names=!S.names;draw();write()};
-$('ghost').onclick=()=>{S.ghost=!ghosts();draw();write()};
-$('true').onclick=()=>{S.tall=!S.tall;draw();write()};
+$('labels').onchange=()=>{S.names=!S.names;draw();write()};
+$('ghost').onchange=()=>{S.ghost=!ghosts();draw();write()};
+$('true').onchange=()=>{S.tall=!S.tall;draw();write()};
 $('reset').onclick=()=>{S={view:start.view,bearing:start.bearing(),span:start.span(),peak:null,tall:true,names:true,ghost:null};$('q').value='';$('kind').value='all';all=false;$('why').hidden=true;show(S.view)};
 $('copy').onclick=async()=>{clearTimeout(later);write();await new Promise(r=>setTimeout(r,170));let ok=true;try{await navigator.clipboard.writeText(location.href)}catch{ok=false}$('copy').textContent=ok?'Link copied':'Copy it from the address bar';setTimeout(()=>$('copy').textContent='Copy link',2500)};
 $('q').addEventListener('input',list);$('kind').addEventListener('change',list);$('more').onclick=()=>{all=true;list()};
 new ResizeObserver(()=>{if(D&&stage.clientWidth!==S.w){S.w=stage.clientWidth;const o=!$('why').hidden;draw();if(o)why(peak(S.peak))}}).observe(stage);
 
 document.fonts?.addEventListener?.('loadingdone',()=>{if(D)draw()});   // name widths change when the typeface arrives
-S=read();keep();document.querySelectorAll('.js').forEach(e=>e.hidden=false);
+S=read();keep();document.querySelectorAll('.js').forEach(e=>e.removeAttribute('hidden'));
 show(S.view).then(()=>{const p=peak(S.peak);if(p?.k==='hidden')why(p)});
 }
