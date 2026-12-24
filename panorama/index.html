@@ -28,7 +28,7 @@
 <nav aria-label="Main"><a href="../">Randy Smith</a></nav>
 <div class="acts"><a href="#print">The 36 × 12 print</a><a href="#method">How this works</a><a href="museum/">From the museum</a><a href="glasgow/">Glasgow</a></div>
 <h1>Front Range from City Park</h1>
-<div class="pano-intro"><p>From the top of the seats at City Park, the terrain model puts 186 summits in view. Walk 85 feet down to home plate and only 78 remain.</p><p>I wanted to know where the other mountains went.</p></div>
+<div class="pano-intro"><p>From the top of the seats at City Park, the terrain model puts 184 summits in view. Walk 85 feet down to home plate and only 78 remain.</p><p>I wanted to know where the other mountains went.</p></div>
 <div class="where js" id="view" role="group" aria-label="Where you’re standing" hidden><button type="button" data-view="city-park" aria-pressed="true">Top of the seats</button><button type="button" data-view="city-park-home-plate" aria-pressed="false">Home plate</button></div>
 <svg class="park js" id="park" viewBox="-84 -84 202 202" role="img" aria-label="The diamond from above" style="--x:-60.3px;--y:-60.3px" hidden><path d="M-64.3 14.8A66 66 0 0 1 18.2 -63.4M-67.7 15.6A69.5 69.5 0 0 1 19.2 -66.8M-71.1 16.4A73 73 0 0 1 20.1 -70.2M-74.5 17.2A76.5 76.5 0 0 1 21.1 -73.5M-77.9 18.0A80 80 0 0 1 22.1 -76.9M-64.3 14.8L-77.9 18.0M18.2 -63.4L22.1 -76.9"/><circle cx="31.8" cy="31.8" r="82"/><path class="dirt" d="M16.7 -48.8H46.9M5.0 -45.7H58.6M-2.7 -42.6H66.3M-8.7 -39.5H72.3M-13.7 -36.4H77.3M-18.0 -33.3H81.7M-21.8 -30.2H85.5M-25.2 -27.1H88.9M-28.3 -24.0H91.9M-31.0 -20.9H94.6M-33.5 -17.8H97.1M-35.7 -14.7H99.4M-37.8 -11.6H101.4M-39.6 -8.5H103.2M-41.3 -5.4H104.9M-42.8 -2.3H106.4M-44.1 0.8H107.7M-45.3 3.9H108.9M-46.3 7.0H110.0M-47.3 10.1H110.9M-48.0 13.2H111.7M-48.7 16.3H112.3M-49.2 19.4H112.9M-49.7 22.5H113.3M-49.9 25.6H113.6M-50.1 28.7H113.8M-50.2 31.8H113.8M-50.1 34.9H113.8M-49.9 38.0H113.6M-49.7 41.1H113.3M-49.2 44.2H112.9M-48.7 47.3H112.3M-48.0 50.4H111.7M-47.3 53.5H110.9M-46.3 56.6H110.0M-45.3 59.7H108.9M-44.1 62.8H107.7M-42.8 65.9H106.4M-41.3 69.0H104.9M-39.6 72.1H103.2M-37.8 75.2H101.4M-35.7 78.3H99.4M-33.5 81.4H97.1M-31.0 84.5H94.6M-28.3 87.6H91.9M-25.2 90.7H88.9M-21.8 93.8H85.5M-18.0 96.9H81.7M-13.7 100.0H77.3M-8.7 103.1H72.3M-2.7 106.2H66.3M5.0 109.3H58.6M16.7 112.4H46.9"/><path class="grass" d="M11 11H82V82H11Z"/><circle cx="42.8" cy="42.8" r="9"/><g class="grass"><path d="M87 -3h6v6h-6z"/><path d="M87 87h6v6h-6z"/><path d="M-3 87h6v6h-6z"/></g><path class="plate" d="M0 0h5l2.5 2.5l-5 5l-2.5 -2.5z"/><circle class="you" r="6.5"/></svg>
 </header>
@@ -48,13 +48,13 @@
 <main>
 <div class="pick js" id="pick" hidden><div id="peak"></div><div id="say"></div><div id="why" hidden></div></div>
 <p id="live" class="quiet" role="status"></p>
-<p class="model">This drawing models the terrain. Buildings, trees, weather and haze can change what you see. Elevations and sightlines are approximate. <span id="scale">Heights are drawn three times taller than life.</span></p>
+<p class="model">This drawing shows the land alone. In a 2020 laser survey, trees rise above the line from the seats to every one of these summits, so don’t expect to see all this in person. Elevations and sightlines are approximate. <span id="scale">Heights are drawn three times taller than life.</span></p>
 <section id="peaks">
 <h2>Find a summit</h2>
 <div class="find js" hidden><label>Name <input type="search" id="q" autocomplete="off" spellcheck="false"></label><label>Show <select id="kind"><option value="all">All of them</option><option value="seen">In view</option><option value="not">Hidden or uncertain</option></select></label><p id="count"></p></div>
 <ol class="list" id="list">
-<li><div class="row"><b>Mount Blue Sky</b><span>14,260 ft</span><small>38.9 miles, 253.5°</small></div></li>
-<li><div class="row"><b>Longs Peak</b><span>14,250 ft</span><small>49.7 miles, 314.6°</small></div></li>
+<li><div class="row"><b>Mount Blue Sky</b><span>14,270 ft</span><small>38.9 miles, 253.5°</small></div></li>
+<li><div class="row"><b>Longs Peak</b><span>14,260 ft</span><small>49.7 miles, 314.6°</small></div></li>
 <li><div class="row"><b>Pikes Peak</b><span>14,110 ft</span><small>63.0 miles, 184.9°</small></div></li>
 <li><div class="row"><b>James Peak</b><span>13,270 ft</span><small>40.3 miles, 280.2°</small></div></li>
 <li><div class="row"><b>Mestaa’ėhehe Mountain</b><span>11,490 ft</span><small>29.6 miles, 260.6°</small></div></li>
@@ -90,17 +90,17 @@
 </section>
 <section id="print">
 <h2>The 36 × 12 print</h2>
-<figure><img src="prints/city-park-framed.webp" data-print="-framed.webp" width="1600" height="780" loading="lazy" alt="The City Park panorama in a thin dark frame with a cream mat"><figcaption class="caption">A mockup, not a photograph. The watermark isn’t on the finished print.</figcaption></figure>
+<figure><img src="prints/city-park-framed.webp" data-print="-framed.webp" width="1600" height="780" loading="lazy" alt="The City Park panorama in a thin dark frame with a cream mat"><figcaption class="caption"><span id="which">From the top of the seats.</span> A mockup, not a photograph. The watermark isn’t on the finished print. Heights on the print are four times taller than life.</figcaption></figure>
 <p class="buy"><a href="mailto:multiplemooseinashoe@gmail.com?subject=Front%20Range%20print">Interested in a print?</a><a href="prints/city-park.pdf" data-print=".pdf">See the whole sheet (PDF)</a></p>
 </section>
 <section id="method" class="split">
 <h2>How this works</h2>
-<div><p>The view is from the top of the seats behind home plate at the City Park diamond, about 85 feet back from the plate and 9 feet above it. The bank that holds the seats is what blocks Longs Peak and most of the mountains north of west when you stand at the plate. It’s the same field that’s in <a href="../diamonds/?field=city-park">Baseball in Denver</a>.</p>
+<div><p>The view is from the top of the seats behind home plate at the City Park diamond, about 85 feet back from the plate and 9 feet above it. The bank that holds the seats is what blocks Longs Peak and most of the mountains north of west when you stand at the plate. Two of the summits have two names each, so the list has 186 names for 184 summits. It’s the same field that’s in <a href="../diamonds/?field=city-park">Baseball in Denver</a>.</p>
 <p>For every fiftieth of a degree from south to north, the model walks 112 miles across the ground in steps of about 25 feet and keeps the highest angle it finds. Your eye is 5 feet 7 inches off the ground. The calculation includes the curve of the earth and the way air normally bends light. The colors change at 17 and 32 miles.</p>
 <p>The nearest 1,000 feet come from a finer laser survey, with a height every 3 feet. The bank is small enough that the coarser terrain blurs it. In the finer survey its top reaches 2.6° above level toward Longs Peak, and Longs Peak only reaches 1.6°.</p>
 <p>The dashed lines show the tops of ranges that closer ground covers. They come from the same terrain, so each one is where you’d see it if the ground in front weren’t there.</p>
 <p>A summit counts as hidden when ground in front of it rises above the line from your eye to its top. If moving the summit by one cell of the terrain grid, or leaving out the bending of light, changes the answer, I call it uncertain. A ridge only gets a name when a named summit stands on it. The Flatirons are a row of rock slabs, so their marker is on the Third Flatiron.</p>
-<p>Heights come from the terrain model at each summit and are rounded to ten feet, so they can differ a little from the numbers on signs. The shading follows the real slopes, lit from the south.</p>
+<p>Heights are rounded to ten feet. The ones over 14,000 feet are the National Geodetic Survey’s <a href="https://geodesy.noaa.gov/web/news/moving-mountains.shtml">2024 measurements</a>. The rest come from the terrain model at each summit, so they can differ a little from the numbers on signs. The shading follows the real slopes, lit from the south.</p>
 <p>I checked the skyline against a second survey, made by radar satellite. Beyond the first three miles, the two agree to about a hundredth of a degree across most of the view.</p></div>
 </section>
 </main>
@@ -108,7 +108,7 @@
 <p>Terrain: <a href="https://www.usgs.gov/3d-elevation-program">U.S. Geological Survey, 3D Elevation Program</a>, 1/3 arc-second, and 1 meter lidar within 1,000 feet, downloaded December 23, 2026. Names: <a href="https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data">Geographic Names Information System</a>. Both are in the public domain. Second survey: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under Copernicus by the European Union and ESA; all rights reserved.</p>
 <p><a href="data/sources.json">Sources and settings</a></p>
 </footer>
-<script type="application/json" id="scene">{"from": 180, "to": 360, "wrap": false, "units": "feet", "high": 2.6, "low": -0.6, "unit": [100, 300], "spans": [180, 90, 60, 30], "least": 20, "relief": true, "start": {"bearing": [271, 256], "span": [60, 30]}, "whole": "Whole range", "ask": {"id": 205084, "name": "Grays Peak"}, "also": {"204716": "mount evans mt blue sky mt evans"}, "views": ["city-park", "city-park-home-plate"], "inset": "The diamond from above", "also_try": {"peak": 204979, "view": "city-park-home-plate", "button": "Show me from home plate", "text": "You can see Longs Peak from the top of the seats. Walk 85 feet down to home plate and it’s gone."}}</script>
+<script type="application/json" id="scene">{"from": 180, "to": 360, "wrap": false, "units": "feet", "high": 2.6, "low": -0.6, "unit": [100, 300], "spans": [180, 90, 60, 30], "least": 20, "relief": true, "start": {"bearing": [271, 256], "span": [60, 30]}, "whole": "Whole range", "ask": {"id": 205084, "name": "Grays Peak"}, "also": {"204716": "mount evans mt blue sky mt evans"}, "heights": {"204716": 14266.1, "204979": 14255.9, "204770": 14107.0, "181827": 14275.5, "181829": 14270.1, "182467": 14064.5, "179667": 14269.9, "179956": 14290.6, "179957": 14245.9, "179961": 14177.9, "204685": 14152.3, "180207": 14040.4, "180381": 14437.6, "180119": 14423.9, "189179": 14421.7, "203886": 14072.6, "189171": 14156.3, "179522": 14005.2}, "views": ["city-park", "city-park-home-plate"], "inset": "The diamond from above", "printed": {"city-park": "From the top of the seats.", "city-park-home-plate": "From home plate."}, "also_try": {"peak": 204979, "view": "city-park-home-plate", "button": "Show me from home plate", "text": "You can see Longs Peak from the top of the seats. Walk 85 feet down to home plate and it’s gone."}}</script>
 <script type="application/json" id="names">[204716, 204979, 204770, 181399, 182066, 178428, 182161, 183572, 182173, 178497, 182053, 181215, 181212, 183555, 183523, 183506, 182548, 182515, 182495, 181861, 181392, 181603, 181127, 178460, 178430, 178171, 178233, 177952, 177605, 202467, 204926, 177623]</script>
 <script src="panorama.js"></script>
 </body>

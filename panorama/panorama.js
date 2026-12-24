@@ -19,6 +19,7 @@ const miles=m=>{const v=m/MI;return METRIC&&m<995?`${Math.round(m/10)*10} metres
 const compass=b=>['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(b/22.5)%16];
 const plain=s=>s.normalize('NFD').replace(/[^\p{L}\p{N} ]/gu,'').toLowerCase().trim();
 const also=SCENE.also||{};
+const height=p=>SCENE.heights?.[p.id]*FT||p.z;   // a measured height where there is one, for show only
 const peak=id=>D.peaks.find(p=>p.id===id),key=e=>SCENE.lines?e.dataset.id:+e.dataset.id;   // Denver’s ids are numbers, Glasgow’s are names
 // p.t: how far away the tree or building in front of it is. A view with its own answers for the ground alone (g) and with the city on it (s) says so in those instead.
 const of=p=>p.g?S.town||p.y==='h'?S.town?p.s:p.g:{k:'off'}:p,land=p=>of(p).k==='skyline'||of(p).k==='visible',clear=p=>land(p)&&!(S.town&&p.t);
@@ -51,7 +52,7 @@ function labels(){
   shown=picks;if(!picks.some(p=>p.id===focusId))focusId=(picks.includes(on)?on:picks[0])?.id;
   const top=Y(SCENE.names??(D.front?2.7:D.note?2.6:2.3))-(small?18:22);
   return TURNS.map(t=>picks.map((p,i)=>{const o=t*360*K,at=x[i]+o,ax=X(p.b)+o,ay=Y(p.a),L=i%2?16:small?56:72,tx=at+L*Math.cos(T),ty=top-L*Math.sin(T),name=p.short||p.n,high=!small&&(!p.y||p.y==='h'),long=(name.length*7.4+(high?52:0)),k=of(p).k;
-    return`<g class="name${p.id===S.peak?' on':''}${clear(p)?'':' gone'}" data-l="${Math.min(ax,at).toFixed(1)}" role="button" tabindex="${p.id===focusId&&!t?0:-1}"${t?' aria-hidden="true"':''} data-id="${p.id}"${WRAP?` data-turn="${t}"`:''} aria-pressed="${p.id===S.peak}" aria-label="${esc(p.n)}, ${p.y==='l'?'landmark':p.y==='p'?'district':spoken(p.z)}, ${miles(p.d)} away${clear(p)?'':land(p)?', behind trees or buildings':', hidden'}"><path class="hit" d="M${at.toFixed(1)} ${top}L${(tx+long*Math.cos(T)).toFixed(1)} ${(ty-long*Math.sin(T)).toFixed(1)}"/><path class="lead" d="M${ax.toFixed(1)} ${(ay-2).toFixed(1)}L${at.toFixed(1)} ${top.toFixed(1)}L${tx.toFixed(1)} ${ty.toFixed(1)}"/>${k!=='skyline'||p.id===S.peak?`<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="${p.id===S.peak?5:2.6}"/>`:''}<text transform="translate(${(tx+3).toFixed(1)} ${(ty-3).toFixed(1)}) rotate(-52)" y="4"><tspan class="n">${esc(name)}</tspan>${!high?'':`<tspan class="e" dx="7">${feet(p.z)}</tspan>`}</text></g>`}).join('')).join('');
+    return`<g class="name${p.id===S.peak?' on':''}${clear(p)?'':' gone'}" data-l="${Math.min(ax,at).toFixed(1)}" role="button" tabindex="${p.id===focusId&&!t?0:-1}"${t?' aria-hidden="true"':''} data-id="${p.id}"${WRAP?` data-turn="${t}"`:''} aria-pressed="${p.id===S.peak}" aria-label="${esc(p.n)}, ${p.y==='l'?'landmark':p.y==='p'?'district':spoken(height(p))}, ${miles(p.d)} away${clear(p)?'':land(p)?', behind trees or buildings':', hidden'}"><path class="hit" d="M${at.toFixed(1)} ${top}L${(tx+long*Math.cos(T)).toFixed(1)} ${(ty-long*Math.sin(T)).toFixed(1)}"/><path class="lead" d="M${ax.toFixed(1)} ${(ay-2).toFixed(1)}L${at.toFixed(1)} ${top.toFixed(1)}L${tx.toFixed(1)} ${ty.toFixed(1)}"/>${k!=='skyline'||p.id===S.peak?`<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="${p.id===S.peak?5:2.6}"/>`:''}<text transform="translate(${(tx+3).toFixed(1)} ${(ty-3).toFixed(1)}) rotate(-52)" y="4"><tspan class="n">${esc(name)}</tspan>${!high?'':`<tspan class="e" dx="7">${feet(height(p))}</tspan>`}</text></g>`}).join('')).join('');
 }
 function ruler(H){
   const y=H-FOOT+6,major=K>9?10:K>5?20:45;let s='',t='';
@@ -73,7 +74,9 @@ function draw(){
   const had=document.activeElement?.closest?.('.name');
   const g=ghosts(),[ux,uy]=SCENE.unit,hid=g?TURNS.map(t=>`<g class="ghost" transform="${WRAP?`translate(${X(360*t)} 0) `:''}scale(${K/ux} ${V/uy}) translate(0 ${(base-HIGH*V)/V*uy})">${D.hidden.lines.map(d=>`<path d="${d}"/>`).join('')}<path class="fine" d="${D.hidden.fine}"/></g>`).join(''):'';
   over.classList.add('still');requestAnimationFrame(()=>requestAnimationFrame(()=>over.classList.remove('still')));   // no fading while redrawing
-  const front=D.front&&S.town?`<defs><linearGradient id="rise" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-90" y2="60"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade" maskUnits="userSpaceOnUse" x="0" y="-1100" width="18000" height="2100"><rect y="-1100" width="18000" height="2100" fill="url(#rise)"/></mask></defs><g class="front" transform="scale(${K/100} ${V/300}) translate(0 ${(base-HIGH*V)/V*300})">${D.front.replaceAll('class="tr','mask="url(#fade)" class="tr')}</g>`:'';
+  // From the ground the closest trees stand far taller than the drawing, so they're one see-through shape that thins out toward the top
+  const veil=D.see,tops=veil?[-600,260]:[-90,60];
+  const front=D.front&&S.town?`<defs><linearGradient id="rise" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${tops[0]}" y2="${tops[1]}"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade" maskUnits="userSpaceOnUse" x="0" y="-1100" width="18000" height="2100"><rect y="-1100" width="18000" height="2100" fill="url(#rise)"/></mask></defs><g class="front" transform="scale(${K/100} ${V/300}) translate(0 ${(base-HIGH*V)/V*300})">${veil?D.front.replace(/<path class="tr"[^>]*>/g,'')+`<path mask="url(#fade)" class="veil" d="${D.trees}"/>`:D.front.replaceAll('class="tr','mask="url(#fade)" class="tr')}</g>`:'';
   over.innerHTML=front+hid+(D.note?`<text class="note" id="bank" visibility="hidden">${esc(D.note.text)}</text>`:'')+ruler(H)+labels();
   over.querySelectorAll('.name').forEach(e=>{const t=e.querySelector('text').getBBox().width,m=e.querySelector('text').transform.baseVal.consolidate().matrix;e.dataset.r=(m.e+t*Math.cos(T)+9).toFixed(1)});
   if(!panned)$('read').textContent=hint();
@@ -144,7 +147,7 @@ const hint=()=>panned||S.span===WIDE?'':matchMedia('(pointer:coarse)').matches?'
 
 // ---- what the pointer is over
 function readout(b){b=mod(b);const{up,out}=D.layers?D.layers[S.town?'s':'g']:D,i=WRAP?Math.round(b*10)%3600:Math.round((b-180)/.02);if(i<0||i>=up.length)return;$('read').textContent=`${b.toFixed(1)}° ${compass(b)}. The skyline is ${up[i].toFixed(2)}° ${up[i]<0?'below':'above'} level, ${miles(out[i])} away.`.replace('-','')}
-stage.addEventListener('pointermove',e=>{const n=e.target.closest?.('.name');if(n&&!drag){const p=peak(key(n));$('read').textContent=`${p.n}: ${p.y&&p.y!=='h'?'':tall(p.z)+', '}${miles(p.d)}, ${p.b.toFixed(1)}° ${compass(p.b)}`}else if(e.pointerType==='mouse')readout(FROM+(e.clientX-range.getBoundingClientRect().left)/K)});
+stage.addEventListener('pointermove',e=>{const n=e.target.closest?.('.name');if(n&&!drag){const p=peak(key(n));$('read').textContent=`${p.n}: ${p.y&&p.y!=='h'?'':tall(height(p))+', '}${miles(p.d)}, ${p.b.toFixed(1)}° ${compass(p.b)}`}else if(e.pointerType==='mouse')readout(FROM+(e.clientX-range.getBoundingClientRect().left)/K)});
 stage.addEventListener('pointerleave',()=>$('read').textContent=hint());$('read').textContent=hint();
 
 // ---- drag with a mouse; touch uses the browser's own scrolling
@@ -166,7 +169,7 @@ stage.addEventListener('keydown',e=>{
 const WORDS=window.WORDS?.({esc,miles,feet,compass,of,land,town:()=>S.town});
 function tell(p){
   if(WORDS)return WORDS.tell(p);const from=D.stand;
-  if(land(p)&&p.t&&S.town)return p.t>2500?`Downtown is in front of it from ${from}. The land in between would let you see it.`:`A tree or a building ${miles(p.t)} away is in front of it from ${from}. The land in between would let you see it.`;
+  if(land(p)&&p.t&&S.town)return p.t>2500?`Downtown is in front of it from ${from}. The land in between would let you see it.`:p.by==='t'&&p.t<=D.trim?`A tree ${miles(p.t)} away or closer is in front of it from ${from}. The drawing leaves the closest trees out, so you can see it here.`:`A tree or a building ${miles(p.t)} away is in front of it from ${from}. The land in between would let you see it.`;
   if(p.k==='skyline')return`You can see it from ${from}. Its top is on the skyline.`;
   if(p.k==='visible')return`You can see it from ${from}, with higher ground behind it.`;
   if(p.k==='unknown')return'Some of the terrain in between is missing from the model, so I can’t say.';
@@ -177,9 +180,9 @@ function panel(){
   const p=peak(S.peak),box=$('peak');$('why').hidden=true;$('why').innerHTML='';
   if(!p&&WORDS){box.innerHTML=WORDS.none(S.peak);$('say').innerHTML='';return}
   if(!p){const g=peak(SCENE.ask.id)||D.peaks.find(q=>q.n===SCENE.ask.name);box.innerHTML=S.peak?`<h2>Not in this view</h2><p>That summit is outside the area I modeled from ${esc(D.stand)}, or it isn’t in my list.</p>`:`<h2>Pick a peak</h2><p>Choose a name on the drawing, or search the list below.</p>`;
-    $('say').innerHTML=g?`<p>${esc(g.n)} is about ${feet(g.z)} feet tall, and you can’t see it from here.</p><p><button type="button" class="solid" data-go="${g.id}">Why can’t I see it?</button></p>`:'';if(SCENE.also_try&&!S.peak&&S.view===VIEWS[0])$('say').innerHTML+=`<p>${esc(SCENE.also_try.text)}</p><p><button type="button" class="link" data-try>${esc(SCENE.also_try.button)}</button></p>`;return}
+    $('say').innerHTML=g?`<p>${esc(g.n)} is about ${feet(height(g))} feet tall, and you can’t see it from here.</p><p><button type="button" class="solid" data-go="${g.id}">Why can’t I see it?</button></p>`:'';if(SCENE.also_try&&!S.peak&&S.view===VIEWS[0])$('say').innerHTML+=`<p>${esc(SCENE.also_try.text)}</p><p><button type="button" class="link" data-try>${esc(SCENE.also_try.button)}</button></p>`;return}
   const twin=p.c&&D.peaks.filter(q=>q.n===p.n).length>1;
-  box.innerHTML=`<h2>${esc(p.n)}</h2><dl class="facts">${p.gd?`<dt>Gaelic</dt><dd lang="gd">${esc(p.gd)}</dd>`:''}${p.y==='p'?'':`<dt>${p.y==='l'?'Top':'Elevation'}</dt><dd>${tall(p.z)}${METRIC?' above sea level':''}</dd>`}<dt>Distance</dt><dd>${miles(p.d)}</dd><dt>Bearing</dt><dd>${p.b.toFixed(1)}° ${compass(p.b)}</dd><dt>Angle</dt><dd>${Math.abs(p.a).toFixed(2)}° ${p.a<0?'below':'above'} level</dd>${twin?`<dt>County</dt><dd>${esc(p.c)}</dd>`:''}</dl><div class="steps"><button type="button" class="link" data-step="-1">${SCENE.step?.[0]||'Previous peak'}</button><button type="button" class="link" data-step="1">${SCENE.step?.[1]||'Next peak'}</button></div>`;
+  box.innerHTML=`<h2>${esc(p.n)}</h2><dl class="facts">${p.gd?`<dt>Gaelic</dt><dd lang="gd">${esc(p.gd)}</dd>`:''}${p.y==='p'?'':`<dt>${p.y==='l'?'Top':'Elevation'}</dt><dd>${tall(height(p))}${METRIC?' above sea level':''}</dd>`}<dt>Distance</dt><dd>${miles(p.d)}</dd><dt>Bearing</dt><dd>${p.b.toFixed(1)}° ${compass(p.b)}</dd><dt>Angle</dt><dd>${Math.abs(p.a).toFixed(2)}° ${p.a<0?'below':'above'} level</dd>${twin?`<dt>County</dt><dd>${esc(p.c)}</dd>`:''}</dl><div class="steps"><button type="button" class="link" data-step="-1">${SCENE.step?.[0]||'Previous peak'}</button><button type="button" class="link" data-step="1">${SCENE.step?.[1]||'Next peak'}</button></div>`;
   $('say').innerHTML=`<p>${tell(p)}${p.note?' '+esc(p.note):''}</p>`+((p.p||SCENE.lines&&p.y!=='p'&&of(p).k!=='off')&&of(p).k!=='unknown'?`<p><button type="button" class="solid" id="ask" aria-expanded="false" aria-controls="why">${of(p).k==='hidden'?'Why can’t I see it?':'Show the sightline'}</button></p>`:'');
 }
 function pick(id,o={}){
@@ -212,7 +215,7 @@ async function why(p){
   const words=(X0,Y0,big,sub,cls='')=>{const e=X0>W*.6?'end':X0<W*.12?'start':'middle';return`<text class="s ${cls}" x="${X0}" y="${Y0}" text-anchor="${e}">${esc(big)}</text><text class="m" x="${X0}" y="${Y0+18}" text-anchor="${e}">${sub}</text>`};
   if(hid){const X0=x(f[0]),Y0=y(low(f[0],f[1])),n=near?'The bank':WORDS?WORDS.block(f):f[3]||'First ridge in the way';g+=`<path d="M${X0} ${Y0-3}V${near?Y0-16:small?64:46}" stroke="#16301F"/><circle cx="${X0}" cy="${Y0}" r="4" fill="#16301F"/>`+words(X0,near?Y0-40:small?40:22,n,`${near?Math.round(f[0]/FT)+' feet away':miles(f[0])+', '+tall(f[1])}`)}
   if(near)g+=words(W-2,y(line(end))-46<16?16:y(line(end))-30,`To ${p.n}`,miles(p.d),'clay');
-  else{const X0=x(end),Y0=y(line(end)),close=hid&&W-x(f[0])<340;g+=`<circle cx="${X0-3}" cy="${Y0}" r="5" fill="#F5F2E8" stroke="#A94F28" stroke-width="2.5"/>`+(hid&&close?`<path d="M${X0-3} ${Y0+7}V${H-m.b-46}" stroke="#F5F2E8"/><g style="--c:#fff">${words(W-10,H-m.b-28,p.n,tall(p.z)).replace(/<text /g,'<text style="fill:#fff" ')}</g>`:words(W-2,Math.max(16,Y0-40),p.n,tall(p.z),'clay'))}
+  else{const X0=x(end),Y0=y(line(end)),close=hid&&W-x(f[0])<340;g+=`<circle cx="${X0-3}" cy="${Y0}" r="5" fill="#F5F2E8" stroke="#A94F28" stroke-width="2.5"/>`+(hid&&close?`<path d="M${X0-3} ${Y0+7}V${H-m.b-46}" stroke="#F5F2E8"/><g style="--c:#fff">${words(W-10,H-m.b-28,p.n,tall(height(p))).replace(/<text /g,'<text style="fill:#fff" ')}</g>`:words(W-2,Math.max(16,Y0-40),p.n,tall(height(p)),'clay'))}
   g+=ticks.map(v=>`<path d="M${x(v*unit)} ${H-m.b}v6" stroke="#16301F"/><text class="m" x="${x(v*unit)}" y="${H-m.b+22}" text-anchor="middle">${v}${v===ticks[0]?near?' ft':walk?' m':' mi':''}</text>`).join('')+`<path d="M0 ${H-m.b}H${W}" stroke="#16301F"/>`;
   const times=Math.round(((H-m.t-m.b)/(hi-lo+pad))/((W-m.l-m.r)/end)),short=hid?(Math.tan(f[2]*Math.PI/180)-Math.tan(p.a*Math.PI/180))*p.d/FT:0,rnd=v=>v>200?Math.round(v/50)*50:Math.round(v/10)*10;
   const who=near?'this bank':f?.[3]?`${f[3]}’s ridge`:'this ridge';
@@ -245,7 +248,7 @@ function list(){
   const n=L.length,cut=all||q?n:Math.min(n,30);
   $('count').textContent=WORDS?WORDS.count(n,q,k):n?`${n} ${n===1?'summit':'summits'}`:'No match. The list has every summit in view, plus hidden ones that are over 13,000 feet or within 28 miles.';
   const w2={skyline:'on the skyline',visible:'in view',hidden:'hidden',covered:'behind trees or buildings',off:'trees and buildings are off',uncertain:'uncertain',unknown:'not enough data'};
-  $('list').innerHTML=L.slice(0,cut).map(p=>`<li><button type="button" data-id="${p.id}"><b>${esc(p.n)}</b><span>${p.y&&p.y!=='h'?p.y==='l'?'landmark':'district':feet(p.z)+(METRIC?' m':' ft')}</span><small>${miles(p.d)}, ${w2[land(p)&&!clear(p)?'covered':of(p).k]}${p.c&&D.twins.has(p.n)?`, ${esc(p.c)} County`:''}</small></button></li>`).join('');
+  $('list').innerHTML=L.slice(0,cut).map(p=>`<li><button type="button" data-id="${p.id}"><b>${esc(p.n)}</b><span>${p.y&&p.y!=='h'?p.y==='l'?'landmark':'district':feet(height(p))+(METRIC?' m':' ft')}</span><small>${miles(p.d)}, ${w2[land(p)&&!clear(p)?'covered':of(p).k]}${p.c&&D.twins.has(p.n)?`, ${esc(p.c)} County`:''}</small></button></li>`).join('');
   $('more').hidden=cut>=n;$('more').textContent=`Show all ${n}`;mark();
 }
 const mark=()=>$('list').querySelectorAll('button').forEach(b=>key(b)===S.peak?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
@@ -259,7 +262,7 @@ async function load(v){
     return d})().catch(e=>{delete cache[v];throw e});
 }
 // The print matches the drawing: with the trees and buildings turned off, it's the one of the mountains alone
-const prints=()=>SCENE.print!==false&&document.querySelectorAll('[data-print]').forEach(a=>a[a.src?'src':'href']=`${HERE}prints/${SCENE.prints?.[S.view]||S.view}${D.front&&!S.town?'-mountains':''}${a.dataset.print}`);
+const prints=()=>{if(SCENE.print===false)return;const bare=D.front&&!S.town;if($('which')&&SCENE.printed)$('which').textContent=SCENE.printed[S.view]+(bare?' Trees and buildings are left off, like the drawing.':'');document.querySelectorAll('[data-print]').forEach(a=>a[a.src?'src':'href']=`${HERE}prints/${SCENE.prints?.[S.view]||S.view}${bare?'-mountains':''}${a.dataset.print}`);};
 async function show(v){
   const me=++turn,open=!$('why').hidden;let d;
   try{d=await load(v)}catch{if(me===turn){$('live').textContent='';$('read').textContent='That view didn’t load. Try again.'}return}

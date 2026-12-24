@@ -192,7 +192,7 @@ def build(dem, key, v, J, seen):
     marks = strokes(AZ, s, U, V, lit, sl) + strokes(AZ, s, U, V, lit, sl, spacing=.064, seed=11, reach=(14000, 30000), shade=.74, soft=.42, size=(.12, .3))
     svg = artwork(deg, lines, marks)
     q = np.rint(sky * 1000).astype(int); t = np.rint(J['far'] / 100).astype(int)
-    json.dump(dict(view=key, field=v.get('field'), title=v['title'], short=v['short'], stand=v['stand'], note=v.get('note'), lon=round(lo, 6), lat=round(la, 6), ground=round(ground, 2), eye=EYE,
+    json.dump(dict(view=key, field=v.get('field'), title=v['title'], short=v['short'], stand=v['stand'], note=v.get('note'), **{k: v[k] for k in ('trim', 'see') if k in v}, lon=round(lo, 6), lat=round(la, 6), ground=round(ground, 2), eye=EYE,
                    edges=[0, 28, 52, 180], still_rising=rising, hidden=hidden(dem, o, h, deg), front=None if J['front'] is None else J['front'][0], trees=None if J['front'] is None else J['front'][2], sky=dict(start=180, step=.02, angle=[int(q[0]), *map(int, np.diff(q))], hm=[int(t[0]), *map(int, np.diff(t))]), peaks=peaks),
               open(f'{OUT}/{key}.json', 'w'), separators=(',', ':'), ensure_ascii=False)
     open(f'{OUT}/{key}.svg', 'w').write(svg)

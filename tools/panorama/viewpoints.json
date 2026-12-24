@@ -12,12 +12,12 @@
  },
  "museum-terrace": {
   "title": "The Front Range from the Museum", "short": "Fourth-floor terrace",
-  "spot": [-104.943627, 39.747518], "deck": 1632.5, "front": true,
+  "spot": [-104.943627, 39.747518], "deck": 1632.5, "front": true, "trim": 330,
   "stand": "the museum’s fourth-floor terrace"
  },
  "museum-ground": {
   "title": "The Front Range from the Museum", "short": "Ground level",
-  "spot": [-104.943738, 39.747511], "front": true,
+  "spot": [-104.943738, 39.747511], "front": true, "see": 1,
   "stand": "the ground on the museum’s west side"
  }
 }

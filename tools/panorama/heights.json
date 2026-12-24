@@ -1,0 +1,4 @@
+{
+ "about": "Measured heights in feet, used for display in place of the terrain model's own. Sightlines never use them. Source: National Geodetic Survey, Ahlgren and others, Moving mountains, Journal of Geodesy, 2024, https://geodesy.noaa.gov/web/news/moving-mountains.shtml",
+ "feet": {"204716": 14266.1, "204979": 14255.9, "204770": 14107.0, "181827": 14275.5, "181829": 14270.1, "182467": 14064.5, "179667": 14269.9, "179956": 14290.6, "179957": 14245.9, "179961": 14177.9, "204685": 14152.3, "180207": 14040.4, "180381": 14437.6, "180119": 14423.9, "189179": 14421.7, "203886": 14072.6, "189171": 14156.3, "179522": 14005.2}
+}

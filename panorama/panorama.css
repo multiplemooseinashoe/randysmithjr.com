@@ -66,6 +66,7 @@ select{appearance:none;padding-right:36px;background:var(--paper) url("data:imag
 .front .w0{fill:#8c9c98}.front .w1{fill:#6c7f7a}.front .w2{fill:#4c605a}.front .w3{fill:#a3b0ab}
 .front .fl{fill:none;stroke-width:.35;opacity:.55}
 .front .tr{fill:#2b4a3b;stroke-width:.3}
+.front .veil{fill:#2b4a3b;fill-opacity:.42;stroke-width:.7}
 /* A view that goes all the way round, drawn in pieces */
 .round .range{height:clamp(600px,72vh,780px)}
 .round .range>.art{top:0;height:auto;aspect-ratio:auto;overflow:hidden;isolation:isolate}

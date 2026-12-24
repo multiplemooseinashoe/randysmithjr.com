@@ -159,7 +159,10 @@ if __name__ == '__main__':
     save = lambda name, text: open(os.path.join(D, name), 'w').write(text)
     for k, v in V.items():
         if not v.get('front'): continue
-        eye = (v.get('deck') or dem.ground(*stand(v))) + EYE; svg, out[k], n, trees = scene(P, B, *stand(v), eye); save(k + '-front.svg', svg); save(k + '-trees.txt', trees)
+        eye = (v.get('deck') or dem.ground(*stand(v))) + EYE; svg, out[k], n, trees = scene(P, B, *stand(v), eye)
+        if v.get('trim'):      # leave the closest trees out of the picture. What they hide was worked out above, with every tree in place, and stays that way
+            x, y = UTM.transform(*stand(v)); svg, _, n, trees = scene(P[np.hypot(P[:, 0] - x, P[:, 1] - y) > v['trim']], B, *stand(v), eye)
+        save(k + '-front.svg', svg); save(k + '-trees.txt', trees)
         save(k + '-bare.svg', scene(P, B, *stand(v), eye, True)[0])
         print(k, n, 'parts', len(svg) // 1024, 'KB')
     np.savez(os.path.join(D, 'front.npz'), **out)
