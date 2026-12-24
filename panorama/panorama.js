@@ -106,18 +106,36 @@ function alive(){
     if(live===e.hasAttribute('aria-hidden')){live?e.removeAttribute('aria-hidden'):e.setAttribute('aria-hidden','true');e.tabIndex=live&&e.dataset.id===focusId?0:-1}});
   if(on&&on.hasAttribute('aria-hidden'))tag(on.dataset.id)?.focus({preventScroll:true});
 }
-// A drawing in pieces: each covers SCENE.tiles degrees and loads when it comes near
-const pieces=new Map();
+// A drawing in pieces, ready-made at several sizes. The smallest is a stand-in for the whole circle, so there is always something to see.
+// Sharper pieces go on top once they're decoded, and nothing is taken away until what replaces it is showing.
+const SIZES=SCENE.sizes||[],pieces=new Map();let seenAt=[0,0],soon;
+const pieceName=(l,layer,i)=>`${HERE}data/${S.view||VIEWS[0]}/${SIZES[l].px}/${layer}-${String(Math.round(mod(i*SIZES[l].wide)*10)).padStart(4,'0')}.webp`;
+function level(){const need=K*Math.min(3,devicePixelRatio||1)*(S.tall?1.7:1)*.75;let l=SIZES.findIndex(s=>s.px>=need);if(l<0)l=SIZES.length-1;while(l&&SIZES[l].tall<HIGH-deep)l--;return l}
 function tiles(){
-  const step=SCENE.tiles;if(!step)return;
-  const m=middle(),reach=S.span/2+Math.min(30,S.span/2),want=new Set();
-  for(let i=Math.floor((m-reach)/step);i<=Math.floor((m+reach)/step);i++)for(const layer of S.town||art.dataset.city?['land','city']:['land'])want.add(layer+i);
-  if(S.town)art.dataset.city=1;art.classList.toggle('bare',!S.town);
-  for(const[k,e]of pieces)if(!want.has(k)){e.remove();pieces.delete(k)}
-  for(const k of want){let e=pieces.get(k);const layer=k.slice(0,4),i=+k.slice(4);
-    if(!e){e=new Image();e.alt='';e.decoding='async';e.draggable=false;e.className=layer;e.src=`${HERE}data/${S.view}/${layer}-${String(mod(i*step)).padStart(3,'0')}.svg`;art.append(e);pieces.set(k,e)}
-    const css=`left:${X(i*step)}px;width:${step*K}px;height:${SCENE.reach*V}px`;if(e.dataset.css!==css){e.dataset.css=css;e.style.cssText=css}}
+  if(!SIZES.length)return;
+  const m=middle(),now=performance.now(),fast=Math.abs(m-seenAt[0])/Math.max(8,now-seenAt[1])*1000>S.span*1.5&&now-seenAt[1]<200&&now>quiet;seenAt=[m,now];
+  const top=level(),want=new Map(),add=(l,reach,layer)=>{const w=SIZES[l].wide;for(let i=Math.floor((m-reach)/w);i*w<m+reach;i++)want.set(`${l} ${layer} ${i}`,[l,layer,i])};
+  const layers=S.town?['city']:['land','city'];art.classList.toggle('bare',!S.town&&[...pieces.values()].some(e=>e.layer==='land'&&e.on));
+  for(const y of layers){add(0,Math.min(180,S.span/2+60),y);if(top&&(y==='land'||S.town))add(top,S.span/2+Math.min(15,S.span/4),y)}
+  for(const[k,[l,layer,i]]of want){
+    if(pieces.has(k))continue;
+    if(l&&fast){clearTimeout(soon);soon=setTimeout(tiles,130);continue}                        // while it's turning quickly the stand-in is enough
+    const src=pieceName(l,layer,i),old=[...pieces].find(([q,e])=>e.src===src&&!want.has(q));     // the same piece, one turn round
+    if(old){pieces.delete(old[0]);old[1].i=i;pieces.set(k,old[1]);continue}
+    const had=stock.get(src),el=had||new Image(),e={el,src,l,layer,i,on:!!had};stock.delete(src);el.classList.remove('beneath');el.alt='';el.draggable=false;el.className=layer+(had?' on':'');el.style.zIndex=l+(layer==='city'?10:0);if(!had)el.src=src;pieces.set(k,e);art.append(el);if(had)continue;
+    el.decode().catch(()=>{}).then(()=>{e.on=true;el.classList.add('on');if(layer==='land'&&!S.town)tiles();sweep()});
+  }
+  tiles.want=want;sweep();
+  for(const e of pieces.values()){const s=SIZES[e.l],css=`${X(e.i*s.wide)} ${s.wide*K} ${s.tall*V}`;if(e.css!==css){e.css=css;Object.assign(e.el.style,{left:X(e.i*s.wide)+'px',width:s.wide*K+'px',height:s.tall*V+'px'})}}
+  cover();
 }
+function sweep(){const want=tiles.want,full=[...want.keys()].every(k=>pieces.get(k)?.on);for(const[k,e]of pieces)if(!want.has(k)&&(full||!e.on)){e.el.remove();pieces.delete(k);if(!e.l&&e.on)stock.set(e.src,e.el)}cover()}
+// A blurry piece would show as a halo along the skyline, so it steps back wherever sharper ones fill the part in view
+function cover(){const m=middle(),l=m-S.span/2-1,r=m+S.span/2+1,on=[...pieces.values()].filter(e=>e.on);for(const e of on){const w=SIZES[e.l].wide,b=Math.min(r,(e.i+1)*w);let x=Math.max(l,e.i*w);const near=x<b;if(near)for(const q of on.filter(q=>q.l>e.l&&q.layer===e.layer).sort((a,b)=>a.i*SIZES[a.l].wide-b.i*SIZES[b.l].wide)){const u=SIZES[q.l].wide;if(q.i*u<=x+.001)x=Math.max(x,(q.i+1)*u)}const under=near&&x>=b;if(e.under!==under){e.under=under;e.el.classList.toggle('beneath',under)}}}
+// The stand-ins for the opening view, so that the first thing drawn is the whole picture
+const stock=new Map(),lay=src=>{const e=new Image();e.src=src;return e.decode().then(()=>{if(![...pieces.values()].some(q=>q.src===src))stock.set(src,e)}).catch(()=>{})};
+const first=()=>{const n=[];for(let i=Math.floor((S.bearing-S.span/2)/SIZES[0].wide);i*SIZES[0].wide<S.bearing+S.span/2;i++)n.push(lay(pieceName(0,S.town?'city':'land',i)));return Promise.race([Promise.all([...n,document.fonts?.ready]),new Promise(r=>setTimeout(r,1500))])};
+const ahead=()=>{if(navigator.connection?.saveData)return;for(let i=0;i*SIZES[0].wide<360;i++){const src=pieceName(0,'city',i);if(!stock.has(src)&&![...pieces.values()].some(e=>e.src===src))lay(src)}};
 let rest;function settle(){const n=Math.floor(middle()/360);if(n){const by=n*360*K;quiet=performance.now()+60;stage.scrollLeft-=by;if(drag)drag.l-=by;trim()}if(!drag)frame()}
 stage.addEventListener('scroll',()=>{trim();if(performance.now()<quiet)return;const was=S.bearing;S.bearing=WRAP?mod(middle()):Math.min(360,Math.max(180,middle()));if(!panned&&Math.abs(S.bearing-was)>.05){panned=true;$('read').textContent=''}write();if(WRAP){clearTimeout(rest);if(drag)settle();else rest=setTimeout(settle,160)}},{passive:true});
 const go=b=>{const w=stage.clientWidth;stage.scrollTo({left:X(near(b))-w/2,behavior:calm.matches?'auto':'smooth'})};
@@ -208,6 +226,7 @@ async function why(p){
 // A few degrees of the same drawing, enlarged, because a far summit is only a few pixels tall at the scale of the page
 function closeup(p){
   const[ux,uy]=SCENE.unit,w=p.y==='h'?4:8,h=w*(narrow()?.62:.34),l=p.b-w/2,t=Math.max(-HIGH,-p.a-h*.42),step=SCENE.tiles,y=HIGH+t;let im='';
+  if(SIZES.length){const n=SIZES.length-1,s=SIZES[n];for(let i=Math.floor(l/s.wide);i*s.wide<l+w;i++)im+=`<img alt="" src="${pieceName(n,S.town?'city':'land',i)}" style="left:${(i*s.wide-l)/w*100}%;width:${s.wide/w*100}%;top:${-y/h*100}%;height:${s.tall/h*100}%">`}
   for(let i=Math.floor(l/step);i<=Math.floor((l+w)/step);i++){const a=Math.max(l,i*step),b=Math.min(l+w,(i+1)*step),box=[(a-i*step)*ux,y*uy,(b-a)*ux,h*uy].map(v=>v.toFixed(2)).join(',');
     for(const layer of S.town?['land','city']:['land'])im+=`<img alt="" src="${HERE}data/${S.view}/${layer}-${String(mod(i*step)).padStart(3,'0')}.svg#svgView(viewBox(${box})preserveAspectRatio(none))" style="left:${(a-l)/w*100}%;width:${(b-a)/w*100}%">`}
   const cx=w/2*ux,cy=(-p.a-t)*uy,r=w*2.2,hid=of(p).k==='hidden',lines=hid?[0,1].map(n=>`<g transform="translate(${(360*(Math.floor(l/360)+n)-l)*ux} ${-y*uy})">${D.hidden.lines.map(d=>`<path d="${d}"/>`).join('')}</g>`).join(''):'';
@@ -245,7 +264,8 @@ async function show(v){
   const me=++turn,open=!$('why').hidden;let d;
   try{d=await load(v)}catch{if(me===turn){$('live').textContent='';$('read').textContent='That view didn’t load. Try again.'}return}
   if(me!==turn)return;
-  const old=D&&D!==d&&!calm.matches?art.firstElementChild:null;D=d;S.view=v;if(!SCENE.tiles)art.innerHTML=d.svg;else if(!pieces.size)art.replaceChildren();
+  if(SIZES.length&&!pieces.size){await first();if(me!==turn)return;(window.requestIdleCallback||setTimeout)(ahead)}
+  const old=D&&D!==d&&!calm.matches?art.firstElementChild:null;D=d;S.view=v;if(!SCENE.tiles)art.innerHTML=d.svg;else if(!SIZES.length&&!pieces.size)art.replaceChildren();
   if(old){old.classList.add('going');art.append(old);setTimeout(()=>old.remove(),700)}
   document.querySelectorAll('#view [data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===v));
   if(SCENE.inset){$('park').classList.toggle('back',v===VIEWS[0]);$('park').setAttribute('aria-label',`${SCENE.inset}. You’re at ${d.stand}.`)}
@@ -267,7 +287,7 @@ const keep=()=>S.bearing=WRAP?mod(S.bearing):Math.max(180+S.span/2,Math.min(360-
 $('whole').onclick=()=>{if(S.span===WIDE){S.span=back?.span??start.span();S.bearing=back?.bearing??start.bearing()}else{back={span:S.span,bearing:S.bearing};S.span=WIDE}keep();draw();write();frame()};
 $('labels').onchange=()=>{S.names=!S.names;draw();write()};
 $('ghost').onchange=()=>{S.ghost=!ghosts();draw();write()};
-if($('town'))$('town').onchange=()=>{S.town=!S.town;const p=peak(S.peak),open=SCENE.lines&&!$('why').hidden;draw();prints();panel();list();write();frame();if(p&&open)why(p);if(p&&WORDS)$('live').textContent=`${p.n}. ${$('say').querySelector('p').textContent}`};
+if($('town'))$('town').onchange=()=>{art.classList.add('fade');setTimeout(()=>art.classList.remove('fade'),1500);S.town=!S.town;const p=peak(S.peak),open=SCENE.lines&&!$('why').hidden;draw();prints();panel();list();write();frame();if(p&&open)why(p);if(p&&WORDS)$('live').textContent=`${p.n}. ${$('say').querySelector('p').textContent}`};
 $('true').onchange=()=>{S.tall=!S.tall;draw();write()};
 $('reset').onclick=()=>{S={view:start.view,bearing:start.bearing(),span:start.span(),peak:null,tall:SCENE.relief,names:true,ghost:null,town:true};$('q').value='';$('kind').value='all';all=false;$('why').hidden=true;show(S.view)};
 $('copy').onclick=async()=>{clearTimeout(later);write();await new Promise(r=>setTimeout(r,170));let ok=true;try{await navigator.clipboard.writeText(location.href)}catch{ok=false}$('copy').textContent=ok?'Link copied':'Copy it from the address bar';setTimeout(()=>$('copy').textContent='Copy link',2500)};

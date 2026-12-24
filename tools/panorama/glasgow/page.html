@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&amp;family=Overpass+Mono:wght@400;600&amp;family=Source+Serif+4:ital,wght@0,600;1,400&amp;display=swap">
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../panorama.css">
+<link rel="preload" as="fetch" crossorigin href="../data/glasgow-tower.json">
+<link rel="preload" as="image" href="../data/glasgow-tower/16/city-3000.webp">
+<link rel="preload" as="image" href="../data/glasgow-tower/16/city-3300.webp">
+<link rel="preload" as="image" href="../data/glasgow-tower/16/city-0000.webp">
 </head>
 <body data-here="../" class="round">
 <header class="bar">
@@ -34,7 +38,7 @@
 </header>
 <div class="stage" id="stage" tabindex="0" role="region" aria-label="Panorama of Glasgow and the hills around it, all the way round. Use the left and right arrow keys to look around." aria-describedby="sum">
 <div class="range" id="range">
-<div class="art" id="art"><img src="../data/glasgow-tower.svg" alt="{{ALT}}"></div>
+<div class="art" id="art"><noscript><img src="../data/glasgow-tower.svg" alt="{{ALT}}"></noscript></div>
 <div class="ground"></div>
 <svg id="over"></svg>
 </div>

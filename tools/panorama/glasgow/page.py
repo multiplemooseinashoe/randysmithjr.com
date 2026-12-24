@@ -1,6 +1,7 @@
 """Writes panorama/glasgow/index.html and panorama/data/glasgow-sources.json from page.html and the finished data."""
 import json, math, os
 from html import escape
+from tiles import SIZES
 HERE = os.path.dirname(os.path.abspath(__file__)); P = os.path.join(HERE, '../../../panorama')
 D = json.load(open(f'{P}/data/glasgow-tower.json')); by = {p['id']: p for p in D['peaks']}; O = D['observer']; MI, DOWNLOADED = 1609.344, '2026-12-24'
 # Names that may stand on the drawing, most important first. MORE joins them when there is room to zoom in.
@@ -13,7 +14,7 @@ DISTRICTS = 'hillhead partick govan finnieston maryhill hyndland anniesland clyd
 MORE = sorted((p['id'] for p in D['peaks'] if p['y'] == 'h' and p['g']['k'] in ('skyline', 'visible') and p['id'] not in NAMES), key=lambda i: -by[i]['z'])
 MORE = ['boyd-orr-building', 'bbc-scotland', 'glasgow-science-centre'] + MORE[:40] + DISTRICTS + MORE[40:]
 for i in NAMES + MORE: assert i in by, i
-SCENE = {'views': ['glasgow-tower'], 'from': 0, 'to': 180, 'wrap': True, 'units': 'metres', 'high': D['high'], 'low': D['low'], 'unit': [D['units']] * 2, 'tiles': D['tiles'], 'reach': D['high'] - D['low'], 'spans': [360, 180, 120, 90, 60, 30, 15], 'least': 15, 'relief': False,
+SCENE = {'views': ['glasgow-tower'], 'from': 0, 'to': 180, 'wrap': True, 'units': 'metres', 'high': D['high'], 'low': D['low'], 'unit': [D['units']] * 2, 'tiles': D['tiles'], 'reach': D['high'] - D['low'], 'sizes': [dict(px=n, wide=w, tall=t) for n, w, t, *_ in SIZES], 'spans': [360, 180, 120, 90, 60, 30, 15], 'least': 15, 'relief': False,
          'start': {'bearing': [340, 340], 'span': [60, 30]}, 'names': 1.9, 'more': {'from': 25, 'names': MORE}, 'lines': True, 'print': False, 'whole': 'Full circle', 'step': ['Previous name', 'Next name'], 'you': 'Spire tip'}
 
 
