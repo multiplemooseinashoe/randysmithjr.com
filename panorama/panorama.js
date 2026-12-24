@@ -259,7 +259,7 @@ async function load(v){
     return d})().catch(e=>{delete cache[v];throw e});
 }
 // The print matches the drawing: with the trees and buildings turned off, it's the one of the mountains alone
-const prints=()=>SCENE.print!==false&&document.querySelectorAll('[data-print]').forEach(a=>a[a.src?'src':'href']=`${HERE}prints/${S.view}${D.front&&!S.town?'-mountains':''}${a.dataset.print}`);
+const prints=()=>SCENE.print!==false&&document.querySelectorAll('[data-print]').forEach(a=>a[a.src?'src':'href']=`${HERE}prints/${SCENE.prints?.[S.view]||S.view}${D.front&&!S.town?'-mountains':''}${a.dataset.print}`);
 async function show(v){
   const me=++turn,open=!$('why').hidden;let d;
   try{d=await load(v)}catch{if(me===turn){$('live').textContent='';$('read').textContent='That view didn’t load. Try again.'}return}
