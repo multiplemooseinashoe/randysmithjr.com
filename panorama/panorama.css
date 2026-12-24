@@ -86,6 +86,8 @@ select{appearance:none;padding-right:36px;background:var(--paper) url("data:imag
 .tower .you{stroke:var(--paper);stroke-width:.6}
 .tower text{fill:var(--pine);stroke:none;font:400 6.5px "Overpass Mono",monospace;writing-mode:vertical-rl;text-anchor:middle}
 .tower figcaption{margin-top:4px;font:italic 400 15px/1.3 "Source Serif 4",Georgia,serif;text-align:center;text-wrap:balance}
+#print figure+p{margin-top:16px}
+.near{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 24px;margin:24px 0 8px}
 .seen{font:400 14px/1.5 "Overpass Mono",monospace;max-width:none}
 #why .close{max-width:900px;margin-top:32px}
 .close>div{position:relative;overflow:hidden;margin-top:12px;border-bottom:1px solid var(--pine)}
@@ -168,6 +170,18 @@ main{padding-top:20px}
 .park{width:104px;height:104px;align-self:center}
 .bar .where{width:100%;max-width:none}
 .sets{gap:0 28px}
+.near{grid-template-columns:minmax(0,1fr)}
+/* The full circle opens with the drawing already on a phone's first screen */
+.round .bar{grid-template:"nav acts" auto "head head" auto "said park" auto/minmax(0,1fr) 88px;gap:0 12px;padding-bottom:0}
+.round .bar nav,.round .bar .acts{grid-row:1;grid-column:1/-1;align-self:center}
+.round .bar .acts{justify-self:end;gap:0 16px}
+.round .acts .wide{display:none}
+.round .bar h1{font-size:clamp(22px,7vw,40px);padding-bottom:4px}
+.round .pano-intro p{font-size:16px;line-height:1.38;margin-bottom:4px}
+.round .park{width:88px;height:auto}
+.round .tower figcaption{font-size:13px;line-height:1.2}
+.round .first{gap:0 20px;flex-wrap:nowrap;width:calc(90vw - 0px);white-space:nowrap}
+.round .pano-intro .first{margin:0}
 .sets>div{gap:0 18px}
 .under{padding-left:5vw;padding-right:5vw}
 .range{height:371px}

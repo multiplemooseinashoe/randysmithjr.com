@@ -10,7 +10,7 @@ D = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..
 #        pixels a degree, degrees wide, degrees tall, scale it's drawn at, WebP quality
 SIZES = [(16, 30, 20, 1, 62), (48, 30, 20, 2, 76), (96, 15, 20, 2, 72), (192, 7.5, 12, 2, 66)]
 LAYERS = os.environ.get('LAYERS', 'city land tall-city tall-land').split()
-HIGH, HINGE, LAND, CITY = 2, -.5, 4, 1.5
+HIGH, HINGE, LAND, CITY = 2, -.5, 2, 1
 def scene(layer, x, w, tall, k):
     """The page for one picture, and its height: land and city pieces moved left by x pixels, drawn w pixels wide at k pixels a degree."""
     img = lambda l, top, v, i: f'<img src="file://{D}/{l}-{i:03d}.svg" style="position:absolute;left:{-x}px;top:{top}px;width:{30 * k}px;height:{20 * k * v}px">'

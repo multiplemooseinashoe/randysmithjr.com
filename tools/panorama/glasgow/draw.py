@@ -48,7 +48,7 @@ class Tiles:
         """neighbours of one class share a path when nothing sits between them"""
         o=[];last=None
         for c,p in s.t[k]:
-            if c==last and c[0] not in 'wtuvk': o[-1].append(p)
+            if c==last and c[0] not in 'wtuvkeg': o[-1].append(p)
             else: o.append([c,p]); last=c
         return ''.join(f'<path class="{x[0]}" d="{"".join(x[1:])}"/>' for x in o)
 def save(name,tiles,style,defs=''):

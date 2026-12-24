@@ -113,11 +113,14 @@
   "skyline": "Against Copernicus GLO-30 beyond 5 km: median difference -0.001 degrees, 95% within 0.023, largest 0.075.",
   "ben_lomond": "Clear in every test. Limiting ground is 316 m high in the Kilpatrick Hills, 11.2 km away. About the top 60 m shows.",
   "the_cobbler": "Hidden in every test, behind ground 320 m high, 13.3 km away.",
-  "print": "All 67 names on the print stand at the page’s bearings to within 0.004 degrees.",
+  "print": "All 50 names on the print stand at the page’s bearings to within 0.004 degrees.",
+  "glasgow_tower": "The laser survey has two returns from the mast, at 131.7 and 131.8 m, over ground at about 5 m. That agrees with the Science Centre’s 127 m.",
+  "177_bothwell_street": "The earlier height of 133 m was a tower crane over the building site. The highest return from the building is 82.5 m.",
+  "tower_cranes": "Taken out of the laser surface before the drawing is made: ten jibs and one mast.",
   "unresolved": [
    "Overhead power lines are taken out of the laser surface. Pylons go with them.",
    "Trees within 1.5 km have measured positions, heights and widths. Their leaves and branches are drawn, not surveyed.",
-   "The Glasgow Tower’s thin mast top is missing from the laser survey, so the drawing stops at about 110 m. Published heights are higher.",
+   "Windows, tracery and other small details of the nineteen landmarks are drawn from general knowledge of the buildings, not from the survey or a photograph.",
    "The public 3D city model of Glasgow was not reachable, so buildings use OpenStreetMap outlines and laser heights.",
    "The supplier’s pages list no licence for the Phase 6 surveys separately. The AWS registry gives the Open Government Licence v3.0."
   ]
