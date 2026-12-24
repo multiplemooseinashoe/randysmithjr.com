@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snap Words</title>
+<meta name="claude:search" content="Reading practice with flash cards for a child and a grown-up. Save bags of ten words, show one large word at a time, score each read Good or Missed, and fill in a candy after each of four rounds. Results show accuracy word by word.">
+<meta name="description" content="Flash card reading practice for a child and a grown-up. Save bags of ten words, read them in four short rounds and take a candy break after each one.">
+<link rel="canonical" href="https://randysmithjr.com/snap-words/">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff8ee">
+<meta name="apple-mobile-web-app-title" content="Snap Words">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&amp;family=Nunito:wght@700;800&amp;display=swap">
+<link rel="stylesheet" href="snap-words.css">
+</head>
+<body>
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+<clipPath id="wrapped"><ellipse cx="50" cy="30" rx="24" ry="17"/></clipPath>
+<symbol id="candy" viewBox="0 0 100 60"><g transform="rotate(-14 50 30)">
+<path class="wrap" d="M29 30C22 24 15 15 7 12c1 5 0 7-3 9 3 3 3 5 0 9 3 4 3 6 0 9 3 2 4 4 3 9 8-3 15-12 22-18zM71 30c7-6 14-15 22-18-1 5 0 7 3 9-3 3-3 5 0 9-3 4-3 6 0 9-3 2-4 4-3 9-8-3-15-12-22-18z"/>
+<g clip-path="url(#wrapped)"><path class="body" d="M20 8h60v44H20z"/><path class="stripe" d="M35 8h9L33 52h-9zM54 8h9L52 52h-9zM73 8h9L71 52h-9z"/></g>
+</g></symbol>
+</defs></svg>
+<p id="store-note" role="status" hidden>This browser isn’t saving, so bags and results will be gone when you close the page.</p>
+<main id="app"><noscript><p class="page">Snap Words needs JavaScript.</p></noscript></main>
+<dialog id="ask" aria-labelledby="ask-title" aria-describedby="ask-text"><h2 id="ask-title"></h2><p id="ask-text"></p><div class="pair"><button type="button" id="ask-no" class="soft"></button><button type="button" id="ask-yes" class="main"></button></div></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
