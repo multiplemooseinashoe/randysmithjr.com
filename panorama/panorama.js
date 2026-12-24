@@ -36,8 +36,8 @@ let later;function write(){clearTimeout(later);later=setTimeout(()=>{const q=new
 
 // ---- the drawing
 // Two vertical scales, as on the prints: V for the land, and U for the city and trees, which would look like needles at the land's scale.
-// They meet at HINGE: the foot of the drawing, or for a high tower the angle where the hills end and the city begins. With true proportions both equal K
-const HINGE=SCENE.hinge??LOW,LAND=4,CITY=1.5,down=(a,v=V,u=U)=>a>=HINGE?(HIGH-a)*v:(HIGH-HINGE)*v+(HINGE-a)*u;   // down: pixels from the top of the drawing to an angle
+// A page can bring its own pair in SCENE.scale. They meet at HINGE: the foot of the drawing, or for a high tower the angle where the hills end and the city begins. With true proportions both equal K
+const HINGE=SCENE.hinge??LOW,[LAND,CITY]=SCENE.scale||[4,1.5],down=(a,v=V,u=U)=>a>=HINGE?(HIGH-a)*v:(HIGH-HINGE)*v+(HINGE-a)*u;   // down: pixels from the top of the drawing to an angle
 // From the ground the point is how much the trees and towers cover, so there everything keeps one scale, three times life
 const EVEN=()=>!!SCENE.even?.includes(S.view);
 const X=b=>(b-FROM)*K;let base=0;const Y=a=>base-HIGH*V+down(a),Yc=a=>Y(HINGE)-(a-HINGE)*U,Yp=p=>p.y&&p.y!=='h'?Yc(p.a):Y(p.a);
@@ -56,7 +56,7 @@ function labels(){
   for(let n=0;n<300;n++){for(let i=0;i<x.length-1;i++){const d=gap-(x[i+1]-x[i]);if(d>0){x[i]-=d/2;x[i+1]+=d/2}}if(WRAP&&x.length>1){const e=x.length-1,d=gap-(x[0]+360*K-x[e]);if(d>0){x[e]-=d/2;x[0]+=d/2}}x=x.map((v,i)=>v+(home[i]-v)*.02)}
   shown=picks;if(!picks.some(p=>p.id===focusId))focusId=(picks.includes(on)?on:picks[0])?.id;
   const top=Y(SCENE.names??(D.front?2.7:D.note?2.6:2.3))-(small?18:22);
-  return TURNS.map(t=>picks.map((p,i)=>{const o=t*360*K,at=x[i]+o,ax=X(p.b)+o,ay=Yp(p),L=i%2?16:small?56:72,tx=at+L*Math.cos(T),ty=top-L*Math.sin(T),name=p.short||p.n,high=!small&&(!p.y||p.y==='h'),long=(name.length*7.4+(high?52:0)),k=of(p).k;
+  return TURNS.map(t=>picks.map((p,i)=>{const o=t*360*K,at=x[i]+o,ax=X(p.b)+o,ay=Yp(p),L=i%2?16:small?WRAP?36:56:72,tx=at+L*Math.cos(T),ty=top-L*Math.sin(T),name=p.short||p.n,high=!small&&(!p.y||p.y==='h'),long=(name.length*7.4+(high?52:0)),k=of(p).k;
     return`<g class="name${p.id===S.peak?' on':''}${clear(p)?'':' gone'}" data-l="${Math.min(ax,at).toFixed(1)}" role="button" tabindex="${p.id===focusId&&!t?0:-1}"${t?' aria-hidden="true"':''} data-id="${p.id}"${WRAP?` data-turn="${t}"`:''} aria-pressed="${p.id===S.peak}" aria-label="${esc(p.n)}, ${p.y==='l'?'landmark':p.y==='p'?'district':spoken(height(p))}, ${miles(p.d)} away${clear(p)?'':land(p)?', behind trees or buildings':', hidden'}"><path class="hit" d="M${at.toFixed(1)} ${top}L${(tx+long*Math.cos(T)).toFixed(1)} ${(ty-long*Math.sin(T)).toFixed(1)}"/><path class="lead" d="M${ax.toFixed(1)} ${(ay-2).toFixed(1)}L${at.toFixed(1)} ${top.toFixed(1)}L${tx.toFixed(1)} ${ty.toFixed(1)}"/>${k!=='skyline'||p.id===S.peak?`<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="${p.id===S.peak?5:2.6}"/>`:''}<text transform="translate(${(tx+3).toFixed(1)} ${(ty-3).toFixed(1)}) rotate(-52)" y="4"><tspan class="n">${esc(name)}</tspan>${!high?'':`<tspan class="e" dx="7">${feet(height(p))}</tspan>`}</text></g>`}).join('')).join('');
 }
 function ruler(H){
@@ -72,7 +72,7 @@ const TALLEST=780,need=p=>p&&p.y&&p.y!=='h'&&land(p)?Math.max(LOW,p.a-1.2):HIGH,
 function floor(room){if(!SCENE.tiles)return LOW;const most=Math.max(narrow()?500:600,Math.min(780,innerHeight*.72)),px=most-FOOT-room,far=down(HINGE);return Math.max(LOW,Math.min(px>far?HINGE-(px-far)/U:HIGH-px/V,need(peak(S.peak))))}
 function draw(){
   const w=stage.clientWidth;if(!w||!D)return;
-  K=w/S.span;V=K*(S.tall?EVEN()?3:LAND:1);U=S.tall&&!EVEN()?K*CITY:V;const W=(TO-FROM)*K,room=D.front?.1*V+(narrow()?220:288):narrow()?WRAP?235:205:270;
+  K=w/S.span;V=K*(S.tall?EVEN()?3:LAND:1);U=S.tall&&!EVEN()?K*CITY:V;const W=(TO-FROM)*K,room=D.front?.1*V+(narrow()?220:288):narrow()?WRAP?188:205:270;
   deep=floor(room);const relief=down(deep),H=Math.round(Math.max(narrow()?300:425,relief+FOOT+room));
   range.style.width=W+'px';range.style.height=H+'px';art.style.aspectRatio='auto';if(WRAP)art.style.top='auto';art.style.height=relief+1+'px';art.style.bottom=FOOT-1+'px';
   base=H-FOOT-relief+HIGH*V;over.setAttribute('viewBox',`0 0 ${W} ${H}`);
@@ -86,9 +86,9 @@ function draw(){
   over.querySelectorAll('.name').forEach(e=>{const t=e.querySelector('text').getBBox().width,m=e.querySelector('text').transform.baseVal.consolidate().matrix;e.dataset.r=(m.e+t*Math.cos(T)+9).toFixed(1)});
   if(!panned)$('read').textContent=hint();
   spots();quiet=performance.now()+120;stage.scrollLeft=X(S.bearing)-w/2;trim();if(had)tag(focusId)?.focus({preventScroll:true});
-  document.querySelectorAll('[data-span]').forEach(b=>b.disabled=b.dataset.span==='in'?S.span<=SPANS.at(-1)||!fits(peak(S.peak),SPANS.find(s=>s<S.span)):S.span>=WIDE);
+  document.querySelectorAll('[data-span]').forEach(b=>b.disabled=b.dataset.span==='in'?S.span<=SPANS.at(-1)||!fits(held(),SPANS.find(s=>s<S.span)):S.span>=WIDE);
   $('whole').textContent=S.span===WIDE?'Return to previous view':SCENE.whole;$('labels').checked=S.names;$('ghost').checked=ghosts();$('dashes').hidden=!ghosts();$('true').checked=!S.tall;if($('town'))$('town').checked=S.town;
-  $('scale').textContent=!S.tall?'Heights and widths are at the same scale.':S.town&&(D.front||SIZES.length)&&!EVEN()?`The ${METRIC?'hills':'mountains'} are drawn four times taller than life, and the city and trees 1.5 times.`:`Heights are drawn ${EVEN()?'three':'four'} times taller than life.`;
+  $('scale').textContent=!S.tall?'Heights and widths are at the same scale.':S.town&&(D.front||SIZES.length)&&!EVEN()?SCENE.stretched||'The mountains are drawn four times taller than life, and the city and trees 1.5 times.':`Heights are drawn ${EVEN()?'three':'four'} times taller than life.`;
 }
 // The bank's own name goes in clear ground inside the bank: above the dashed lines and between the leader lines, or else below them all
 let bank=[];
@@ -149,6 +149,8 @@ const first=(t=S.tall)=>{const n=[];for(let i=Math.floor((S.bearing-S.span/2)/SI
 const ahead=()=>{if(navigator.connection?.saveData)return;for(let i=0;i*SIZES[0].wide<360;i++){const src=pieceName(0,layerNow('city'),i);if(!stock.has(src)&&![...pieces.values()].some(e=>e.src===src))lay(src)}};
 let rest;function settle(){const n=Math.floor(middle()/360);if(n){const by=n*360*K;quiet=performance.now()+60;stage.scrollLeft-=by;if(drag)drag.l-=by;trim()}if(!drag)frame()}
 stage.addEventListener('scroll',()=>{trim();if(performance.now()<quiet)return;const was=S.bearing;S.bearing=WRAP?mod(middle()):Math.min(360,Math.max(180,middle()));if(!panned&&Math.abs(S.bearing-was)>.05){panned=true;$('read').textContent=''}write();if(WRAP){clearTimeout(rest);if(drag)settle();else rest=setTimeout(settle,160)}},{passive:true});
+// The chosen place steers the zoom only while it's on screen
+const held=()=>{const p=peak(S.peak);return p&&Math.abs((p.b-S.bearing+540)%360-180)<=S.span/2?p:null};
 const go=b=>{const w=stage.clientWidth;stage.scrollTo({left:X(near(b))-w/2,behavior:calm.matches?'auto':'smooth'})};
 const inView=p=>{const x=X(near(p.b))-stage.scrollLeft,e=tag(p.id);return x>20&&x<stage.clientWidth-20&&!e?.classList.contains('cut')};
 const hint=()=>panned||S.span===WIDE?'':matchMedia('(pointer:coarse)').matches?'Swipe the drawing to look around.':'Drag the drawing to look around.';
@@ -159,8 +161,8 @@ stage.addEventListener('pointermove',e=>{const n=e.target.closest?.('.name');if(
 stage.addEventListener('pointerleave',()=>$('read').textContent=hint());$('read').textContent=hint();
 
 // ---- drag with a mouse; touch uses the browser's own scrolling
-let drag=null,moved=false;
-stage.addEventListener('pointerdown',e=>{moved=false;if(e.pointerType==='mouse'&&e.button===0)drag={x:e.clientX,l:stage.scrollLeft}});
+let drag=null,moved=false,facing=null;   // facing: where a turn is heading, so that zooming halfway through it still gets there
+stage.addEventListener('pointerdown',e=>{moved=false;facing=null;if(e.pointerType==='mouse'&&e.button===0)drag={x:e.clientX,l:stage.scrollLeft}});
 addEventListener('pointermove',e=>{if(drag){const d=e.clientX-drag.x;if(Math.abs(d)>4){moved=true;stage.classList.add('held')}if(moved)stage.scrollLeft=drag.l-d}});
 addEventListener('pointerup',()=>{const was=drag;drag=null;stage.classList.remove('held');if(was&&WRAP)settle()});
 over.addEventListener('click',e=>{const n=e.target.closest('.name');if(n&&!moved)pick(key(n))});
@@ -199,7 +201,7 @@ function panel(){
   $('say').innerHTML=`<p>${tell(p)}${p.note?' '+esc(p.note):''}</p>`+((p.p||SCENE.lines&&p.y!=='p'&&of(p).k!=='off')&&of(p).k!=='unknown'?`<p><button type="button" class="solid" id="ask" aria-expanded="false" aria-controls="why">${of(p).k==='hidden'?'Why can’t I see it?':'Show the sightline'}</button></p>`:'');
 }
 function pick(id,o={}){
-  S.peak=id;const p=peak(id);if(p&&clear(p))focusId=id;
+  S.peak=id;facing=null;const p=peak(id);if(p&&clear(p))focusId=id;
   if(WRAP)S.bearing=mod(middle());while(p&&!fits(p,S.span)&&S.span<WIDE)S.span=SPANS.findLast(s=>s>S.span);
   draw();panel();mark();write();
   if(p&&(o.centre||!inView(p))){quiet=0;const b=p.b+(narrow()?S.span*.2:0);go(WRAP?b:Math.max(180,Math.min(360,b)))}else frame();
@@ -294,12 +296,14 @@ async function show(v){
 document.querySelectorAll('#view [data-view]').forEach(b=>b.onclick=()=>show(b.dataset.view));
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.go){pick(key({dataset:{id:b.dataset.go}}),{why:1,centre:WRAP});if(b.closest('.bar'))stage.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})}
-  else if(b.dataset.face){quiet=0;go(+(narrow()&&b.dataset.phone||b.dataset.face));if(b.closest('#peak'))stage.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})}
+  else if(b.dataset.face){const to=+(narrow()&&b.dataset.phone||b.dataset.face);
+    if(S.peak){S.peak=null;draw();panel();mark();write()}          // a new direction lets go of the chosen place
+    quiet=0;facing={to,till:performance.now()+1500};go(to);if(b.closest('#peak'))stage.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})}
   else if('try'in b.dataset){const{peak:id,view}=SCENE.also_try;S.peak=id;S.bearing=peak(id).b+(narrow()?S.span*.15:0);keep();show(view).then(()=>{why(peak(S.peak));stage.scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'})})}
   else if(b.dataset.step)step(+b.dataset.step);
   else if(b.id==='ask'){if($('why').hidden)why(peak(S.peak));else{$('why').hidden=true;b.setAttribute('aria-expanded',false);b.textContent=of(peak(S.peak)).k==='hidden'?'Why can’t I see it?':'Show the sightline';write()}}
   else if(b.closest('#list')){pick(key(b));$('pick').scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'});const r=range.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight||r.top<-r.height/2)stage.scrollIntoView({block:'start',behavior:calm.matches?'auto':'smooth'})}
-  else if(b.dataset.span){const i=SPANS.reduce((m,s,i)=>Math.abs(s-S.span)<Math.abs(SPANS[m]-S.span)?i:m,0);S.span=SPANS[Math.max(0,Math.min(SPANS.length-1,i+(b.dataset.span==='in'?1:-1)))];const p=peak(S.peak);if(p&&b.dataset.span==='in')S.bearing=p.b;keep();draw();write();frame()}
+  else if(b.dataset.span){const i=SPANS.reduce((m,s,i)=>Math.abs(s-S.span)<Math.abs(SPANS[m]-S.span)?i:m,0);S.span=SPANS[Math.max(0,Math.min(SPANS.length-1,i+(b.dataset.span==='in'?1:-1)))];const p=held();if(facing&&performance.now()<facing.till)S.bearing=facing.to;else if(p&&b.dataset.span==='in')S.bearing=p.b;facing=null;keep();draw();write();frame()}
 });
 const keep=()=>S.bearing=WRAP?mod(S.bearing):Math.max(180+S.span/2,Math.min(360-S.span/2,S.bearing));
 $('whole').onclick=()=>{if(S.span===WIDE){S.span=back?.span??start.span();S.bearing=back?.bearing??start.bearing()}else{back={span:S.span,bearing:S.bearing};S.span=WIDE}keep();draw();write();frame()};

@@ -1,7 +1,8 @@
 """Writes panorama/glasgow/index.html and panorama/data/glasgow-sources.json from page.html and the finished data."""
 import json, math, os
 from html import escape
-from tiles import SIZES
+from bell_tower import svg as bell_tower
+from tiles import CITY, LAND, SIZES
 HERE = os.path.dirname(os.path.abspath(__file__)); P = os.path.join(HERE, '../../../panorama')
 D = json.load(open(f'{P}/data/glasgow-tower.json')); by = {p['id']: p for p in D['peaks']}; O = D['observer']; MI, DOWNLOADED = 1609.344, '2026-12-24'
 # Names that may stand on the drawing, most important first. MORE joins them when there is room to zoom in.
@@ -14,20 +15,15 @@ DISTRICTS = 'hillhead partick govan finnieston maryhill hyndland anniesland clyd
 MORE = sorted((p['id'] for p in D['peaks'] if p['y'] == 'h' and p['g']['k'] in ('skyline', 'visible') and p['id'] not in NAMES), key=lambda i: -by[i]['z'])
 MORE = ['boyd-orr-building', 'bbc-scotland', 'glasgow-science-centre'] + MORE[:40] + DISTRICTS + MORE[40:]
 for i in NAMES + MORE: assert i in by, i
-SCENE = {'views': ['glasgow-tower'], 'from': 0, 'to': 180, 'wrap': True, 'hinge': -.5, 'units': 'metres', 'high': D['high'], 'low': D['low'], 'unit': [D['units']] * 2, 'tiles': D['tiles'], 'reach': D['high'] - D['low'], 'sizes': [dict(px=n, wide=w, tall=t) for n, w, t, *_ in SIZES], 'spans': [360, 180, 120, 90, 60, 30, 15], 'least': 15, 'relief': False,
+SCENE = {'views': ['glasgow-tower'], 'from': 0, 'to': 180, 'wrap': True, 'hinge': -.5, 'scale': [LAND, CITY], 'stretched': 'The hills are drawn twice as tall as life. Buildings and trees keep their true proportions.', 'units': 'metres', 'high': D['high'], 'low': D['low'], 'unit': [D['units']] * 2, 'tiles': D['tiles'], 'reach': D['high'] - D['low'], 'sizes': [dict(px=n, wide=w, tall=t) for n, w, t, *_ in SIZES], 'spans': [360, 180, 120, 90, 60, 30, 15], 'least': 15, 'relief': False,
          'start': {'bearing': [340, 340], 'span': [60, 30]}, 'names': 1.9, 'more': {'from': 25, 'names': MORE}, 'lines': True, 'print': False, 'whole': 'Full circle', 'step': ['Previous name', 'Next name'], 'you': 'Spire tip'}
 
 
 def tower():
-    """The tower from the south, one unit to the metre. Its widths at each height are measured from the laser survey."""
-    y = lambda h: round(O['tower'] - h, 1); win = ''
-    for x in (-3.2, 0, 3.2): win += f'M{x - 1} {y(37)}V{y(47)}q1 -2.4 2 0V{y(37)}z'
-    for x in (-2.2, 2.2): win += f'M{x - .7} {y(22)}V{y(29)}q.7 -1.6 1.4 0V{y(22)}z'
-    pins = ''.join(f'M{x - 1.1} {y(51)}V{y(60)}L{x} {y(67)}L{x + 1.1} {y(60)}V{y(51)}' for x in (-6.3, 6.3))
-    hall = f'M-34 {y(0)}V{y(15)}L-31 {y(23)}H-7M34 {y(0)}V{y(15)}L31 {y(23)}H7M-34 {y(15)}H-7M34 {y(15)}H7' + ''.join(f'M{x} {y(4)}v-6h2v6zM{x} {y(16)}v-3l1 -1.6l1 1.6v3' for x in (-30, -24, -18, -12, 10, 16, 22, 28))
-    return (f'<figure class="park tower"><svg viewBox="-38 -6 98 97" role="img" aria-label="The University of Glasgow’s bell tower from the side. A dot marks the eye of this drawing, at the tip of the spire."><path d="{hall}"/>'
-            f'<path d="M-7 {y(0)}V{y(52)}H7V{y(0)}M-7 {y(34)}H7M-7 {y(18)}H7M-7 {y(50)}H7"/><path d="{win}"/><path d="{pins}"/><path d="M-4.6 {y(52)}L-3 {y(71)}L-1.2 {y(75)}L0 {y(84.7)}L1.2 {y(75)}L3 {y(71)}L4.6 {y(52)}M-3 {y(71)}H3M0 {y(52)}V{y(75)}"/>'
-            f'<path class="tick" d="M-38 {y(0)}H46M40 {y(0)}V{y(84.7)}M37.5 {y(84.7)}h5M37.5 {y(0)}h5"/><circle class="you" cy="{y(84.7)}" r="2.6"/><text x="43" y="{y(41)}">{O["tower"]} m</text></svg><figcaption>Virtual view from the spire tip</figcaption></figure>')
+    """The tower from the south, one unit to the metre, with its height beside it."""
+    h = O['tower']
+    return (f'<figure class="park tower"><svg viewBox="-40 -89 98 92" role="img" aria-label="The University of Glasgow’s bell tower, with its openwork spire. A dot marks the eye of this drawing, at the tip of the spire.">{bell_tower(.32, top=h)}'
+            f'<path class="tick" d="M45 0V{-h}M42.5 {-h}h5M42.5 0h5"/><circle class="you" cy="{-h}" r="2.6"/><text x="48" y="{-h / 2}">{h} m</text></svg><figcaption>Virtual view from the spire tip</figcaption></figure>')
 
 
 def row(p):

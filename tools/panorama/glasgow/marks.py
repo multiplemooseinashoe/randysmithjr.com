@@ -13,6 +13,8 @@ L=[('university-library','University Library','library','University of Glasgow L
 ('riverside-museum','Riverside Museum','transport museum zaha hadid','Riverside Museum',1.2),('govan-old','Govan Old Parish Church','govan stones','Govan Old Parish Church',1.5),('qeuh','Queen Elizabeth University Hospital','southern general hospital queen elizabeth','Queen Elizabeth University Hospital',None),
 ('titan-crane','Titan Crane','clydebank titan crane shipyard john brown','Titan Crane',None),('cottiers','Cottiers','dowanhill church cottier theatre','Cottiers',1.5),('st-lukes','St Luke’s Cathedral','greek orthodox cathedral dowanhill','Greek Orthodox Cathedral of St Luke',1.5),('hyndland-church','Hyndland Parish Church','hyndland church','Hyndland Parish Church',1.5),('st-georges-tron','Tron Church Kelvingrove','kelvingrove church','The Tron Church Kelvingrove',1.5),
 ('hampden','Hampden Park','national stadium queens park football',None,None),('celtic-park','Celtic Park','parkhead celtic football ground',None,None)]
+# The mast top is one return beside the map outline, 127 m above the ground, which is the height the Science Centre gives.
+FIXED={'glasgow-tower':(256391.1,665279.4,131.8)}
 out=[];ids={}
 for key,n,al,m,step in L:
     c=[i for i,x in enumerate(B['name']) if (x==m if m else x and n.lower() in x.lower())]
@@ -22,7 +24,9 @@ for key,n,al,m,step in L:
     else: E,N=np.meshgrid(np.arange(int(x0)-2,x1+3,2)+.5,np.arange(int(y0)-2,y1+3,2)+.5); Z=at(G['surf2'],E,N,True); I=at(Grid(lab2,236000.,688000.,2.),E,N,True)==i+1
     if not I.any(): I=np.ones_like(I)
     q=np.where(I,Z,-99); k=np.unravel_index(q.argmax(),q.shape); r=g.centroid; b,_,_=GEOD.inv(LON,LAT,*BACK.transform(r.x,r.y))
-    out.append(dict(key=key,n=n,al=al,i=i,E=float(E[k]),N=float(N[k]),z=float(q[k]),cE=r.x,cN=r.y,hits=int(hits[i+1]),d=float(d0),wide=float(np.degrees(np.hypot(x1-x0,y1-y0)/d0))))
+    if key in FIXED: E_,N_,z_=FIXED[key]
+    else: E_,N_,z_=float(E[k]),float(N[k]),float(q[k])
+    out.append(dict(key=key,n=n,al=al,i=i,E=E_,N=N_,z=z_,cE=r.x,cN=r.y,hits=int(hits[i+1]),d=float(d0),wide=float(np.degrees(np.hypot(x1-x0,y1-y0)/d0))))
     if step: ids[i]=step
-    print(n,round(b%360,1),round(d0),'top',round(float(q[k]),1),'hits',hits[i+1],'wide',round(out[-1]['wide'],2))
+    print(n,round(b%360,1),round(d0),'top',round(z_,1),'hits',hits[i+1],'wide',round(out[-1]['wide'],2))
 pickle.dump(dict(L=out,ids=ids),open('marks.pkl','wb'))

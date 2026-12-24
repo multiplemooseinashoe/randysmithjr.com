@@ -23,8 +23,8 @@ def rings(EN,NN,node,s1,g1,i1,s2,i2,reg,D,h,k,own,low,edges):
                 if d>edges[0] and z-g>2.2 and z-g<150:
                     j=0
                     while d>edges[j+1]: j+=1
-                    if b and d<3300: continue          # drawn one by one
-                    t=0 if b or z-g>32 else 1; f=np.degrees(np.arctan2(g-h-dr,d))
+                    if d<3300 and (b or z-g>32): continue          # buildings are drawn one by one; anything else this tall is the edge of one
+                    t=0 if b or z-g>38 else 1; f=np.degrees(np.arctan2(g-h-dr,d))
                     if x>top[t,j,a]: top[t,j,a]=x
                     if f<foot[t,j,a]: foot[t,j,a]=f
     return top,foot
@@ -35,7 +35,9 @@ def styles():
     for i in range(len(DEP)-1):
         km=(DEP[i]+DEP[i+1])/2000; f=min(.86,.085*i+.028*km); T=lambda c:css(mix(rgb(c),tone(km),f)); ink=css(mix(INK,tone(km),min(.75,.05+.085*i)))
         s+=f'.w{i}{{stroke:{ink}}}'+''.join(f'.w{i}.{n}{{fill:{T(c)}}}' for n,c in(('p','#d3d8cc'),('q','#a5b2a8'),('s','#74867c'),('j','#5d7268'),('k','#455b51'),('l','#33483e'),('m','#bac4b9'),('h','#3d5247')))+f'.t{i},.u{i},.k{i}{{stroke:{ink}}}.t{i}{{fill:{T("#2f5040")}}}.u{i}{{fill:{T("#395c49")}}}.v{i}{{fill:{T("#54775f")}}}.k{i}{{fill:{T("#4b5548")}}}.y{i}{{stroke:{T("#1c3527")}}}'
-    return s+'path{stroke-width:.35}[class^=v]{stroke:none}[class^=y]{fill:none;stroke-width:.4}'
+        # landmarks fade half as fast as what stands around them, so that they can be picked out without their names
+        f*=.5; ink=css(mix(INK,tone(km),min(.6,.02+.045*i))); s+=f'.e{i},.x{i},.z{i}{{stroke:{ink}}}'+','.join(f'.{k}{i}' for k in 'no')+f'{{fill:{T("#3f564b")}}}'+''.join(f'.e{i}.{n},.g{i}.{n}{{fill:{T(c)}}}' for n,c in(('p','#dde1d5'),('q','#c3ccc0'),('r','#a3b1a6'),('s','#80938a'),('c','#eceee4'),('m','#cfd6ca'),('d','#4e665b'),('j','#6d8177'),('k','#566b61'),('l','#42584d'),('h','#4a6056')))
+    return s+'[class^=x],[class^=z]{fill:none;stroke-width:.35}[class^=z]{stroke-width:.25;opacity:.7}[class^=n],[class^=o],[class^=g]{stroke:none}[class^=o]{display:none}path{stroke-width:.35}[class^=v]{stroke:none}[class^=y]{fill:none;stroke-width:.4}'
 dep=lambda d:int(np.searchsorted(DEP,d,side='right'))-1
 def ringpts(g,z,ref):
     b,d=conv(g[:,0],g[:,1]); return around(b,ref),d
@@ -59,6 +61,17 @@ def building(T,r,g,ref,items):
     for k in np.argsort(-d):
         if facing[k]: P.append((0,tn(sun[k],'pqs'),np.array([[b[k],A0[k]],[b[k],A1[k]],[b[j[k]],A1[j[k]]],[b[j[k]],A0[j[k]]]])))
     items.append((D,[(f'w{i} {c}',f) for _,c,f in P if f[:,1].max()>LOW]))
+def lights(b,z,t,tall,long,dp):
+    """small plain windows on a tall wall: rows only, no pattern the survey can't vouch for. n is for the screen, o is coarser, for paper"""
+    o=[]; wide=b[-1]-b[0]; h=(t-z).mean()
+    for k,pitch in(('n',.034),('o',.125)):
+        c,r=min(int(long/3.6),int(abs(wide)/pitch)),min(int(tall/3.4),int(h/pitch/1.05))
+        if c<2 or r<2: continue
+        at=lambda u:(np.interp(u,np.linspace(0,1,len(b)),b),np.interp(u,np.linspace(0,1,len(b)),z),np.interp(u,np.linspace(0,1,len(b)),t))
+        for i in range(c):
+            (b0,z0,t0),(b1,z1,t1)=at((i+.27)/c),at((i+.73)/c)
+            for j in range(r): f,g=(j+.3)/r,(j+.72)/r; o.append((f'{k}{dp}',np.array([[b0,z0+(t0-z0)*f],[b1,z1+(t1-z1)*f],[b1,z1+(t1-z1)*g],[b0,z0+(t0-z0)*g]])))
+    return o
 def terraces(i,g,ref,items,S1,ID,step=None,fine=False):
     """A building the outline alone can't describe: slabs cut from the laser surface itself, one above another."""
     from rasterio.features import shapes; from rasterio.transform import from_origin; from scipy import ndimage as nd
@@ -84,9 +97,13 @@ def terraces(i,g,ref,items,S1,ID,step=None,fine=False):
             p=p.buffer(1.1,join_style=2).buffer(-1.1,join_style=2).simplify(1.1)
             if p.geom_type=='Polygon' and p.area>4: yield p
     from rasterio.features import geometry_mask
+    slab=[]          # levels of the same shape are one wall, not a stack
     for n,z in enumerate(lev):
-        hi=lev[n+1] if n+1<len(lev) else top
-        for p in regions(z,n==0):
+        R=list(regions(z,n==0)); u=shapely.unary_union(R) if R else shapely.Polygon()
+        if slab and slab[-1][2].symmetric_difference(u).area<.16*max(1,slab[-1][2].area): slab[-1][1]=lev[n+1] if n+1<len(lev) else top; continue
+        slab.append([z,lev[n+1] if n+1<len(lev) else top,u,R])
+    for z,hi,_,R in slab:
+        for p in R:
             inside=~geometry_mask([p],s.shape,tr)&m; v=s[inside]; t=hi if (v>hi).sum()>(3 if fine else 6) else float(np.percentile(v,95 if fine else 90)) if len(v) else hi
             q=np.array(shapely.geometry.polygon.orient(p,1).exterior.coords)[:-1]; L=len(q); b,d=conv(q[:,0],q[:,1]); b=around(b,ref); j=np.roll(np.arange(L),-1); e=q[j]-q; ln=np.hypot(*e.T)+1e-9; out=np.c_[e[:,1],-e[:,0]]/ln[:,None]; sun=out[:,0]*np.sin(LIGHT)+out[:,1]*np.cos(LIGHT); face=(out*(q-[CX,CY])).sum(1)<0
             z_,t_=tilt(np.full(L,z),d),tilt(np.full(L,t),d); tn=['p' if u>.35 else 'q' if u>-.35 else 's' for u in sun]; same=[face[k] and face[k-1] and tn[k]==tn[k-1] and (out[k]*out[k-1]).sum()>.8 for k in range(L)]; go=[k for k in range(L) if face[k] and not same[k]]; W=[]
@@ -94,21 +111,10 @@ def terraces(i,g,ref,items,S1,ID,step=None,fine=False):
                 r=[k]; c=(k+1)%L
                 while same[c] and c!=k: r.append(c); c=(c+1)%L
                 r.append((r[-1]+1)%L); W.append((d[r].mean(),f'w{dp} '+tn[k],np.r_[np.c_[b[r],z_[r]],np.c_[b[r],t_[r]][::-1]]))
+                if hi-z>9 and D<2900: W+=[(d[r].mean()-.01,c_,f_) for c_,f_ in lights(b[r],z_[r],t_[r],hi-z,float(ln[k])*(len(r)-1),dp)]
             P+=[(c,f) for _,c,f in sorted(W,key=lambda w:-w[0])]
             if t<EYE: P.append((f'w{dp} m',np.c_[b,t_]))
     items.append((D,[x for x in P if x[1][:,1].max()>LOW])); return True
-def crane(i,m,items):
-    """Finnieston Crane: its side view as the laser found it, because looking down hides the gap under the jib. Metres along the jib from the middle, and above sea level."""
-    u=np.array([.9127,-.4085]); v=np.array([.4085,.9127]); c=np.array([m['cE'],m['cN']]); D=float(np.hypot(*(c-[CX,CY]))); dp=dep(D); P=[]
-    def face(side,t,cls):
-        q=np.array([c+a*u+t*v for a,_ in side]); b,d=conv(q[:,0],q[:,1]); P.append((f'w{dp} {cls}',np.c_[around(b,b[0]),tilt(np.array([z for _,z in side]),d)]))
-    leg=lambda a,b:[(a,6),(a,44),(a+1.6,44),(a+1.6,6)]; brace=lambda z0,z1:[(-10.5,z0),(3.2,z1),(3.2,z1+.8),(-10.5,z0+.8)]; back=lambda z0,z1:[(-10.5,z1),(3.2,z0),(3.2,z0+.8),(-10.5,z1+.8)]
-    jib=[(-32,50),(-12,47),(4,47),(47,52.5),(47,56.3),(6,57.5),(-9,58),(-17,62),(-32,62)]
-    for t,k in((-6.5,'s'),(7.5,'q')):
-        for a in(-10.8,2): face(leg(a,0),t,k)
-        for z in(6,18.5,31): face(brace(z,z+12.5),t,k); face(back(z,z+12.5),t,k)
-        face([(-11,43),(-11,47),(3.6,47),(3.6,43)],t,k)
-    face(jib,-3.5,'s'); face(jib,3.5,'q'); items.append((D,P))
 def lobes(x,y,rx,ry,n,rg,flat=True):
     """A leafy outline: n rounded clumps of leaves around a crown, uneven, and flatter underneath."""
     th=(np.arange(n)+rg.uniform(-.2,.2,n))*2*np.pi/n+rg.uniform(0,6.28); th=np.sort(th%(2*np.pi)); gap=np.diff(np.r_[th,th[0]+2*np.pi]); mid=th+gap/2; r=1-np.minimum(.24,1.35/n)*rg.uniform(.7,1.2,n)
@@ -155,11 +161,12 @@ def city():
                 items.append((D+(0 if k else .5),[(f'w{i} q' if RINGS[r]<SPLIT-1 else f'w{i} h',poly)]))
     B=pickle.load(open('bld.pkl','rb')); S=pickle.load(open('solids.pkl','rb')); hits=np.load('vis.npz')['hits']; own=shapely.Point(CX,CY); done=set(); n=0
     S1=(np.load('dsm1.npy',mmap_mode='r'),np.load('dtm1.npy',mmap_mode='r')); M=pickle.load(open('marks.pkl','rb')) if os.path.exists('marks.pkl') else dict(ids={}); thin=set(); nt=0; m_={m['i']:m['key'] for m in M.get('L',[])}
+    import landmarks; drawn=landmarks.draw_all(items,B,M,S)          # one by one; the map outlines they replace are left out below
     for r in S['b']:
         g=B['g'][r['i']]; d=B['d'][r['i']]
+        if r['i'] in drawn: continue
         if hits[r['i']+1]<(3 if d<1500 else 6) or g.distance(own)<20: continue
         fine=r['i'] in M['ids']; big=g.area/g.length>=8.5 or r['hi']-r['lo']>=8
-        if m_.get(r['i'])=='finnieston-crane': crane(r['i'],next(m for m in M['L'] if m['i']==r['i']),items); continue
         if fine or big and r['top']-r['lo']>5 and g.area>250 and d<2900:
             c=g.centroid
             if terraces(r['i'],g,conv(c.x,c.y)[0][0],items,S1,i1,M['ids'].get(r['i']),fine): nt+=1; continue
@@ -183,6 +190,6 @@ def city():
     for _,P in items:
         for c,q in P:
             if isinstance(q,tuple): T.curve(c,*q); continue
-            T.add(c,q,True,.6 if c[0]=='t' or c.endswith('h') else 0)
+            T.add(c,q,c[0] not in 'xz',.6 if c[0]=='t' or c[0]=='w' and c.endswith('h') else 0)
     save('city',T,styles()); print(time.time()-t); return T
 if __name__=='__main__': city()
