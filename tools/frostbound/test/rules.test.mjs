@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { buildLevel } from '../../../games/frostbound/js/level.js';
 import { Run } from '../../../games/frostbound/js/sim.js';
 import { SCORE_KEYS, Scores } from '../../../games/frostbound/js/storage.js';
+import { Cues } from '../../../games/frostbound/js/cues.js';
 import { createBot, play } from './bot.mjs';
 
 const none = { left: false, right: false, jump: false, jumpPressed: false, wandPressed: false };
@@ -145,6 +146,121 @@ test('shattering one freezes the others close by, and a creature that comes back
   assert.equal(run.score, 100);
 });
 
+test('a creature she needs comes back even if she waits right where it was, and gives her a moment', () => {
+  for (const id of new Run(buildLevel()).enemies.filter((e) => e.returns).map((e) => e.id)) for (const dx of [-20, 0, 20]) {
+    const run = new Run(buildLevel());
+    const e = run.enemies[id];
+    run.enemies = run.enemies.filter((x) => x === e);
+    run.player.x = e.homeX - 5 + dx;
+    run.player.y = e.homeY + e.h - 20;
+    run.player.invulnerable = 0;
+    e.alive = false;
+    e.away = 3;
+    steps(run, 60 * 3 + 5);
+    assert.ok(e.alive && e.arriving > 0, `${e.kind} at ${dx}`);
+    assert.ok(Math.abs(e.x + e.w / 2 - run.player.x - 5) > 16, 'not on top of her');
+    steps(run, 45);
+    assert.equal(run.player.hearts, 3, 'harmless while it appears');
+  }
+});
+
+test('hold the wand and let go: one blast freezes everything ahead for longer and breaks nothing', () => {
+  const run = new Run(buildLevel());
+  const [a, b, c] = run.enemies.filter((e) => e.kind === 'penguin');
+  run.enemies = [a, b, c];
+  const p = run.player;
+  p.x = 24 * 16;
+  for (const [e, dx] of [[a, 60], [b, 110], [c, 160]]) Object.assign(e, { x: p.x + dx, y: 14 * 16 - e.h, homeX: p.x + dx, range: 0 });
+  p.invulnerable = 99;
+  const seen = [];
+  const go = (n, x) => { for (let i = 0; i < n; i++) { run.step({ ...none, ...x, wandPressed: !!x.wand && i === 0 }, 1 / 60); seen.push(...run.events.map((e) => e.type)); run.events.length = 0; } };
+  go(60, { wand: true });
+  assert.ok(a.frozen > 0 && !b.frozen, 'the press itself still casts one spell');
+  assert.deepEqual(seen.filter((t) => t === 'charged'), ['charged']);
+  assert.ok(!seen.includes('blast'));
+  go(60, {});
+  assert.equal(seen.filter((t) => t === 'blast').length, 1);
+  for (const e of [a, b, c]) assert.ok(e.alive && e.frozen > 5, `${e.frozen}`);
+  assert.equal(run.score, 0);
+  seen.length = 0;
+  go(30, { wand: true });
+  go(60, {});
+  assert.ok(!seen.includes('blast'), 'letting go early does nothing');
+});
+
+test('riding a sidekick: higher jumps, off again on the same button or a hit, and nothing to ride without one', () => {
+  const top = (pet, press) => {
+    const run = new Run(buildLevel());
+    run.enemies = [];
+    run.pet = pet;
+    if (press) run.step({ ...none, ridePressed: true }, 1 / 60);
+    let y = 1e9;
+    for (let i = 0; i < 70; i++) { run.step({ ...none, jump: true, jumpPressed: i === 0 }, 1 / 60); y = Math.min(y, run.player.y); }
+    return 14 * 16 - 20 - y;
+  };
+  assert.ok(top(true, true) > 60 && top(true, false) < 46 && top(false, true) < 46);
+  const { run, p } = near('penguin', 6);
+  run.pet = true;
+  p.riding = true;
+  steps(run, 3);
+  assert.equal(p.hearts, 2);
+  assert.ok(!p.riding);
+  steps(run, 60);
+  run.step({ ...none, ridePressed: true }, 1 / 60);
+  assert.ok(run.player.riding);
+  run.step({ ...none, ridePressed: true }, 1 / 60);
+  assert.ok(!run.player.riding);
+});
+
+test('getting hurt loses the charge', () => {
+  const run = new Run(buildLevel());
+  run.enemies = [];
+  run.step({ ...none, wandPressed: true, wand: true }, 1 / 60);
+  steps(run, 60, { wand: true });
+  run.player.stunned = 0.1;
+  steps(run, 30, { wand: true });
+  steps(run, 5);
+  assert.ok(!run.bolts.some((b) => b.big));
+});
+
+test('the first penguin teaches freezing, then climbing. Shattering waits for another creature', () => {
+  const run = new Run(buildLevel());
+  const cues = new Cues();
+  const p = run.player;
+  const go = (n, c = none) => { for (let i = 0; i < n; i++) { run.step({ ...none, ...c }, 1 / 60); cues.update(run); run.events.length = 0; } return cues.now; };
+  const { step, penguin, flake } = run.level.lessons;
+  p.invulnerable = 999;
+  assert.equal(go(1), 'move');
+  assert.equal(go(40, { right: true }), null);
+  p.x = step.x - 40;
+  assert.equal(go(1), 'jump');
+  Object.assign(p, { x: step.x + 10, y: step.y - 20 });
+  assert.equal(go(2), null);
+  const e = run.enemies[penguin];
+  Object.assign(p, { x: e.homeX - 85, y: e.homeY + e.h - 20, facing: 1 });
+  assert.equal(go(2), 'freeze');
+  go(1, { wandPressed: true });
+  go(40);
+  assert.ok(e.frozen > 0);
+  assert.equal(cues.now, 'climb');
+  e.frozen = 0.01;
+  Object.assign(p, { x: e.x - 40, facing: 1 });
+  assert.equal(go(3), 'freeze', 'it thawed, so freeze it again');
+  run.taken.add(flake);
+  go(2);
+  const next = run.enemies.find((x) => x.kind === 'penguin' && x !== e);
+  Object.assign(p, { x: next.x - 40, y: next.y + next.h - 20, facing: 1 });
+  assert.equal(go(2), null);
+  next.frozen = 4;
+  assert.equal(go(1), 'shatter');
+  go(1, { wandPressed: true });
+  assert.equal(go(40), null);
+  assert.ok(!next.alive);
+  const ice = run.icicles[run.level.lessons.icicle];
+  Object.assign(p, { x: ice.x - 60, y: 14 * 16 - 20 });
+  assert.equal(go(1), 'icicle');
+});
+
 test('being knocked into a pit costs one heart, not two', () => {
   const run = new Run(buildLevel());
   const e = run.enemies.find((x) => x.kind === 'penguin' && x.x > 110 * 16);
@@ -272,7 +388,8 @@ test('the finish adds its bonuses once', () => {
 
 test('a bot can finish the whole level, with the wand and by jumping', () => {
   for (const stomps of [false, true]) {
-    const run = play(new Run(buildLevel()), createBot({ stomps }));
+    // Jumping on everything is reckless, so that one plays Adventure, where hearts don't run out.
+    const run = play(new Run(buildLevel(), stomps ? 'adventure' : 'classic'), createBot({ stomps }));
     console.log(`  ${stomps ? 'jumping' : 'wand'}: ${run.phase}, ${run.time.toFixed(1)} s, ${run.player.hearts} hearts, ${run.taken.size} snowflakes, ${run.enemies.filter((e) => !e.alive).length} enemies, score ${run.score}, x ${(run.player.x / 16).toFixed(1)}`);
     assert.equal(run.phase, 'won');
   }

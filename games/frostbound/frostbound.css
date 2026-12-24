@@ -37,6 +37,8 @@ main{max-width:none;padding:0}
 .pad svg{width:38px;fill:#f3f8fa;display:block;margin:auto}
 .pad [data-act=jump]{background:#8a4048;border-color:#e59a9f}
 .pad [data-act=jump].on{background:#d2555f}
+#game:not(.has-pet) [data-act=ride]{display:none}
+#game[data-cue=ride] [data-act=ride],#game[data-cue=move] [data-act=right],#game[data-cue=jump] [data-act=jump],#game[data-cue=climb] [data-act=jump],#game[data-cue=freeze] [data-act=wand],#game[data-cue=shatter] [data-act=wand]{border-color:#ffe08a}
 /* Phones on their side: buttons beside the picture */
 .touch.in-game:not(.tall) #stage{inset:0 calc(var(--r) + 136px) 0 calc(var(--l) + 136px)}
 .touch:not(.tall) .pad{bottom:max(16px,env(safe-area-inset-bottom))}
@@ -56,7 +58,15 @@ main{max-width:none;padding:0}
 .tall #pad-move{left:max(14px,var(--l))}
 .tall #pad-act{right:max(14px,var(--r))}
 .tall .pad button{height:92px;width:min(82px,20vw)}
-.tall #pad-act [data-act=jump]{margin-top:-26px;margin-bottom:26px}
+.tall #pad-act{display:none;grid-template-columns:auto auto}
+.touch.tall.in-game #pad-act{display:grid}
+.tall #pad-act [data-act=ride]{grid-area:1/1;height:58px}
+.tall #pad-act [data-act=wand]{grid-column:1}
+.tall #pad-act [data-act=jump]{grid-column:2;margin-top:-26px;margin-bottom:26px}
+
+#sound-note{position:absolute;z-index:2;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:6px 14px;width:max-content;max-width:min(90%,22em);background:#182b46;text-align:center}
+.touch:not(.tall) #sound-note{max-width:calc(100% - 300px)}
+.tall #sound-note{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 108px + 56.25vw)}
 
 /* While playing, the game takes the whole window, so nothing scrolls under a thumb. */
 .frostbound-playing,.frostbound-playing body{overflow:hidden;overscroll-behavior:none}
@@ -85,6 +95,10 @@ main{max-width:none;padding:0}
 .modes button{display:grid;align-content:start;gap:6px;padding:14px 16px;text-align:left}
 .modes b{font-weight:400;font-size:32px;color:#e3cd92}
 .modes span{font-size:21px;line-height:1.15}
+.demo{display:grid;grid-template-columns:232px minmax(0,1fr);gap:22px;align-items:center;min-height:232px}
+.demo canvas{width:232px;height:232px;image-rendering:pixelated;border:3px solid #6689ab}
+#help-text{min-height:3.6em}
+#help-count{margin-top:10px;color:#a4dcee}
 .tabs button[aria-pressed=true],#crowns [aria-pressed=true]{background:#e3cd92;border-color:#fff3cf;color:#141d31}
 .panel [aria-pressed=false][id^=sound]{background:#182b46;color:#a9cde2}
 #crowns h3{font:400 28px/1 "Jersey 10",Overpass,sans-serif;margin:0 0 8px}
@@ -124,6 +138,11 @@ main{max-width:none;padding:0}
 .cast p{margin:0;font-size:17px}
 footer{padding-left:5vw;padding-right:5vw}
 .tall .modes{grid-template-columns:minmax(0,1fr)}
+@media(max-width:560px){
+.demo{grid-template-columns:minmax(0,1fr);justify-items:center}
+.demo>div{width:100%}
+.demo canvas{width:174px;height:174px}
+}
 @media(max-width:760px){
 .below{grid-template-columns:minmax(0,1fr);padding-top:40px}
 .top h1{font-size:17px}
@@ -155,4 +174,8 @@ footer{padding-left:5vw;padding-right:5vw}
 .pets button{padding:8px 2px}
 .pets .pic{width:62px;height:50px}
 .card:not(.wide){width:min(100%,460px)}
+.demo{grid-template-columns:174px minmax(0,1fr);min-height:0}
+.demo canvas{width:174px;height:174px}
+#pause .card{grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,520px)}
+#pause h2,#pause-note,#pause .main{grid-column:1/-1}
 }

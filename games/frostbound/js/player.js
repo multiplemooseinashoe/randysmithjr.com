@@ -19,7 +19,9 @@ export function createPlayer(x, feet) {
         stunned: 0,
         cooldown: 0,
         casting: 0,
+        charge: 0,
         perched: false,
+        riding: false,
         stride: 0,
     };
 }
@@ -41,7 +43,7 @@ export function stepPlayer(level, p, c, dt) {
         p.vx = toward(p.vx, dir * PLAYER.speed, rate * dt);
     }
     if (p.buffer > 0 && p.stunned <= 0 && (p.grounded || p.coyote > 0)) {
-        p.vy = -PLAYER.jump;
+        p.vy = -(p.riding ? PLAYER.rideJump : PLAYER.jump);
         p.buffer = 0;
         p.coyote = 0;
         p.jumping = true;

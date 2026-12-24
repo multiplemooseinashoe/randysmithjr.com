@@ -1,6 +1,6 @@
-import { ADVENTURE, ENDING, PLAYER, RETURN_AFTER, SCORE, TILE, WAND } from './config.js';
+import { ADVENTURE, ARRIVE, BLAST, ENDING, PLAYER, RETURN_AFTER, SCORE, TILE, WAND } from './config.js';
 import { createEnemy, stepEnemy, type Enemy } from './enemies.js';
-import type { HintId, Level } from './level.js';
+import type { Level } from './level.js';
 import { floorAt, overlaps, solidAt } from './physics.js';
 import { createPlayer, stepPlayer, type Controls, type Player } from './player.js';
 
@@ -9,7 +9,7 @@ export type PlayMode = 'classic' | 'adventure';
 export type SimEvent =
   | { type: 'jump' | 'land' | 'hurt' | 'respawn' | 'checkpoint' | 'gate' | 'down'; x: number; y: number }
   | { type: 'freeze'; x: number; y: number; kind: Enemy['kind'] }
-  | { type: 'cast' | 'fizzle' | 'thaw' | 'icicle' | 'return'; x: number; y: number }
+  | { type: 'cast' | 'fizzle' | 'thaw' | 'icicle' | 'return' | 'charged' | 'blast' | 'blastEnd' | 'mount' | 'dismount'; x: number; y: number }
   | { type: 'flake'; x: number; y: number; points: number }
   | { type: 'defeat'; x: number; y: number; points: number; shattered: boolean; kind: Enemy['kind'] };
 
@@ -18,6 +18,8 @@ export interface Bolt {
   y: number;
   dir: 1 | -1;
   travelled: number;
+  /** The charged kind. */
+  big: boolean;
 }
 
 export interface Icicle {
@@ -53,6 +55,8 @@ export class Run {
   checkpoint = -1;
   bonuses: Bonuses | null = null;
   events: SimEvent[] = [];
+  /** Whether a sidekick came along, so there's something to ride. */
+  pet = false;
   /** Remembers a wand press that came a moment before the cooldown ended. */
   private wish = 0;
 
@@ -68,13 +72,6 @@ export class Run {
 
   get finished(): boolean {
     return this.phase === 'over' || this.phase === 'won';
-  }
-
-  /** The sign the player is standing near, if any. */
-  get hint(): HintId | null {
-    const x = this.player.x + this.player.w / 2;
-    for (const s of this.level.signs) if (Math.abs(s.x - x) < 40 && Math.abs(s.y - this.player.y) < 72) return s.hint;
-    return null;
   }
 
   step(c: Controls, dt: number): void {
@@ -95,6 +92,7 @@ export class Run {
     }
 
     this.time += dt;
+    if (c.ridePressed) this.ride();
     const feetBefore = p.y + p.h;
     const moved = stepPlayer(this.level, p, c, dt);
     if (moved) this.emit(moved);
@@ -102,6 +100,7 @@ export class Run {
     if (c.wandPressed) this.wish = 0.15;
     this.wish -= dt;
     if (this.wish > 0 && p.cooldown <= 0 && p.stunned <= 0) this.cast();
+    this.charge(c, dt);
 
     for (const e of this.enemies) {
       if (!e.alive) {
@@ -136,22 +135,68 @@ export class Run {
     this.wish = 0;
     p.cooldown = WAND.cooldown;
     p.casting = 0.2;
-    const bolt: Bolt = { x: p.x + p.w / 2 + p.facing * 8, y: p.y + 9, dir: p.facing, travelled: 0 };
+    const bolt: Bolt = { x: p.x + p.w / 2 + p.facing * 8, y: p.y + 9, dir: p.facing, travelled: 0, big: false };
     this.bolts.push(bolt);
     this.events.push({ type: 'cast', x: bolt.x, y: bolt.y });
   }
 
+  /** She can get on when she's standing, and off at any time. */
+  private ride() {
+    const p = this.player;
+    if (p.stunned > 0 || (!p.riding && !(this.pet && p.grounded))) return;
+    p.riding = !p.riding;
+    this.events.push({ type: p.riding ? 'mount' : 'dismount', x: p.x + p.w / 2, y: p.y + p.h });
+  }
+
+  /** The first press casts as usual. Keep holding and a blast builds up, ready when she lets go. */
+  private charge(c: Controls, dt: number) {
+    const p = this.player;
+    if (p.stunned > 0) p.charge = 0;
+    else if (c.wandPressed) p.charge = dt;
+    else if (c.wand && p.charge > 0) {
+      const before = p.charge;
+      p.charge += dt;
+      if (before < BLAST.charge && p.charge >= BLAST.charge) this.events.push({ type: 'charged', x: p.x + p.w / 2, y: p.y + 9 });
+    } else if (p.charge > 0) {
+      if (p.charge >= BLAST.charge) this.blast();
+      p.charge = 0;
+    }
+  }
+  private blast() {
+    const p = this.player;
+    p.cooldown = WAND.cooldown;
+    p.casting = 0.3;
+    const bolt: Bolt = { x: p.x + p.w / 2 + p.facing * 10, y: p.y + 9, dir: p.facing, travelled: 0, big: true };
+    this.bolts.push(bolt);
+    this.events.push({ type: 'blast', x: bolt.x, y: bolt.y });
+  }
+  /** Freezes everything it touches for longer, and carries on through. */
+  private stepBlast(b: Bolt): boolean {
+    const box = { x: b.x - BLAST.size / 2, y: b.y - BLAST.size / 2, w: BLAST.size, h: BLAST.size };
+    for (const e of this.enemies) {
+      if (!e.alive || !overlaps(box, e) || e.frozen > BLAST.freeze - 0.5) continue;
+      e.frozen = BLAST.freeze;
+      e.arriving = 0;
+      this.events.push({ type: 'freeze', x: e.x + e.w / 2, y: e.y + e.h / 2, kind: e.kind });
+    }
+    if (b.travelled < BLAST.range && !solidAt(this.level, b.x, b.y)) return true;
+    this.events.push({ type: 'blastEnd', x: b.x, y: b.y });
+    return false;
+  }
+
   private stepBolts(dt: number) {
     this.bolts = this.bolts.filter((b) => {
-      const move = WAND.speed * dt;
+      const move = (b.big ? BLAST.speed : WAND.speed) * dt;
       b.x += b.dir * move;
       b.travelled += move;
+      if (b.big) return this.stepBlast(b);
       const box = { x: b.x - 4, y: b.y - 4, w: 8, h: 8 };
       for (const e of this.enemies) {
         if (!e.alive || !overlaps(box, e)) continue;
         if (e.frozen > 0) this.defeat(e, true);
         else {
           e.frozen = WAND.freeze;
+          e.arriving = 0;
           this.events.push({ type: 'freeze', x: e.x + e.w / 2, y: e.y + e.h / 2, kind: e.kind });
         }
         return false;
@@ -186,17 +231,19 @@ export class Run {
   private bringBack(e: Enemy, dt: number) {
     if (!e.returns) return;
     e.away -= dt;
-    // Never right on top of her.
-    if (e.away > 0 || Math.abs(e.homeX - this.player.x) < 56) return;
-    const fresh = createEnemy(this.level.enemies[e.id]);
-    Object.assign(e, fresh, { paid: true });
-    this.events.push({ type: 'return', x: e.homeX, y: e.homeY + e.h / 2 });
+    if (e.away > 0) return;
+    // At the far end of its patrol, so it can come back even while she stands there waiting.
+    const side = this.player.x + this.player.w / 2 > e.homeX ? -1 : 1;
+    Object.assign(e, createEnemy(this.level.enemies[e.id]), { paid: true, arriving: ARRIVE, facing: side });
+    if (e.kind === 'sprite') e.phase = side > 0 ? 0 : Math.PI;
+    e.x += side * e.range;
+    this.events.push({ type: 'return', x: e.x + e.w / 2, y: e.y + e.h / 2 });
   }
 
   private touchEnemies(feetBefore: number) {
     const p = this.player;
     for (const e of this.enemies) {
-      if (!e.alive || e.frozen > 0 || !overlaps(p, e)) continue;
+      if (!e.alive || e.frozen > 0 || e.arriving > 0 || !overlaps(p, e)) continue;
       // Coming down on its head counts, with a few pixels of mercy.
       if (p.vy > 0 && feetBefore <= e.y + 8) {
         this.defeat(e, false);
@@ -220,6 +267,7 @@ export class Run {
     for (const n of this.enemies) {
       if (!n.alive || n.frozen > 0 || Math.hypot(n.x + n.w / 2 - e.x - e.w / 2, n.y + n.h / 2 - e.y - e.h / 2) > WAND.shards) continue;
       n.frozen = WAND.freeze;
+      n.arriving = 0;
       this.events.push({ type: 'freeze', x: n.x + n.w / 2, y: n.y + n.h / 2, kind: n.kind });
     }
   }
@@ -231,6 +279,7 @@ export class Run {
     p.invulnerable = PLAYER.invulnerable;
     if (this.loseHeart()) return;
     p.stunned = PLAYER.knockback;
+    p.riding = false;
     p.vx = p.x + p.w / 2 < fromX ? -70 : 70;
     p.vy = -95;
     p.jumping = false;
@@ -301,6 +350,7 @@ export class Run {
     this.phase = 'entering';
     this.phaseTime = 0;
     this.player.invulnerable = 0;
+    this.player.riding = false;
     this.bolts = [];
     const time = this.adventure ? 0 : Math.min(SCORE.maxTime, Math.max(0, SCORE.parTime - Math.floor(this.time)) * SCORE.perSecond);
     this.bonuses = {

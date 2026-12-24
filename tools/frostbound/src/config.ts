@@ -18,6 +18,8 @@ export const PLAYER = {
   maxFall: 235,
   // The first draft of the spec had 165, which can't clear a two-tile step.
   jump: 200,
+  /** On her sidekick's back: a bit over four tiles, up from two and a half. */
+  rideJump: 245,
   jumpCut: 70,
   stompBounce: 130,
   coyote: 0.1,
@@ -28,11 +30,15 @@ export const PLAYER = {
 };
 
 export const WAND = { speed: 180, cooldown: 0.35, range: 96, freeze: 4, thawWarning: 1.2, shards: 46 };
+/** Holding the wand for `charge` seconds and letting go. It freezes everything it passes and never breaks ice. */
+export const BLAST = { charge: 0.8, speed: 210, range: 190, size: 22, freeze: 7 };
 
 /** Adventure Mode: nobody loses, and everything that chases you is slower. */
 export const ADVENTURE = { enemySpeed: 0.75 };
 /** Seconds a creature that serves as a step takes to come back. */
-export const RETURN_AFTER = 6;
+export const RETURN_AFTER = 3;
+/** Once it's back, seconds before it moves or can touch anyone. */
+export const ARRIVE = 1;
 /** The palace ending, in seconds after she reaches the gate. */
 export const ENDING = { walk: 1.1, windows: 2.7, spiral: 3.8, total: 8.4 };
 

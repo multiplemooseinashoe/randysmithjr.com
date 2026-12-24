@@ -9,6 +9,10 @@ export interface Controls {
   jump: boolean;
   jumpPressed: boolean;
   wandPressed: boolean;
+  /** Still held down. */
+  wand?: boolean;
+  /** Get on the sidekick, or off it. */
+  ridePressed?: boolean;
 }
 
 export interface Player extends Body {
@@ -22,8 +26,12 @@ export interface Player extends Body {
   stunned: number;
   cooldown: number;
   casting: number;
+  /** Seconds the wand has been held since the last press, or 0. */
+  charge: number;
   /** Standing on a frozen creature. */
   perched: boolean;
+  /** On her sidekick's back. */
+  riding: boolean;
   /** Distance walked, for the run cycle. */
   stride: number;
 }
@@ -47,7 +55,9 @@ export function createPlayer(x: number, feet: number): Player {
     stunned: 0,
     cooldown: 0,
     casting: 0,
+    charge: 0,
     perched: false,
+    riding: false,
     stride: 0,
   };
 }
@@ -70,7 +80,7 @@ export function stepPlayer(level: Level, p: Player, c: Controls, dt: number): 'j
   }
 
   if (p.buffer > 0 && p.stunned <= 0 && (p.grounded || p.coyote > 0)) {
-    p.vy = -PLAYER.jump;
+    p.vy = -(p.riding ? PLAYER.rideJump : PLAYER.jump);
     p.buffer = 0;
     p.coyote = 0;
     p.jumping = true;

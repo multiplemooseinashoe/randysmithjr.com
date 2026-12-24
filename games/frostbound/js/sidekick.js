@@ -1,4 +1,4 @@
-// A companion that only follows. It never touches the run, so it can't help or hurt.
+// A companion that follows, and carries her when she gets on. The riding rules are in sim.ts.
 import { floorAt, solidAt } from './physics.js';
 /** Every animal there is. Each needs a matching set of sprites in art.ts and a button in the picker. */
 export const KINDS = ['dog', 'cheetah', 'moose', 'bison', 'bat'];
@@ -25,6 +25,8 @@ export function saveSidekick(kind) {
 }
 /** How far behind each one likes to be, in pixels along the path. */
 const GAPS = { dog: 23, cheetah: 27, moose: 26, bison: 25, bat: 23 };
+/** From the ground to where she sits. The bat holds on to her hood instead. */
+export const SEAT = { dog: 5, cheetah: 6, moose: 9, bison: 9, bat: 0 };
 /** How high above her feet the bat flies. */
 const HOVER = 17;
 /** A little faster than the princess, so it catches up. */
@@ -55,6 +57,17 @@ export class Sidekick {
         this.trail = [];
     }
     update(p, dt) {
+        if (p.riding) {
+            this.x = p.x + p.w / 2;
+            this.feet = p.y + p.h - (this.flies ? 22 : 0);
+            this.facing = p.facing;
+            this.grounded = p.grounded;
+            this.moving = Math.abs(p.vx) > 8;
+            this.stride = p.stride;
+            this.idle = 0;
+            this.trail = [];
+            return;
+        }
         if (this.flies)
             return this.fly(p, dt);
         const GAP = this.gap;

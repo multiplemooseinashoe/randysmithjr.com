@@ -23,6 +23,7 @@ export function createEnemy(spawn) {
         range: spawn.range,
         returns: spawn.returns,
         away: 0,
+        arriving: 0,
         paid: false,
         phase: spawn.id,
         stride: 0,
@@ -52,6 +53,10 @@ export function stepEnemy(level, e, target, dt, speed = 1) {
             e.vy = Math.min(PLAYER.maxFall, e.vy + PLAYER.gravity * dt);
             moveBody(level, e, dt);
         }
+        return;
+    }
+    if (e.arriving > 0) {
+        e.arriving = Math.max(0, e.arriving - dt);
         return;
     }
     dt *= speed;

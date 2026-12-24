@@ -503,6 +503,29 @@ function logo(text: string, scale: number): HTMLCanvasElement {
   return c;
 }
 
+/** The charged blast: a snowflake the size of the princess, in a ball of cold light. */
+function blast(frame: number): HTMLCanvasElement {
+  const [c, g] = canvas(23, 23);
+  const at = (x: number, y: number, color: string) => {
+    g.fillStyle = color;
+    g.fillRect(11 + x, 11 + y, 1, 1);
+  };
+  for (let y = -11; y <= 11; y++)
+    for (let x = -11; x <= 11; x++) {
+      const d = Math.hypot(x, y);
+      if (d < 11.3) at(x, y, d > 10.2 ? COLORS.d : d > 8.6 ? COLORS.b : (x + y + frame) & 1 && d > 6 ? '#7cc0de' : COLORS.f);
+    }
+  for (let i = 1; i <= 9; i++) for (const [x, y] of [[i, 0], [-i, 0], [0, i], [0, -i]]) at(x, y, '#ffffff');
+  for (let i = 1; i <= 6; i++) for (const sx of [-1, 1]) for (const sy of [-1, 1]) at(i * sx, i * sy, '#ffffff');
+  const tip = frame ? 5 : 6;
+  for (const s of [-1, 1]) for (const k of [-1, 1]) for (let i = 1; i < 3; i++) {
+    at((tip + i) * s, i * k, '#ffffff');
+    at(i * k, (tip + i) * s, '#ffffff');
+  }
+  at(0, 0, '#ffffff');
+  return c;
+}
+
 export function buildArt() {
   const enemy = (frames: Grid[], extra: Record<string, Grid> = {}) => ({
     walk: frames.map((f) => paint(f)),
@@ -565,6 +588,7 @@ export function buildArt() {
     heart: paint(HEART),
     heartEmpty: paint(HEART, COLORS.k, () => '#3a4f6c'),
     bolt: BOLT.map((b) => paint(b, null)),
+    blast: [blast(0), blast(1)],
     icicle: paint(ICICLE, '#2f6490'),
     lanternOff: paint(LANTERN_OFF),
     lanternOn: paint(LANTERN_ON),

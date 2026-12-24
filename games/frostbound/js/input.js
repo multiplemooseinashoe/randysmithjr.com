@@ -1,8 +1,8 @@
 import { DEAD_ZONE } from './config.js';
-export const ACTIONS = ['left', 'right', 'jump', 'wand', 'pause'];
+export const ACTIONS = ['left', 'right', 'jump', 'wand', 'ride', 'pause'];
 const KEYS = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-    Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyX: 'wand', KeyJ: 'wand', Escape: 'pause', KeyP: 'pause',
+    Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyX: 'wand', KeyJ: 'wand', KeyC: 'ride', KeyK: 'ride', Escape: 'pause', KeyP: 'pause',
 };
 const MAPS_KEY = 'frostbound:v1:padMaps';
 const down = (p, i) => !!p.buttons[i]?.pressed;
@@ -24,6 +24,7 @@ export class Input {
         this.pad = new Set();
         this.latched = false;
         this.wandLatched = false;
+        this.rideLatched = false;
         this.padIndex = null;
         this.lastButtons = new Map();
         this.lastMenu = new Set();
@@ -37,7 +38,7 @@ export class Input {
             const saved = JSON.parse(localStorage.getItem(MAPS_KEY) ?? '{}');
             if (saved && typeof saved === 'object')
                 for (const [id, map] of Object.entries(saved))
-                    if (map && ACTIONS.every((a) => map[a] && ('button' in map[a] || 'axis' in map[a])))
+                    if (map && ACTIONS.every((a) => (a === 'ride' && !map[a]) || (map[a] && ('button' in map[a] || 'axis' in map[a]))))
                         this.maps[id] = map;
         }
         catch {
@@ -95,6 +96,8 @@ export class Input {
                 this.latched = true;
             if (a === 'wand' && !this.keys.has('wand'))
                 this.wandLatched = true;
+            if (a === 'ride')
+                this.rideLatched = true;
             this.keys.add(a);
             return;
         }
@@ -123,6 +126,8 @@ export class Input {
                 this.latched = true;
             if (action === 'wand' && this.touches.get(pointer) !== 'wand')
                 this.wandLatched = true;
+            if (action === 'ride' && this.touches.get(pointer) !== 'ride')
+                this.rideLatched = true;
             this.touches.set(pointer, action);
         }
         else
@@ -137,6 +142,7 @@ export class Input {
     flush() {
         this.latched = false;
         this.wandLatched = false;
+        this.rideLatched = false;
     }
     has(a) {
         if (this.keys.has(a) || this.pad.has(a))
@@ -148,7 +154,7 @@ export class Input {
     }
     /** The controls for one simulation step. Each press is handed over exactly once. */
     read() {
-        const c = { left: this.has('left'), right: this.has('right'), jump: this.has('jump') || this.latched, jumpPressed: this.latched, wandPressed: this.wandLatched };
+        const c = { left: this.has('left'), right: this.has('right'), jump: this.has('jump') || this.latched, jumpPressed: this.latched, wandPressed: this.wandLatched, wand: this.has('wand'), ridePressed: this.rideLatched };
         this.flush();
         return c;
     }
@@ -205,6 +211,7 @@ export class Input {
         }
         const hadJump = this.pad.has('jump');
         const hadWand = this.pad.has('wand');
+        const hadRide = this.pad.has('ride');
         this.pad = this.readPad(p);
         const pause = this.pad.has('pause');
         if (this.playing) {
@@ -212,6 +219,8 @@ export class Input {
                 this.latched = true;
             if (this.pad.has('wand') && !hadWand)
                 this.wandLatched = true;
+            if (this.pad.has('ride') && !hadRide)
+                this.rideLatched = true;
             if (pause && !this.lastPause)
                 this.onPause();
             // Buttons already down when a menu opens shouldn't act in it.
@@ -227,6 +236,8 @@ export class Input {
         if (map) {
             for (const a of ACTIONS) {
                 const s = map[a];
+                if (!s)
+                    continue;
                 if ('button' in s ? down(p, s.button) : s.exact ? Math.abs((p.axes[s.axis] ?? 9) - s.value) < 0.12 : (p.axes[s.axis] ?? 0) * s.value > DEAD_ZONE)
                     out.add(a);
             }
@@ -241,6 +252,8 @@ export class Input {
             out.add('jump');
         if (down(p, 2))
             out.add('wand');
+        if (down(p, 3))
+            out.add('ride');
         if (down(p, 9))
             out.add('pause');
         return out;

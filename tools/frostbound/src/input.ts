@@ -2,15 +2,16 @@ import { DEAD_ZONE } from './config.js';
 import type { Controls } from './player.js';
 
 export type Mode = 'keys' | 'pad' | 'touch';
-export type Action = 'left' | 'right' | 'jump' | 'wand' | 'pause';
+export type Action = 'left' | 'right' | 'jump' | 'wand' | 'ride' | 'pause';
 export type MenuMove = 'next' | 'prev' | 'confirm' | 'back';
 type Source = { button: number } | { axis: number; value: number; exact: boolean };
-export type PadMap = Record<Action, Source>;
+/** Maps saved before there was riding don't have a button for it. */
+export type PadMap = Record<Exclude<Action, 'ride'>, Source> & { ride?: Source };
 
-export const ACTIONS: Action[] = ['left', 'right', 'jump', 'wand', 'pause'];
+export const ACTIONS: Action[] = ['left', 'right', 'jump', 'wand', 'ride', 'pause'];
 const KEYS: Record<string, Action> = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-  Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyX: 'wand', KeyJ: 'wand', Escape: 'pause', KeyP: 'pause',
+  Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyX: 'wand', KeyJ: 'wand', KeyC: 'ride', KeyK: 'ride', Escape: 'pause', KeyP: 'pause',
 };
 const MAPS_KEY = 'frostbound:v1:padMaps';
 const down = (p: Gamepad, i: number) => !!p.buttons[i]?.pressed;
@@ -32,6 +33,7 @@ export class Input {
   private pad = new Set<Action>();
   private latched = false;
   private wandLatched = false;
+  private rideLatched = false;
   private padIndex: number | null = null;
   private lastButtons = new Map<number, string>();
   private lastMenu = new Set<string>();
@@ -46,7 +48,7 @@ export class Input {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(MAPS_KEY) ?? '{}');
       if (saved && typeof saved === 'object')
-        for (const [id, map] of Object.entries(saved)) if (map && ACTIONS.every((a) => map[a] && ('button' in map[a] || 'axis' in map[a]))) this.maps[id] = map as PadMap;
+        for (const [id, map] of Object.entries(saved)) if (map && ACTIONS.every((a) => (a === 'ride' && !map[a]) || (map[a] && ('button' in map[a] || 'axis' in map[a])))) this.maps[id] = map as PadMap;
     } catch {
       // A broken or blocked store only means the default buttons.
     }
@@ -96,6 +98,7 @@ export class Input {
       if (a === 'pause') return this.onPause();
       if (a === 'jump' && !this.keys.has('jump')) this.latched = true;
       if (a === 'wand' && !this.keys.has('wand')) this.wandLatched = true;
+      if (a === 'ride') this.rideLatched = true;
       this.keys.add(a);
       return;
     }
@@ -121,6 +124,7 @@ export class Input {
       this.setMode('touch');
       if (action === 'jump' && this.touches.get(pointer) !== 'jump') this.latched = true;
       if (action === 'wand' && this.touches.get(pointer) !== 'wand') this.wandLatched = true;
+      if (action === 'ride' && this.touches.get(pointer) !== 'ride') this.rideLatched = true;
       this.touches.set(pointer, action);
     } else this.touches.delete(pointer);
   }
@@ -134,6 +138,7 @@ export class Input {
   flush() {
     this.latched = false;
     this.wandLatched = false;
+    this.rideLatched = false;
   }
 
   private has(a: Action): boolean {
@@ -144,7 +149,7 @@ export class Input {
 
   /** The controls for one simulation step. Each press is handed over exactly once. */
   read(): Controls {
-    const c = { left: this.has('left'), right: this.has('right'), jump: this.has('jump') || this.latched, jumpPressed: this.latched, wandPressed: this.wandLatched };
+    const c = { left: this.has('left'), right: this.has('right'), jump: this.has('jump') || this.latched, jumpPressed: this.latched, wandPressed: this.wandLatched, wand: this.has('wand'), ridePressed: this.rideLatched };
     this.flush();
     return c;
   }
@@ -198,11 +203,13 @@ export class Input {
     }
     const hadJump = this.pad.has('jump');
     const hadWand = this.pad.has('wand');
+    const hadRide = this.pad.has('ride');
     this.pad = this.readPad(p);
     const pause = this.pad.has('pause');
     if (this.playing) {
       if (this.pad.has('jump') && !hadJump) this.latched = true;
       if (this.pad.has('wand') && !hadWand) this.wandLatched = true;
+      if (this.pad.has('ride') && !hadRide) this.rideLatched = true;
       if (pause && !this.lastPause) this.onPause();
       // Buttons already down when a menu opens shouldn't act in it.
       this.lastMenu = this.menuButtons(p);
@@ -216,6 +223,7 @@ export class Input {
     if (map) {
       for (const a of ACTIONS) {
         const s = map[a];
+        if (!s) continue;
         if ('button' in s ? down(p, s.button) : s.exact ? Math.abs((p.axes[s.axis] ?? 9) - s.value) < 0.12 : (p.axes[s.axis] ?? 0) * s.value > DEAD_ZONE) out.add(a);
       }
       return out;
@@ -225,6 +233,7 @@ export class Input {
     if (down(p, 15) || x > DEAD_ZONE) out.add('right');
     if (down(p, 0)) out.add('jump');
     if (down(p, 2)) out.add('wand');
+    if (down(p, 3)) out.add('ride');
     if (down(p, 9)) out.add('pause');
     return out;
   }

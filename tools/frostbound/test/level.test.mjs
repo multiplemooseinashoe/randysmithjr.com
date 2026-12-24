@@ -4,6 +4,8 @@ import { buildLevel } from '../../../games/frostbound/js/level.js';
 import { createPlayer, stepPlayer } from '../../../games/frostbound/js/player.js';
 import { createEnemy } from '../../../games/frostbound/js/enemies.js';
 import { overlaps, floorAt, isSolid, solidAt, tileAt } from '../../../games/frostbound/js/physics.js';
+import { plantTrees } from '../../../games/frostbound/js/scenery.js';
+import { BANNERS } from '../../../games/frostbound/js/details.js';
 import { TILE } from '../../../games/frostbound/js/config.js';
 
 const level = buildLevel();
@@ -24,8 +26,17 @@ test('nothing is buried, and everything that should stand has ground under it', 
     assert.ok(!solidAt(level, e.x, e.y - 4), `${e.kind} ${e.id} is buried`);
     if (e.kind !== 'sprite') assert.ok(floorAt(level, e.x, e.y + 2), `${e.kind} ${e.id} floats`);
   }
-  for (const s of level.signs) assert.ok(floorAt(level, s.x, s.y + 2) && !floorAt(level, s.x, s.y - 2), `sign ${s.hint}`);
   for (const i of level.icicles) assert.ok(isSolid(tileAt(level, Math.floor(i.x / TILE), i.y / TILE - 1)), `icicle at ${i.x / TILE}`);
+});
+
+test('no tree, banner or statue stands behind a snowflake, and no tree runs into a ledge', () => {
+  const trees = plantTrees(level);
+  assert.ok(trees.length > 15, `${trees.length} trees`);
+  for (const f of level.flakes) {
+    for (const t of trees) assert.ok(Math.abs(f.x - t.x) > t.h * 0.3 + 7 || f.y < t.y - t.h - 5 || f.y > t.y, `tree at ${t.x / TILE} behind ${f.x / TILE}`);
+    for (const b of BANNERS) assert.ok(f.x < b * TILE - 2 || f.x > b * TILE + 38, `banner at ${b}`);
+  }
+  for (const t of trees) for (let y = t.y - t.h; y < t.y; y += 4) assert.equal(tileAt(level, Math.floor(t.x / TILE), Math.floor(y / TILE)), 0);
 });
 
 // Search every place the princess can really get to, using the game's own movement.

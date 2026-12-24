@@ -23,6 +23,7 @@ export class Sound {
   private ctx: AudioContext | null = null;
   private effects!: GainNode;
   private music!: GainNode;
+  private out!: AudioNode;
   private hiss!: AudioBuffer;
   private playing = false;
   private beat = 0;
@@ -52,8 +53,8 @@ export class Sound {
   }
 
   /** Browsers only allow sound after a tap or a key, so this runs on every one of them. */
-  wake() {
-    if (!this.choice.effects && !this.choice.music) return;
+  wake(always = false) {
+    if (!always && !this.choice.effects && !this.choice.music) return;
     if (!this.ctx) {
       const Audio = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!Audio) return;
@@ -64,6 +65,7 @@ export class Sound {
       }
       const out = this.ctx.createDynamicsCompressor();
       out.connect(this.ctx.destination);
+      this.out = out;
       this.effects = this.ctx.createGain();
       this.music = this.ctx.createGain();
       this.effects.connect(out);
@@ -75,6 +77,28 @@ export class Sound {
       this.level();
     }
     if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
+  }
+  /** Sound is wanted, but the browser is holding it back. */
+  get blocked(): boolean {
+    return (this.choice.effects || this.choice.music) && this.ctx?.state !== 'running';
+  }
+  /** Plays a short tune whatever the switches say. False if the browser won't let it. */
+  async test(): Promise<boolean> {
+    this.wake(true);
+    if (!(await this.started())) {
+      // iOS can leave a sound system stuck after a call or another app. A new one usually works.
+      void this.ctx?.close().catch(() => {});
+      this.ctx = null;
+      this.wake(true);
+      if (!(await this.started())) return false;
+    }
+    const t = this.ctx!.currentTime + 0.02;
+    [12, 16, 19, 24].forEach((n, i) => this.tone(hertz(n), t + i * 0.14, i === 3 ? 0.9 : 0.3, 'triangle', 0.3, undefined, this.out));
+    return true;
+  }
+  private async started(): Promise<boolean> {
+    for (let i = 0; i < 10 && this.ctx?.state !== 'running'; i++) await new Promise((r) => setTimeout(r, 60));
+    return this.ctx?.state === 'running';
   }
   sleep() {
     if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => {});
@@ -173,6 +197,19 @@ export class Sound {
         return this.tone(330, t, 0.13, 'triangle', 0.24, 640);
       case 'cast':
         return this.tone(1400, t, 0.16, 'sine', 0.1, 2300);
+      case 'charged':
+        [36, 43].forEach((n, i) => this.tone(hertz(n), t + i * 0.07, 0.4, 'sine', 0.14));
+        return;
+      case 'blast':
+        this.noise(t, 0.6, 900, 0.4, 5200);
+        this.tone(190, t, 0.5, 'triangle', 0.34, 760);
+        return;
+      case 'mount':
+        return this.tone(hertz(12), t, 0.16, 'triangle', 0.26, hertz(21));
+      case 'dismount':
+        return this.tone(hertz(21), t, 0.16, 'triangle', 0.2, hertz(12));
+      case 'blastEnd':
+        return this.noise(t, 0.3, 5000, 0.2, 1800);
       case 'freeze':
         this.noise(t, 0.28, 3200, 0.22, 7000);
         [31, 35, 38, 43].forEach((n, i) => this.tone(hertz(n), t + i * 0.035, 0.4, 'sine', 0.11));

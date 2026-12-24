@@ -53,6 +53,24 @@ test('a controller that drops out lets go of everything, and works again when it
   assert.ok(!input.read().jumpPressed, 'one press, one jump');
 });
 
+test('the top button rides, once per press, and controllers set up before riding still work', () => {
+  const input = setup();
+  pads = [pad(0)];
+  input.poll(0);
+  pads = [pad(0, 3)];
+  input.poll(16);
+  assert.ok(input.read().ridePressed);
+  input.poll(32);
+  assert.ok(!input.read().ridePressed);
+  const old = Object.fromEntries(['left', 'right', 'jump', 'wand', 'pause'].map((a, button) => [a, { button }]));
+  globalThis.localStorage.getItem = () => JSON.stringify({ 'pad 0': old });
+  const again = setup();
+  globalThis.localStorage.getItem = () => null;
+  pads = [pad(0, 2)];
+  again.poll(0);
+  assert.ok(again.read().jumpPressed);
+});
+
 test('unplugging a spare controller changes nothing', () => {
   const input = setup();
   let changes = 0;
@@ -78,6 +96,7 @@ test('fingers: walk, jump and cast at once, and lifting one leaves the rest', ()
   input.touch(2, null);
   c = input.read();
   assert.ok(c.right && !c.jump);
+  assert.ok(c.wand, 'the wand is still held, so it can charge');
   // Two fingers on one button: it stays down until both are up.
   input.touch(4, 'right');
   input.touch(1, null);

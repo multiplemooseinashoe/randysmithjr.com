@@ -1,4 +1,4 @@
-// A companion that only follows. It never touches the run, so it can't help or hurt.
+// A companion that follows, and carries her when she gets on. The riding rules are in sim.ts.
 
 import type { Level } from './level.js';
 import { floorAt, solidAt } from './physics.js';
@@ -32,6 +32,9 @@ interface Leader {
   h: number;
   grounded: boolean;
   facing: 1 | -1;
+  riding: boolean;
+  vx: number;
+  stride: number;
 }
 interface Step {
   x: number;
@@ -42,6 +45,8 @@ interface Step {
 
 /** How far behind each one likes to be, in pixels along the path. */
 const GAPS: Record<SidekickKind, number> = { dog: 23, cheetah: 27, moose: 26, bison: 25, bat: 23 };
+/** From the ground to where she sits. The bat holds on to her hood instead. */
+export const SEAT: Record<SidekickKind, number> = { dog: 5, cheetah: 6, moose: 9, bison: 9, bat: 0 };
 /** How high above her feet the bat flies. */
 const HOVER = 17;
 /** A little faster than the princess, so it catches up. */
@@ -77,6 +82,17 @@ export class Sidekick {
   }
 
   update(p: Leader, dt: number) {
+    if (p.riding) {
+      this.x = p.x + p.w / 2;
+      this.feet = p.y + p.h - (this.flies ? 22 : 0);
+      this.facing = p.facing;
+      this.grounded = p.grounded;
+      this.moving = Math.abs(p.vx) > 8;
+      this.stride = p.stride;
+      this.idle = 0;
+      this.trail = [];
+      return;
+    }
     if (this.flies) return this.fly(p, dt);
     const GAP = this.gap;
     const here: Step = { x: p.x + p.w / 2, feet: p.y + p.h, grounded: p.grounded, facing: p.facing };

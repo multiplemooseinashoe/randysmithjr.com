@@ -39,8 +39,9 @@
 <button type="button" id="hud-pause" data-do="pause" data-pic="pause" aria-label="Pause"></button>
 </div>
 <p id="hint" class="sr" role="status"></p>
+<p id="sound-note" role="status" hidden>No sound yet. Tap the screen or press a key to turn it on.</p>
 <div id="pad-move" class="pad"><button type="button" tabindex="-1" data-act="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4v16L6 12z"/></svg></button><button type="button" tabindex="-1" data-act="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16l10-8z"/></svg></button></div>
-<div id="pad-act" class="pad"><button type="button" tabindex="-1" data-act="wand">Wand</button><button type="button" tabindex="-1" data-act="jump">Jump</button></div>
+<div id="pad-act" class="pad"><button type="button" tabindex="-1" data-act="ride">Ride</button><button type="button" tabindex="-1" data-act="wand">Wand</button><button type="button" tabindex="-1" data-act="jump">Jump</button></div>
 
 <div class="panel" id="title" hidden>
 <div class="row"><button type="button" class="main" data-do="play" data-first>Play</button><button type="button" data-do="sidekick">Sidekick</button><button type="button" data-do="scores">High scores</button><button type="button" data-do="controls">Controls</button><button type="button" data-do="sound">Sound</button></div>
@@ -50,10 +51,10 @@
 <div class="modes"><button type="button" data-do="start" data-mode="adventure"><b>Adventure</b><span>Try as many times as you like. There’s a lantern in every section, the creatures are slower and there’s no clock.</span></button><button type="button" data-do="start" data-mode="classic"><b>Classic</b><span>Three hearts, one lantern at the hut, and points for finishing quickly.</span></button></div>
 <div class="row"><button type="button" data-do="back">Back</button></div></div></div>
 <div class="panel" id="sound" role="dialog" aria-label="Sound" hidden><div class="card"><h2>Sound</h2>
-<button type="button" id="sound-effects" data-do="effects" aria-pressed="true">Sound effects: on</button><button type="button" id="sound-music" data-do="music" aria-pressed="true">Music: on</button><button type="button" class="main" data-do="back" data-first>Back</button></div></div>
+<button type="button" id="sound-effects" data-do="effects" aria-pressed="true">Sound effects: on</button><button type="button" id="sound-music" data-do="music" aria-pressed="true">Music: on</button><button type="button" data-do="test-sound">Test sound</button><p id="sound-result" role="status"></p><button type="button" class="main" data-do="back" data-first>Back</button></div></div>
 <div class="panel" id="pause" role="dialog" aria-label="Paused" hidden><div class="card"><h2>Paused</h2>
 <p id="pause-note" hidden></p>
-<button type="button" class="main" data-do="resume" data-first>Resume</button><button type="button" data-do="controls">Controls</button><button type="button" data-do="sound">Sound</button><button type="button" data-do="restart">Start over</button><button type="button" data-do="title">Exit game</button></div></div>
+<button type="button" class="main" data-do="resume" data-first>Resume</button><button type="button" data-do="help">How to play</button><button type="button" data-do="controls">Controls</button><button type="button" data-do="sound">Sound</button><button type="button" data-do="restart">Start over</button><button type="button" data-do="title">Exit game</button></div></div>
 <div class="panel" id="over" role="dialog" aria-label="Game over" hidden><div class="card"><h2>Game over</h2>
 <p class="big" id="over-score">0</p><p id="over-best"></p><p id="over-flakes"></p>
 <button type="button" class="main" data-do="retry" data-first>Try again</button><button type="button" data-do="scores">High scores</button><button type="button" data-do="title">Back to title</button></div></div>
@@ -66,7 +67,7 @@
 <table id="scores-table"><thead><tr><th scope="col"><span class="sr">Place</span></th><th scope="col">Score</th><th scope="col">Flakes</th><th scope="col" id="scores-time">Time</th><th scope="col">Finished</th><th scope="col">Date</th></tr></thead><tbody id="scores-body"></tbody></table>
 <div class="row"><button type="button" class="main" data-do="back" data-first>Back</button><button type="button" id="scores-clear" data-do="clear">Clear scores</button></div></div></div>
 <div class="panel" id="sidekick" role="dialog" aria-label="Pick a sidekick" hidden><div class="card wide"><h2>Pick a sidekick</h2>
-<p>It follows the princess and stays out of trouble. It won’t change how you play.</p>
+<p>It follows the princess and stays out of trouble. She can ride it to jump higher.</p>
 <div class="pets"><button type="button" data-do="back" data-pet="dog"><span class="pic" data-pic="dog"></span>Little dog</button><button type="button" data-do="back" data-pet="cheetah"><span class="pic" data-pic="cheetah"></span>Cheetah</button><button type="button" data-do="back" data-pet="moose"><span class="pic" data-pic="moose"></span>Baby moose</button><button type="button" data-do="back" data-pet="bison"><span class="pic" data-pic="bison"></span>Baby bison</button><button type="button" data-do="back" data-pet="bat"><span class="pic" data-pic="bat"></span>Flying bat</button><button type="button" data-do="back" data-pet="">No sidekick</button></div>
 <div id="crowns" hidden><h3>Crown</h3><div class="row"><button type="button" data-do="crown" data-crown="gold"><span class="pic" data-pic="crownGold"></span>Gold</button><button type="button" data-do="crown" data-crown="frost"><span class="pic" data-pic="crownFrost"></span>Snowflake</button></div></div>
 <div class="row"><button type="button" data-do="back">Back</button></div></div></div>
@@ -75,9 +76,14 @@
 <tr><th scope="row">Walk</th><td>Arrows or A, D</td><td>D-pad or left stick</td></tr>
 <tr><th scope="row">Jump</th><td>Space, Up or W</td><td>Bottom button (B on an SN30 Pro)</td></tr>
 <tr><th scope="row">Wand</th><td>X or J</td><td>Left button (Y on an SN30 Pro)</td></tr>
+<tr><th scope="row">Ice blast</th><td>Hold X or J, let go</td><td>Hold the left button, let go</td></tr>
+<tr><th scope="row">Ride</th><td>C or K</td><td>Top button (X on an SN30 Pro)</td></tr>
 <tr><th scope="row">Pause</th><td>Esc or P</td><td>Start</td></tr>
 </tbody></table>
-<div class="row"><button type="button" class="main" data-do="back" data-first>Back</button><button type="button" data-do="setup">Set up controller</button><button type="button" id="touch-toggle" data-do="touch" hidden>Show touch buttons</button></div></div></div>
+<div class="row"><button type="button" class="main" data-do="back" data-first>Back</button><button type="button" data-do="help">How to play</button><button type="button" data-do="setup">Set up controller</button><button type="button" id="touch-toggle" data-do="touch" hidden>Show touch buttons</button></div></div></div>
+<div class="panel" id="help" role="dialog" aria-label="How to play" hidden><div class="card wide">
+<div class="demo"><canvas id="help-pic" width="58" height="58" aria-hidden="true"></canvas><div role="status"><h2 id="help-name"></h2><p id="help-text"></p><p id="help-count"></p></div></div>
+<div class="row"><button type="button" data-do="help-prev">Previous</button><button type="button" class="main" data-do="help-next" data-first>Next</button><button type="button" data-do="back">Back</button></div></div></div>
 <div class="panel" id="setup" role="dialog" aria-label="Set up controller" hidden><div class="card"><h2>Set up controller</h2>
 <p id="setup-text" role="status"></p><p id="setup-steps"></p>
 <button type="button" class="main" data-do="back" data-first>Back</button><button type="button" id="setup-reset" data-do="reset-pad" hidden>Use the usual buttons</button></div></div>
@@ -90,8 +96,10 @@
 <h2>How to play</h2>
 <p>Get the princess to the palace. Use the wand once to freeze a creature and again to shatter it. It thaws after four seconds. Jumping on its head works too.</p>
 <p>A frozen creature is solid enough to stand on. A few snowflakes are too high to reach any other way. If you shatter one, the flying ice freezes anything close by.</p>
+<p>Hold the wand until it glows, then let go for a giant ice blast. It freezes every creature in its way for seven seconds, and it won’t break one that’s already frozen.</p>
+<p>To see any of this acted out, pause and pick How to play.</p>
 <p>In Classic you have three hearts. Falling costs one and sends you back to the start, or to the hut once you’ve lit its lantern. In Adventure you can’t lose, there’s a lantern in every section and the creatures are slower. Either way you keep your snowflakes and your score.</p>
-<p>You can pick a sidekick on the title screen: a little dog, a cheetah, a baby moose, a baby bison or a bat. It just comes along for the walk.</p>
+<p>You can pick a sidekick on the title screen: a little dog, a cheetah, a baby moose, a baby bison or a bat. Press C, or the top button on a controller (X on an SN30 Pro), to ride it. You’ll jump much higher, high enough for some snowflakes that usually take a frozen creature. Press again to get off. Getting hit knocks you off too.</p>
 </section>
 <section>
 <h2>Who’s out there</h2>

@@ -107,15 +107,16 @@ function pine(g, cx, base, h, seed, color, snow, spread = 0.27) {
     }
 }
 /** A bare birch: pale trunk, dark flecks, and thin branches holding a little snow. */
-function birch(g, cx, base, h, seed) {
+function birch(g, cx, base, h, seed, soft) {
+    const [bark, snow, pale, shade] = ['#54424f', '#f3f8fa', '#e2dcd6', '#a99fae'].map(soft);
     const branch = (x, y, dir, len) => {
         for (let i = 0; i < len; i++) {
             const bx = x + dir * i;
             const by = y - Math.floor(i * 0.7 + (i * i) / 60);
-            g.fillStyle = '#54424f';
+            g.fillStyle = bark;
             g.fillRect(bx, by, 1, i < len / 2 ? 2 : 1);
             if (hash(bx, seed) > 0.4) {
-                g.fillStyle = '#f3f8fa';
+                g.fillStyle = snow;
                 g.fillRect(bx, by - 1, 1, 1);
             }
         }
@@ -125,11 +126,11 @@ function birch(g, cx, base, h, seed) {
     for (let i = 0; i < h; i++) {
         const w = i > h * 0.7 ? 1 : i > h * 0.3 ? 2 : 3;
         const x = cx - 1 + Math.round(Math.sin(i / 19 + seed) * 1.5);
-        g.fillStyle = '#54424f';
+        g.fillStyle = bark;
         g.fillRect(x - 1, base - i, w + 2, 1);
-        g.fillStyle = hash(i, seed + 9) > 0.8 ? '#54424f' : '#e2dcd6';
+        g.fillStyle = hash(i, seed + 9) > 0.8 ? bark : pale;
         g.fillRect(x, base - i, w, 1);
-        g.fillStyle = '#a99fae';
+        g.fillStyle = shade;
         if (w > 1)
             g.fillRect(x + w - 1, base - i, 1, 1);
     }
@@ -216,6 +217,8 @@ export class Sky {
         g.drawImage(c, 0, 0);
     }
 }
+/** How rare bare earth is: higher is rarer. */
+const EARTH = 0.84;
 const rgb = (hex) => {
     const n = parseInt(hex.slice(1), 16);
     return [n >> 16, (n >> 8) & 255, n & 255];
@@ -246,29 +249,59 @@ function stone(x, y, cw, ch, seed) {
         }
     return { edge: b - a, id, high: ox + oy < -ch * 0.35 };
 }
+const HAZE = { day: '#8fc6e0', gold: '#b7b3cb', dusk: '#7a5f98', night: '#213a59' };
+/** Where the near trees stand. Each one steps aside, or goes, if it would be behind a snowflake or a ledge. */
+export function plantTrees(level) {
+    const wanted = [...level.trees];
+    const [, woods, stream] = level.sections;
+    for (let x = woods.x + 12; x < stream.x - 30; x += 60 + Math.floor(hash(x, 600) * 70)) {
+        const y = surface(level, x, 11);
+        if (y !== null)
+            wanted.push({ x, y, h: 20 + Math.floor(hash(x, 601) ** 2 * 50) });
+    }
+    const clear = (x, y, h) => {
+        const half = Math.ceil(h * 0.3) + 3;
+        if ([-7, 0, 7].some((d) => surface(level, x + d, 11) !== y))
+            return false;
+        if (level.flakes.some((f) => Math.abs(f.x - x) < half + 8 && f.y > y - h - 14 && f.y < y + 8))
+            return false;
+        for (let col = Math.floor((x - half) / TILE); col <= Math.floor((x + half) / TILE); col++)
+            for (let row = Math.floor((y - h - 5) / TILE); row < y / TILE; row++) {
+                const kind = tileAt(level, col, row);
+                if (kind === LOG || kind === SHELF)
+                    return false;
+            }
+        return !out.some((t) => Math.abs(t.x - x) < 38);
+    };
+    const out = [];
+    for (const t of wanted)
+        for (let d = 0; d <= 64; d += 8) {
+            const x = [t.x + d, t.x - d].find((at) => clear(at, t.y, t.h));
+            if (x === undefined)
+                continue;
+            out.push({ ...t, x });
+            break;
+        }
+    return out;
+}
 /** Everything that never moves, drawn once at full level size. */
 export function buildGround(level, art) {
     const W = level.w * TILE;
     const H = level.h * TILE;
     const [c, g] = canvas(W, H);
-    // Three kinds of tree: pines, narrow spruces and bare birches, packed closer in the woods.
-    const woods = level.sections[1].x;
-    const small = [];
-    for (let x = woods + 12; x < level.sections[2].x - 30; x += 22 + Math.floor(hash(x, 600) * 44)) {
-        const y = surface(level, x, 11);
-        if (y !== null && surface(level, x - 6, 11) === y && surface(level, x + 6, 11) === y)
-            small.push({ x, y, h: 20 + Math.floor(hash(x, 601) ** 2 * 62) });
-    }
-    for (const [i, t] of [...small, ...level.trees].entries()) {
+    for (const [i, t] of plantTrees(level).entries()) {
+        // Trees fade a little into the air behind them, so nothing you can touch gets lost in front of one.
+        const haze = rgb(HAZE[MOOD_OF[level.sections.filter((n) => n.x <= t.x).pop().id]]);
+        const soft = (hex) => `rgb(${rgb(hex).map((v, n) => Math.round(v * 0.62 + haze[n] * 0.38)).join()})`;
         const night = t.x > 135 * TILE;
         const kind = hash(t.x, 602);
         if (kind > 0.8 && t.h > 40) {
-            birch(g, t.x, t.y, t.h, i);
+            birch(g, t.x, t.y, t.h, i, soft);
             continue;
         }
-        g.fillStyle = '#54362f';
+        g.fillStyle = soft('#54362f');
         g.fillRect(t.x - 2, t.y - 9, 5, 10);
-        pine(g, t.x, t.y - 5, t.h, i + 3, night ? '#2f6068' : '#3b7a78', { light: night ? '#cfe6f0' : '#f3f8fa', mid: night ? '#8fb6cf' : '#b5d9e6', dark: night ? '#21454f' : '#2a5a60' }, kind < 0.3 ? 0.17 : kind < 0.5 ? 0.34 : 0.27);
+        pine(g, t.x, t.y - 5, t.h, i + 3, soft(night ? '#2f6068' : '#3b7a78'), { light: soft(night ? '#b9d3e0' : '#e4eef2'), mid: soft(night ? '#8fb6cf' : '#b5d9e6'), dark: soft(night ? '#21454f' : '#2a5a60') }, kind < 0.3 ? 0.17 : kind < 0.5 ? 0.34 : 0.27);
     }
     behind(g, level, art);
     const img = g.getImageData(0, 0, W, H);
@@ -279,7 +312,7 @@ export function buildGround(level, art) {
         img.data[i + 2] = b;
         img.data[i + 3] = 255;
     };
-    const C = Object.fromEntries(Object.entries({ line: '#141d31', white: '#f3f8fa', frost: '#c4e4ef', shade: '#8fb9d3', s1: '#5c80a6', s2: '#4d6f96', s3: '#6d93b6', s4: '#3a587c', deep: '#2c4666', i1: '#8fd3e8', i2: '#b9e8f2', i3: '#5fb0d2', i4: '#3c86b4', c1: '#4a4a7c', c2: '#3d3c6a', c3: '#62619a', c4: '#292a4e', b1: '#1f2142', b2: '#191a37', b3: '#282a50', e1: '#6f5a63', e2: '#5d4a57', e3: '#87707a', e4: '#43364a', p1: '#7fa3c4', p2: '#6b90b5', p3: '#a9cde2', v1: '#4f7fb0', v2: '#40598f' }).map(([k, v]) => [k, rgb(v)]));
+    const C = Object.fromEntries(Object.entries({ line: '#141d31', white: '#f3f8fa', frost: '#c4e4ef', shade: '#8fb9d3', s4: '#3a587c', g1: '#4f7299', g2: '#4a6b91', g3: '#5579a0', g4: '#40608a', i1: '#8fd3e8', i2: '#b9e8f2', i3: '#5fb0d2', i4: '#3c86b4', c1: '#454574', c2: '#3f3f6c', c3: '#505085', c4: '#313159', b1: '#1f2142', b2: '#191a37', b3: '#282a50', e1: '#5f5a70', e2: '#575268', e4: '#4b4860', p1: '#7fa3c4', p2: '#6b90b5', p3: '#a9cde2', v1: '#4a5f96', v2: '#444f80' }).map(([k, v]) => [k, rgb(v)]));
     // The grotto's back wall, with a rough mouth at each end.
     const caveL = level.cave.x;
     const caveR = level.cave.x + level.cave.w;
@@ -365,8 +398,8 @@ export function buildGround(level, art) {
                         }
                     }
                     else {
-                        const st = stone(x, y, 13, 10, kind === ROCK ? 60 : 20);
                         const cave = kind === ROCK;
+                        const st = cave ? stone(x, y, 19, 14, 60) : stone(x, y, 27, 18, 20);
                         const cap = cave ? (y > 8 * TILE ? 2 + Math.floor(wave(x / 5, 11) * 3) : 0) : 5 + Math.floor(wave(x / 6, 12) * 4 + wave(x / 2.2, 13) * 2.5);
                         if (up < cap && outside && solid(x, y))
                             put(x, y, up >= cap - 1 ? C.shade : up >= cap - 3 ? C.frost : C.white);
@@ -377,35 +410,19 @@ export function buildGround(level, art) {
                         else if (cave) {
                             // Veins of ice run through the cave rock.
                             const vein = Math.abs(cloud(x / 34, y / 26, 850) - 0.5);
-                            if (vein < 0.011)
+                            if (vein < 0.007)
                                 put(x, y, C.v1);
-                            else if (vein < 0.02)
+                            else if (vein < 0.013)
                                 put(x, y, C.v2);
                             else
                                 put(x, y, st.edge < 0.9 ? C.c4 : st.high ? C.c3 : st.id > 0.5 ? C.c1 : C.c2);
                         }
                         else if (x > 263 * TILE && y < 15 * TILE + 8)
                             masonry(x, y);
-                        else if (cloud(x / 46, y / 24, 800) > 0.6) {
-                            // Bare earth, with pebbles in it.
-                            const peb = stone(x, y, 9, 7, 90);
-                            if (peb.id > 0.8 && peb.edge > 2.4)
-                                put(x, y, peb.high ? C.s3 : C.s1);
-                            else
-                                put(x, y, hash(x, y) > 0.94 ? C.e3 : hash(x >> 1, y) > 0.86 ? C.e4 : cloud(x / 12, y / 3, 810) > 0.52 ? C.e1 : C.e2);
-                        }
-                        else if (cloud(x / 26, y / 13, 820) > 0.73) {
-                            // A pocket of ice.
-                            const n = cloud(x / 26, y / 13, 820);
-                            put(x, y, n < 0.752 ? C.i4 : (x + y) % 17 < 3 ? C.i2 : C.i3);
-                        }
-                        else if (cloud(x / 60, y / 40, 830) > 0.56) {
-                            // Bigger, older stones.
-                            const big = stone(x, y, 25, 17, 95);
-                            put(x, y, big.edge < 0.6 ? C.deep : big.high ? C.s3 : big.id > 0.5 ? C.s2 : C.s4);
-                        }
+                        else if (cloud(x / 46, y / 24, 800) > EARTH)
+                            put(x, y, hash(x >> 1, y) > 0.9 ? C.e4 : cloud(x / 12, y / 3, 810) > 0.52 ? C.e1 : C.e2);
                         else
-                            put(x, y, st.edge < 0.9 ? (depth > 70 ? C.deep : C.s4) : st.high ? C.s3 : st.id > 0.5 && depth < 76 ? C.s1 : C.s2);
+                            put(x, y, st.edge < 0.6 ? C.g4 : st.high ? C.g3 : st.id > 0.5 ? C.g1 : C.g2);
                     }
                 }
         }
@@ -422,12 +439,14 @@ export function buildGround(level, art) {
             }
         }
     };
-    for (let i = 0; i < 34; i++) {
-        const x = Math.floor(caveL + 30 + (i + hash(i, 500) * 0.8) * ((caveR - caveL - 60) / 34));
+    for (let i = 0; i < 14; i++) {
+        const x = Math.floor(caveL + 90 + (i + hash(i, 500) * 0.8) * ((caveR - caveL - 120) / 14));
         const y = Math.floor(96 + hash(i, 505) * 84);
         if (solid(x, y) || solid(x, y + 12))
             continue;
-        const cols = hash(i, 501) > 0.5 ? ['#4f7fa6', '#2f5580'] : ['#6f5fa8', '#47407c'];
+        if (level.flakes.some((f) => Math.abs(f.x - x) < 26 && Math.abs(f.y - y) < 34))
+            continue;
+        const cols = hash(i, 501) > 0.5 ? ['#3c6187', '#2a4a70'] : ['#544a86', '#3d386b'];
         const h = 7 + Math.floor(hash(i, 502) * 8);
         crystal(x - 5, y + 1, Math.floor(h * 0.6), cols);
         crystal(x + 4, y + 2, Math.floor(h * 0.7), cols);

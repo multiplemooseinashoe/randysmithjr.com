@@ -1,10 +1,12 @@
-import { ENDING, TILE, VIEW_H, VIEW_W } from './config.js';
+import { BLAST, ENDING, TILE, VIEW_H, VIEW_W } from './config.js';
 import { canvas } from './art.js';
 import { isThawing, spriteTurning } from './enemies.js';
 import { aurora, Details, WINDOWS } from './details.js';
 import { hash } from './noise.js';
 import { buildGround, dither, Sky } from './scenery.js';
-import { drawSign, mark } from './signs.js';
+import { drawCue } from './cues.js';
+import { charging, mark } from './demos.js';
+import { SEAT } from './sidekick.js';
 // 3 by 5 numerals for points, one octal digit per row.
 const DIGITS = { '0': '75557', '1': '26227', '2': '71747', '3': '71317', '4': '55711', '5': '74717', '6': '74757', '7': '71122', '8': '75757', '9': '75717', '+': '02720' };
 /** Draws a run. Holds only things that don't affect play: camera, particles, snow. */
@@ -23,14 +25,14 @@ export class View {
         this.iris = 0;
         this.calm = false;
         this.sidekick = null;
-        /** Which buttons the signs show. */
+        /** Which buttons the prompts show. */
         this.mode = 'keys';
         /** Wearing the crown for finding every snowflake. */
         this.frostCrown = false;
         /** Seconds since she reached the palace, or -1. */
         this.ending = -1;
-        /** Off behind the title, where they'd crowd the lettering. */
-        this.signs = true;
+        /** The prompt to show, if any. */
+        this.cue = null;
         /** Called as each palace window lights up. */
         this.onWindow = () => { };
         this.x = 0;
@@ -107,8 +109,8 @@ export class View {
         }
         this.labels = this.labels.filter((l) => l.life > 0);
         for (const b of run.bolts)
-            if (Math.random() < 0.5)
-                this.bit(b.x - b.dir * 5, b.y, 8, '#a4dcee', 0.3, 0);
+            if (b.big || Math.random() < 0.5)
+                this.bit(b.x - b.dir * (b.big ? 10 : 5), b.y + (b.big ? (Math.random() - 0.5) * 18 : 0), 8, '#a4dcee', b.big ? 0.5 : 0.3, 0, b.big ? 2 : 1);
     }
     bit(x, y, speed, color, life, gravity = 220, size = 1) {
         const a = Math.random() * Math.PI * 2;
@@ -126,6 +128,8 @@ export class View {
         switch (e.type) {
             case 'jump':
             case 'land':
+            case 'mount':
+            case 'dismount':
                 this.burst(4, e.x, e.y, 26, ['#f3f8fa', '#c4e4ef'], 0.3, 60);
                 break;
             case 'cast':
@@ -139,6 +143,15 @@ export class View {
                 for (const n of run.enemies)
                     if (Math.abs(n.x + n.w / 2 - e.x) < 1)
                         this.flash.set(n.id, 0.12);
+                break;
+            case 'charged':
+                this.burst(8, e.x, e.y, 46, ['#ffffff', '#a4dcee'], 0.35, 0);
+                break;
+            case 'blast':
+                this.burst(14, e.x, e.y, 70, ice, 0.4, 20);
+                break;
+            case 'blastEnd':
+                this.burst(26, e.x, e.y, 90, ice, 0.6, 160, 3);
                 break;
             case 'return':
             case 'thaw':
@@ -154,7 +167,6 @@ export class View {
             }
             case 'flake':
                 this.burst(7, e.x, e.y, 44, ['#ffffff', '#e3cd92', '#a4dcee'], 0.4, 0);
-                this.labels.push({ x: e.x, y: e.y - 6, text: `+${e.points}`, life: 0.6 });
                 break;
             case 'hurt':
                 this.burst(10, e.x, e.y - 10, 70, ['#d2555f', '#f3f8fa'], 0.4);
@@ -186,16 +198,12 @@ export class View {
         if (this.ending >= 0)
             aurora(g, this.calm ? 1 : t, Math.min(1, Math.max(0, (this.ending - ENDING.spiral) / 2.6)), gold);
         if (!this.calm)
-            this.snowfall(X, Y, 0.45, 34, 20, '#c4e4ef', 1);
+            this.snowfall(X, Y, 0.45, 17, 20, '#c4e4ef', 1);
         this.water(X, Y);
         g.drawImage(this.ground, X, Y, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
         this.smoke(X, Y);
         this.details.draw(g, X, Y, t, this.calm);
         const inView = (x, m = 40) => x > X - m && x < X + VIEW_W + m;
-        if (this.signs)
-            for (const s of this.level.signs)
-                if (inView(s.x))
-                    drawSign(g, this.art, s.hint, s.x - X, s.y - Y, t, this.mode, this.calm);
         this.level.checkpoints.forEach((c, i) => {
             if ((c.classic || run.adventure) && inView(c.x))
                 this.lantern(c.x, c.y, i <= run.checkpoint);
@@ -226,6 +234,7 @@ export class View {
         for (const e of run.enemies)
             if (e.alive && inView(e.x))
                 this.enemy(e);
+        const p = run.player;
         g.save();
         if (this.ending >= 0) {
             // Past the doorway they're indoors.
@@ -233,13 +242,22 @@ export class View {
             g.rect(0, 0, gate.x + 13 - X, VIEW_H);
             g.clip();
         }
-        if (this.sidekick)
+        // Riding, the animal goes in front so she sits down into its back.
+        if (this.sidekick && !p.riding)
             this.companion(this.sidekick);
         this.princess(run);
+        if (this.sidekick && p.riding)
+            this.companion(this.sidekick);
         g.restore();
         if (this.ending >= 0)
             this.details.spiral(g, this.art, X, Y, this.ending, run.taken.size, gold);
+        if (p.charge > 0.25)
+            charging(g, Math.round(p.x + p.w / 2 + p.facing * 13 - X), Math.round(p.y + 8 - Y), p.charge / BLAST.charge, this.calm ? 0 : t);
         for (const b of run.bolts) {
+            if (b.big) {
+                g.drawImage(this.art.blast[this.calm ? 0 : Math.floor(t * 14) % 2], Math.round(b.x) - 11 - X, Math.round(b.y) - 11 - Y);
+                continue;
+            }
             const s = this.art.bolt[Math.floor(t * 16) % 2];
             g.drawImage(s.right, Math.round(b.x - s.w / 2 - X), Math.round(b.y - s.h / 2 - Y));
         }
@@ -250,7 +268,9 @@ export class View {
         for (const l of this.labels)
             this.number(l.text, Math.round(l.x - X), Math.round(l.y - Y));
         if (!this.calm)
-            this.snowfall(X, Y, 1.15, 26, 34, '#ffffff', 2);
+            this.snowfall(X, Y, 1.15, 12, 34, '#ffffff', 2);
+        if (this.cue)
+            drawCue(g, this.art, this.cue, run, X, Y, t, this.mode, this.calm);
         if (this.iris > 0) {
             const n = Math.min(16, Math.round(this.iris * 16));
             g.drawImage(dither(n), 0, 0);
@@ -357,6 +377,9 @@ export class View {
         const set = this.art[e.kind];
         const cx = e.x + e.w / 2;
         const feet = e.y + e.h + 1;
+        // Flickers into place before it can touch her.
+        if (e.arriving > 0 && Math.floor(e.arriving * 10) % 2)
+            return;
         if (this.flash.has(e.id))
             return this.put(set.white[0], e.facing, cx, feet);
         if (e.frozen > 0) {
@@ -418,12 +441,13 @@ export class View {
             s = a.hurt;
         else if (!p.grounded)
             s = p.casting > 0 ? a.castAir : p.vy < 20 ? a.jump : a.fall;
-        else if (moving)
+        else if (moving && !(p.riding && this.sidekick && !this.sidekick.flies))
             s = (p.casting > 0 ? a.castRun : a.run)[Math.floor(p.stride / 7) % 6];
         else
             s = p.casting > 0 ? a.cast : a.idle[Math.floor(this.clock * 1.6) % 2];
         // The wand sticks out in front, so the sprite's middle isn't hers.
-        this.put(s, p.facing, p.x + p.w / 2 + p.facing * 3, p.y + p.h + 1);
+        const seat = p.riding && this.sidekick ? SEAT[this.sidekick.kind] + (moving && p.grounded && !this.calm ? Math.floor(p.stride / 7) % 2 : 0) : 0;
+        this.put(s, p.facing, p.x + p.w / 2 + p.facing * (seat ? 1 : 3), p.y + p.h + 1 - seat);
     }
     reflect(s, facing, cx, y) {
         const g = this.g;

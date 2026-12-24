@@ -23,20 +23,20 @@ function flat(level: Level, x: number, r: number): boolean {
 export const LAMPS = [-24, 24];
 /** Every window in the palace, from the bottom up, measured from the foot of the gate. */
 export const WINDOWS: [number, number][] = [[-49, -34], [43, -34], [-28, -40], [23, -40], [-49, -62], [43, -62], [-3, -86]];
-const STATUES = [222, 248, 269, 278];
-const BANNERS = [226, 236, 256, 271, 275];
+/** Column, and which statue. They stand either side of the gate, clear of the last fights. */
+const STATUES: [number, number][] = [[278, 3], [288.2, 1]];
+export const BANNERS = [226, 276.1, 286.4];
 /** Big crystals on the grotto wall: column, row of the foot, height, and which colour. */
-const CRYSTALS: [number, number, number, number][] = [[164.6, 13.6, 34, 0], [170.4, 13.7, 26, 1], [175.6, 13.6, 38, 1], [181.6, 12.6, 30, 0], [189.6, 13.5, 40, 0], [194.2, 13.4, 28, 1], [198.4, 11.6, 32, 1], [204, 12.5, 36, 0], [211, 12.6, 30, 1]];
-const DRIPS = [165, 171, 175, 179, 183, 190, 194, 200, 206, 211];
+const CRYSTALS: [number, number, number, number][] = [[171, 13.7, 30, 1], [184, 12.6, 28, 0], [194.2, 13.4, 28, 1], [203.9, 12.5, 32, 0]];
+const DRIPS = [171, 179, 194, 206];
 
 /** Drawn once, behind the ground tiles. */
 export function behind(g: Ctx, level: Level, art: Art) {
-  for (const col of STATUES) {
+  for (const [col, kind] of STATUES) {
     const x = col * TILE + 8;
     const y = surface(level, x);
     if (y === null) continue;
-    const s = art.statues[STATUES.indexOf(col) % art.statues.length];
-    statue(g, s, x, y);
+    statue(g, art.statues[kind], x, y);
   }
   for (const col of BANNERS) {
     const x = col * TILE + 8;
@@ -74,26 +74,28 @@ function statue(g: Ctx, s: Sprite, x: number, y: number) {
 /** Drawn once, on top of the ground tiles. */
 export function onGround(g: Ctx, level: Level) {
   const start = (id: string) => level.sections.find((s) => s.id === id)!.x;
-  const free = (x: number, r = 34) => level.signs.every((s) => Math.abs(s.x - x) > r);
+  /** Nothing grows where a snowflake hangs. */
+  const free = (x: number, y: number, r: number) => level.flakes.every((f) => Math.abs(f.x - x) > r || f.y < y - 40);
 
   // Meadow and woods: dry grass, berry shrubs and the tracks of something small.
   for (let x = 10; x < start('stream') - 20; x += 7 + Math.floor(hash(x, 700) * 16)) {
     const meadow = x < start('woods');
-    if (hash(x, 701) > (meadow ? 0.72 : 0.4) || !flat(level, x, 5)) continue;
+    if (hash(x, 701) > (meadow ? 0.21 : 0.12) || !flat(level, x, 5)) continue;
     const y = surface(level, x)!;
+    if (!free(x, y, 16)) continue;
     for (let i = 0; i < 5; i++) {
       const h = 3 + Math.floor(hash(x + i, 702) * 6);
       const lean = Math.round((i - 2) * 0.8);
-      g.fillStyle = ['#a98f4f', '#c9b16a', '#7f7a48'][i % 3];
+      g.fillStyle = ['#a39a72', '#b9ae82', '#7f8468'][i % 3];
       g.fillRect(x + i * 2 - 4, y - h + 2, 1, h);
       g.fillRect(x + i * 2 - 4 + Math.sign(lean), y - h + 1, 1, 2);
     }
   }
-  for (let x = 60; x < start('woods') + 700; x += 90 + Math.floor(hash(x, 710) * 130)) {
-    if (!flat(level, x, 12) || !free(x, 46)) continue;
+  for (let x = 60; x < start('woods') + 700; x += 200 + Math.floor(hash(x, 710) * 220)) {
+    if (!flat(level, x, 12) || !free(x, surface(level, x)!, 28)) continue;
     shrub(g, x, surface(level, x)! + 2, 9 + Math.floor(hash(x, 711) * 5));
   }
-  for (const [from, n] of [[26, 11], [380, 12], [830, 14], [1490, 12], [2170, 9]]) {
+  for (const [from, n] of [[380, 9], [1490, 10], [2170, 9]]) {
     for (let i = 0; i < n; i++) {
       const x = from + i * 9;
       const y = surface(level, x);
@@ -104,13 +106,13 @@ export function onGround(g: Ctx, level: Level) {
     }
   }
 
-  // Stream: old cracks in the ice.
+  // Stream: a few old cracks in the ice.
   for (let col = 100; col < 133; col++) {
-    if (tileAt(level, col, surface(level, col * TILE + 8) === null ? 0 : surface(level, col * TILE + 8)! / TILE) !== ICE || hash(col, 720) > 0.55) continue;
+    if (tileAt(level, col, surface(level, col * TILE + 8) === null ? 0 : surface(level, col * TILE + 8)! / TILE) !== ICE || hash(col, 720) > 0.2) continue;
     let x = col * TILE + hash(col, 721) * 14;
     let y = surface(level, col * TILE + 8)! + 1;
     let dir = hash(col, 722) > 0.5 ? 1 : -1;
-    const n = 9 + Math.floor(hash(col, 723) * 20);
+    const n = 8 + Math.floor(hash(col, 723) * 10);
     for (let i = 0; i < n; i++) {
       if (tileAt(level, Math.floor(x / TILE), Math.floor(y / TILE)) !== ICE) break;
       g.fillStyle = '#2f6fa0';
@@ -141,7 +143,7 @@ function shrub(g: Ctx, x: number, y: number, r: number) {
 /** Drawn once: the tall crystals at the back of the cave. */
 export function crystals(g: Ctx, solid: (x: number, y: number) => boolean) {
   for (const [col, row, h, kind] of CRYSTALS) {
-    const [dark, mid, light] = kind ? ['#4b3f86', '#7d68c4', '#b7a2ee'] : ['#2b5f8c', '#4697bd', '#92dbe8'];
+    const [dark, mid, light] = kind ? ['#40386f', '#6151a0', '#8675c0'] : ['#29507a', '#3a769b', '#64a5bd'];
     for (const [ox, k, lean] of [[-9, 0.55, -0.25], [9, 0.66, 0.22], [0, 1, 0.05]]) {
       const tall = Math.round(h * k);
       const half = Math.max(2, Math.round(tall / 8));
@@ -182,7 +184,7 @@ export class Details {
   private readonly ice: [number, number, number][] = [];
 
   constructor(private readonly level: Level) {
-    // Runs of ice at the surface, for the light that slides across them.
+    // Runs of ice at the surface.
     let run: [number, number, number] | null = null;
     for (let col = 0; col <= level.w; col++) {
       const y = surface(level, col * TILE + 8);
@@ -206,17 +208,9 @@ export class Details {
 
     for (const [l, r, y] of this.ice) {
       if (r < X || l > X + VIEW_W) continue;
-      // Slanted light passing over, and a few glints that come and go.
-      const sweep = l - 40 + ((still * 34 + l * 0.7) % (r - l + 160));
-      g.fillStyle = '#e6fafd';
-      for (let i = 0; i < 24; i++)
-        for (const [at, w] of [[0, 4], [9, 2]]) {
-          const x0 = Math.max(l + 1, Math.round(sweep + at - i * 0.7));
-          const x1 = Math.min(r - 1, Math.round(sweep + at + w - i * 0.7));
-          if (x1 > x0 && (i < 12 || i % 2)) g.fillRect(x0 - X, y + 2 + i - Y, x1 - x0, 1);
-        }
-      for (let x = l + 12, i = 0; x < r - 6; x += 23, i++) {
-        const on = Math.sin(still * 1.7 + x) > 0.75;
+      // A glint now and then.
+      for (let x = l + 12; x < r - 6; x += 46) {
+        const on = Math.sin(still * 1.7 + x) > 0.88;
         if (!on) continue;
         g.fillStyle = '#ffffff';
         const gy = y + 5 + Math.floor(hash(x, 5) * 16) - Y;
@@ -265,7 +259,7 @@ export class Details {
     CRYSTALS.forEach(([col, row, tall, kind], i) => {
       const x = col * TILE;
       if (!seen(x, 50)) return;
-      g.globalAlpha = 0.5 + Math.sin(still * 1.3 + i * 2) * 0.22;
+      g.globalAlpha = 0.3 + Math.sin(still * 1.3 + i * 2) * 0.08;
       g.drawImage(this.glows[kind], Math.round(x - 38 - X), Math.round(row * TILE - tall * 0.55 - 38 - Y));
       g.globalAlpha = 1;
       const k = (still * 0.4 + i * 0.37) % 1;

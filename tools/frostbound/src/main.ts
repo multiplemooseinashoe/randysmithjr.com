@@ -1,7 +1,9 @@
 import { STEP, VIEW_H, VIEW_W } from './config.js';
 import { buildArt, type Art } from './art.js';
 import { ACTIONS, Input, type Action, type MenuMove, type Mode, type PadMap } from './input.js';
-import { buildLevel, type HintId } from './level.js';
+import { Cues, type CueId } from './cues.js';
+import { DEMOS, drawDemo, type DemoId } from './demos.js';
+import { buildLevel } from './level.js';
 import { loadCrown, saveCrown } from './crown.js';
 import { KINDS, loadSidekick, saveSidekick, Sidekick, type SidekickKind } from './sidekick.js';
 import { Run, type PlayMode } from './sim.js';
@@ -9,7 +11,7 @@ import { Sound } from './sound.js';
 import { SCORE_KEYS, Scores, type HighScore } from './storage.js';
 import { View } from './view.js';
 
-type Panel = 'title' | 'mode' | 'sound' | 'pause' | 'over' | 'won' | 'scores' | 'sidekick' | 'controls' | 'setup' | 'confirm';
+type Panel = 'title' | 'mode' | 'sound' | 'pause' | 'over' | 'won' | 'scores' | 'sidekick' | 'controls' | 'help' | 'setup' | 'confirm';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -19,23 +21,38 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const points = (n: number) => n.toLocaleString('en-US');
 
-const HINTS: Record<HintId, (mode: Mode) => string> = {
-  move: (m) => ({ keys: 'Use the arrow keys or A and D to walk.', pad: 'Use the D-pad or the left stick to walk.', touch: 'Use the arrows on the left to walk.' })[m],
-  jump: (m) => ({ keys: 'Press Space to jump. Hold it to jump higher.', pad: 'Press the bottom button to jump. Hold it to jump higher.', touch: 'Tap Jump. Hold it to jump higher.' })[m],
-  wand: (m) => `${{ keys: 'Press X', pad: 'Press the left button', touch: 'Tap Wand' }[m]} once to freeze a creature, and again to shatter it. You can also jump on its head.`,
-  troll: () => 'Trolls are slow until you get close. Watch for the yellow mark.',
-  ice: () => 'Ice is slippery, so slow down before the edge.',
-  hut: () => 'The lantern is your checkpoint. If you fall from here on, this is where you’ll come back.',
-  icicle: () => 'Icicles shake before they drop. Keep moving or wait them out.',
-  sprite: () => 'Ice sprites flash white just before they turn around.',
-  bear: () => 'Bear cubs stand up before they rush. That’s your chance to freeze them.',
-  perch: () => 'Freeze the penguin, then hop on top of it to reach the snowflake.',
+const PRESS = (m: Mode, what: 'jump' | 'wand') => (what === 'jump' ? { keys: 'Press Space', pad: 'Press the bottom button', touch: 'Tap Jump' } : { keys: 'Press X', pad: 'Press the left button', touch: 'Tap Wand' })[m];
+const WALK = { keys: 'Use the arrow keys, or A and D.', pad: 'Use the D-pad or the left stick.', touch: 'Use the arrows on the left.' };
+/** Read out by screen readers when a prompt appears. */
+const CUES: Record<CueId, (m: Mode) => string> = {
+  move: (m) => `To walk: ${WALK[m]}`,
+  jump: (m) => `${PRESS(m, 'jump')} to jump up the step.`,
+  freeze: (m) => `${PRESS(m, 'wand')} to freeze the creature.`,
+  climb: (m) => `It’s frozen. ${PRESS(m, 'jump')} to hop on top, then again to reach the snowflake.`,
+  shatter: (m) => `${PRESS(m, 'wand')} again to shatter it.`,
+  icicle: () => 'Watch out for the icicle.',
+  ride: (m) => `${{ keys: 'Press C', pad: 'Press the top button', touch: 'Tap Ride' }[m]} to ride your sidekick and jump higher.`,
+};
+const HELP: Record<DemoId, [string, (m: Mode) => string]> = {
+  move: ['Walk', (m) => WALK[m]],
+  jump: ['Jump', (m) => `${PRESS(m, 'jump')}. Hold it to jump higher.`],
+  wand: ['Freeze and shatter', (m) => `${PRESS(m, 'wand')} once to freeze a creature, and again to shatter it.`],
+  perch: ['Climb on the ice', () => 'A frozen creature is a step. Hop on top of it to reach high snowflakes.'],
+  blast: ['Giant ice blast', (m) => `${{ keys: 'Hold X', pad: 'Hold the left button', touch: 'Hold Wand' }[m]} until it glows, then let go. It freezes everything in its way, and for longer.`],
+  ride: ['Ride your sidekick', (m) => `Pick one on the title screen, then ${{ keys: 'press C', pad: 'press the top button', touch: 'tap Ride' }[m]} to get on or off. You’ll jump much higher.`],
+  hut: ['Lanterns', () => 'Walk past a lantern to light it. If you fall, you’ll come back there.'],
+  troll: ['Frost troll', () => 'Slow until you get close. The yellow mark means it’s about to run.'],
+  ice: ['Slippery ice', () => 'Let go early, because you’ll slide before you stop.'],
+  icicle: ['Icicles', () => 'They shake before they drop. Keep moving or wait them out.'],
+  sprite: ['Ice sprite', () => 'It flashes white just before it turns around.'],
+  bear: ['Snow bear cub', () => 'It stands up before it rushes. That’s your chance to freeze it.'],
 };
 const STEP_TEXT: Record<Action, string> = {
   left: 'Press left on the D-pad',
   right: 'Press right on the D-pad',
   jump: 'Press the button for jump',
   wand: 'Press the button for the wand',
+  ride: 'Press the button to ride your sidekick',
   pause: 'Press the button for pause',
 };
 
@@ -51,6 +68,11 @@ class Game {
   private showing: PlayMode = 'classic';
   private readonly view: View;
   private run: Run;
+  private cues = new Cues();
+  /** Which demonstration How to play is on. */
+  private demo = 0;
+  /** Seconds of play with the sound held back by the browser. */
+  private silent = 0;
   private panel: Panel | null = 'title';
   /** Where Back goes from High Scores, Controls and the questions. */
   private trail: Panel[] = [];
@@ -148,6 +170,7 @@ class Game {
       while (this.spare >= STEP) {
         this.spare -= STEP;
         this.run.step(this.input.read(), STEP);
+        this.cues.update(this.run);
         for (const e of this.run.events) {
           this.view.handle(e, this.run);
           this.sound.handle(e);
@@ -156,9 +179,11 @@ class Game {
         this.view.update(this.run, STEP);
       }
       this.hud();
+      this.soundNote(dt);
       if (this.run.finished) this.end();
     } else if (this.panel === 'title' || this.trail[0] === 'title' || this.view.ending >= 0) this.view.update(this.run, Math.min(dt, 0.05));
-    this.view.signs = this.panel !== 'title' && this.trail[0] !== 'title';
+    this.view.cue = this.panel === null ? this.cues.now : null;
+    if (this.panel === 'help') drawDemo($<HTMLCanvasElement>('help-pic'), this.art, DEMOS[this.demo], Math.max(0, now - this.openedAt) / 1000, this.input.mode, this.view.calm);
     this.view.draw(this.run);
     if (this.trail[0] === 'title' || this.panel === 'title') this.view.drawTitle();
   };
@@ -167,6 +192,9 @@ class Game {
 
   private start() {
     this.run = new Run(this.level, this.mode);
+    this.run.pet = !!this.view.sidekick;
+    this.cues = new Cues();
+    this.silent = 0;
     this.sound.restart();
     this.view.reset(this.run);
     this.saved = false;
@@ -188,6 +216,8 @@ class Game {
     if (!this.input.playing) return;
     // Nothing to pause once the run is decided.
     if (this.run.phase !== 'running') return;
+    // A blast she was holding shouldn't go off when play resumes.
+    this.run.player.charge = 0;
     $('pause-note').textContent = notice;
     $('pause-note').hidden = !notice;
     this.open('pause');
@@ -254,6 +284,9 @@ class Game {
     if (panel === 'scores') this.listScores();
     if (panel === 'mode') for (const b of this.root.querySelectorAll<HTMLElement>('[data-mode]')) b.toggleAttribute('data-first', b.dataset.mode === this.mode);
     if (panel === 'setup') this.setupController();
+    if (panel === 'help') this.showDemo(0);
+    if (panel === 'sound') $('sound-result').textContent = '';
+    $('sound-note').hidden = true;
     this.showPanel();
     this.root.querySelector<HTMLElement>(`#${panel} [data-first], #${panel} [aria-pressed=true]`)?.focus({ preventScroll: true });
   }
@@ -322,6 +355,14 @@ class Game {
       case 'music':
         this.sound.toggle(what);
         return this.showSound();
+      case 'test-sound':
+        return void this.testSound();
+      case 'help':
+        return this.open('help', deeper);
+      case 'help-next':
+        return this.showDemo(this.demo + 1);
+      case 'help-prev':
+        return this.showDemo(this.demo - 1);
       case 'crown':
         return;
       case 'board-classic':
@@ -359,6 +400,7 @@ class Game {
   private pickSidekick(kind: SidekickKind | null) {
     this.view.sidekick = kind ? new Sidekick(kind, this.level) : null;
     this.view.sidekick?.place(this.run.player);
+    this.root.classList.toggle('has-pet', !!kind);
     for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-pet]')) b.setAttribute('aria-pressed', String(b.dataset.pet === (kind ?? '')));
   }
   private wearCrown(frost: boolean) {
@@ -379,6 +421,26 @@ class Game {
       b.setAttribute('aria-pressed', String(on));
       b.textContent = `${k === 'effects' ? 'Sound effects' : 'Music'}: ${on ? 'on' : 'off'}`;
     }
+  }
+  private async testSound() {
+    const say = $('sound-result');
+    say.textContent = '';
+    say.textContent = (await this.sound.test())
+      ? 'You should hear four notes. If you don’t, turn up the volume. On an iPhone or iPad, check that silent mode is off.'
+      : `Your browser is holding the sound back. ${this.input.mode === 'pad' ? 'Tap the screen, click or press a key once' : 'Tap Test sound once more, or reload the page'}.`;
+  }
+  /** A controller can start the game without the tap some browsers want before they allow sound. */
+  private soundNote(dt: number) {
+    this.silent = this.sound.blocked ? this.silent + dt : 0;
+    $('sound-note').hidden = this.silent < 1 || this.silent > 9;
+  }
+  private showDemo(n: number) {
+    this.demo = (n + DEMOS.length) % DEMOS.length;
+    this.openedAt = performance.now();
+    const [name, text] = HELP[DEMOS[this.demo]];
+    $('help-name').textContent = name;
+    $('help-text').textContent = text(this.input.mode);
+    $('help-count').textContent = `${this.demo + 1} of ${DEMOS.length}`;
   }
   private listScores() {
     const list = this.boards[this.showing].list;
@@ -466,7 +528,7 @@ class Game {
 
   private hud() {
     const r = this.run;
-    const hint = this.panel === null && r.phase === 'running' ? r.hint : null;
+    const hint = this.panel === null ? this.cues.now : null;
     const best = this.boards[r.mode].best;
     const text = [r.mode, r.score, r.taken.size, r.player.hearts, Math.floor(r.time), hint, this.input.mode, best].join();
     if (text === this.hudText) return;
@@ -480,7 +542,9 @@ class Game {
     const hearts = $('hud-hearts');
     hearts.setAttribute('aria-label', `${r.player.hearts} of 3 hearts`);
     [...hearts.children].forEach((h, i) => h.classList.toggle('lost', i >= r.player.hearts));
-    $('hint').textContent = hint ? HINTS[hint](this.input.mode) : '';
+    // The touch button to press gets a gold edge.
+    this.root.dataset.cue = hint ?? '';
+    $('hint').textContent = hint ? CUES[hint](this.input.mode) : '';
   }
 
   private touchPads(opt: { signal: AbortSignal }) {
@@ -508,7 +572,8 @@ class Game {
       pad.addEventListener('pointermove', (e) => {
         if (!live.has(e.pointerId)) return;
         const a = pick(e);
-        if (a && a !== live.get(e.pointerId)) set(e, a);
+        // A thumb sliding between wand and jump shouldn't bump her off.
+        if (a && a !== 'ride' && live.get(e.pointerId) !== 'ride' && a !== live.get(e.pointerId)) set(e, a);
       }, opt);
       for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) pad.addEventListener(type, (e) => live.has(e.pointerId) && set(e, null), opt);
       pad.addEventListener('contextmenu', (e) => e.preventDefault(), opt);
@@ -529,6 +594,7 @@ class Game {
       let near = 1e9;
       for (const b of $('pad-act').querySelectorAll<HTMLElement>('[data-act]')) {
         const box = b.getBoundingClientRect();
+        if (!box.width) continue;
         const d = Math.hypot(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2);
         if (d < near) [near, best] = [d, b.dataset.act as Action];
       }
@@ -548,7 +614,7 @@ class Game {
 
   /** For scripted checks: open the page at #test. */
   get inspect() {
-    return { sidekick: this.view.sidekick, run: this.run, level: this.level, view: this.view, sound: this.sound, input: this.input, panel: this.panel, frame: this.frame, setRun: (r: Run) => (this.run = r) };
+    return { sidekick: this.view.sidekick, run: this.run, level: this.level, view: this.view, sound: this.sound, cues: this.cues, input: this.input, panel: this.panel, frame: this.frame, setRun: (r: Run) => (this.run = r) };
   }
 }
 

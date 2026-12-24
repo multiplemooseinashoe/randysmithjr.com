@@ -10,7 +10,6 @@ export const SHELF = 5; // one-way platform, slippery
 
 export type EnemyKind = 'penguin' | 'troll' | 'bear' | 'sprite';
 export type SectionId = 'meadow' | 'woods' | 'stream' | 'hut' | 'grotto' | 'palace';
-export type HintId = 'move' | 'jump' | 'wand' | 'troll' | 'ice' | 'hut' | 'icicle' | 'sprite' | 'bear' | 'perch';
 
 export interface Level {
   w: number;
@@ -24,7 +23,8 @@ export interface Level {
   flakes: { id: number; x: number; y: number }[];
   enemies: { id: number; kind: EnemyKind; x: number; y: number; range: number; returns: boolean }[];
   icicles: { x: number; y: number }[];
-  signs: { x: number; y: number; hint: HintId }[];
+  /** What the first prompts point at: the first step up, a penguin to climb, its snowflake and an icicle. */
+  lessons: { step: { x: number; y: number }; penguin: number; flake: number; icicle: number; ride: { from: number; to: number } };
   trees: { x: number; y: number; h: number }[];
   sections: { id: SectionId; name: string; x: number }[];
   water: { x: number; w: number }[];
@@ -58,8 +58,6 @@ export function buildLevel(): Level {
   const checkpoints: Level['checkpoints'] = [];
   const checkpoint = (x: number, top: number, classic = false) => checkpoints.push({ x: x * TILE + 8, y: top * TILE, classic });
   const icicles: Level['icicles'] = [];
-  const signs: Level['signs'] = [];
-  const sign = (hint: HintId, x: number, top: number) => signs.push({ hint, x: x * TILE + 8, y: top * TILE });
   const trees: Level['trees'] = [];
   const tree = (top: number, ...at: [number, number][]) => {
     for (const [x, h] of at) trees.push({ x: x * TILE + 8, y: top * TILE, h });
@@ -72,19 +70,16 @@ export function buildLevel(): Level {
   ground(22, 38, 14);
   ground(39, 41, 16);
   ground(42, 60, 14);
-  sign('move', 5, 14);
   flake([8, 13], [9, 13]);
-  sign('jump', 12, 14);
   flake([15, 11], [19, 10]);
-  sign('wand', 25, 14);
-  enemy('penguin', 33, 14, 2, true);
   // Too high to reach from the ground: freeze the penguin and hop up.
-  sign('perch', 31, 14);
+  enemy('penguin', 33, 14, 2, true);
+  const lessons = { step: { x: 14 * TILE, y: 13 * TILE }, penguin: enemies.length - 1, flake: flakes.length, icicle: 0, ride: { from: 46 * TILE, to: 51 * TILE } };
   flake([34, 9]);
   flake([39, 13], [40, 12], [41, 13]);
   platform(44, 12, 3);
   flake([45, 11]);
-  tree(14, [1, 64], [7, 46], [29, 56], [37, 44], [48, 58]);
+  tree(14, [1, 64], [29, 56], [37, 44], [48, 58]);
 
   // 2. Evergreen Woods: logs overhead, and the first trolls.
   checkpoint(48, 14);
@@ -95,7 +90,6 @@ export function buildLevel(): Level {
   ground(61, 66, 13);
   platform(58, 8, 3);
   flake([59, 7]);
-  sign('troll', 63, 13);
   ground(67, 76, 12);
   enemy('troll', 72, 12, 3, true);
   // A hidden way up for anyone who freezes the troll and climbs on.
@@ -118,7 +112,6 @@ export function buildLevel(): Level {
 
   // 3. Frozen Stream: slippery ice, short gaps over cold water.
   checkpoint(99, 14);
-  sign('ice', 96, 14);
   ground(100, 107, 14, ICE);
   flake([104, 13]);
   flake([108, 11], [109, 11]);
@@ -139,7 +132,6 @@ export function buildLevel(): Level {
   tree(13, [134, 58], [140, 72], [156, 62]);
 
   // 4. Warming hut: the checkpoint. Nothing here can hurt you.
-  sign('hut', 143, 13);
   checkpoint(146, 13, true);
   flake([144, 12], [154, 12]);
   tree(13, [155, 48]);
@@ -148,15 +140,15 @@ export function buildLevel(): Level {
   ground(158, 176, 14, ROCK);
   fill(160, 212, 0, 4, ROCK);
   fill(160, 163, 5, 7, ROCK);
-  fill(164, 167, 5, 5, ROCK);
+  // Low enough that the first icicle hangs in plain sight.
+  fill(164, 166, 5, 8, ROCK);
+  fill(167, 167, 5, 5, ROCK);
   fill(178, 184, 5, 5, ROCK);
   fill(196, 201, 5, 5, ROCK);
   fill(208, 212, 5, 7, ROCK);
   checkpoint(159, 14);
-  sign('icicle', 162, 14);
-  icicles.push({ x: 166, y: 6 });
+  icicles.push({ x: 166, y: 9 });
   flake([166, 13]);
-  sign('sprite', 168, 12);
   enemy('sprite', 174, 13, 1.6);
   platform(167, 12, 3, SHELF);
   platform(171, 10, 3, SHELF);
@@ -189,7 +181,6 @@ export function buildLevel(): Level {
   // 6. Palace Approach: everything at once, then one last climb.
   ground(213, 224, 13);
   checkpoint(213, 13);
-  sign('bear', 216, 13);
   enemy('bear', 221, 13, 3);
   ground(225, 228, 12);
   flake([229, 9], [230, 9]);
@@ -225,7 +216,7 @@ export function buildLevel(): Level {
     flakes,
     enemies,
     icicles: icicles.map((i) => ({ x: i.x * TILE + 8, y: i.y * TILE })),
-    signs,
+    lessons,
     trees,
     sections: [
       { id: 'meadow', name: 'Snowy Meadow', x: 0 },

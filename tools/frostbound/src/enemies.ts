@@ -18,6 +18,8 @@ export interface Enemy extends Body {
   returns: boolean;
   /** Seconds until a defeated creature comes back, if it does. */
   away: number;
+  /** Seconds left of appearing again, when it can't move or touch anyone. */
+  arriving: number;
   /** Points are paid once, however often it returns. */
   paid: boolean;
   /** Position in the ice sprite's loop. */
@@ -49,6 +51,7 @@ export function createEnemy(spawn: Level['enemies'][number]): Enemy {
     range: spawn.range,
     returns: spawn.returns,
     away: 0,
+    arriving: 0,
     paid: false,
     phase: spawn.id,
     stride: 0,
@@ -82,6 +85,10 @@ export function stepEnemy(level: Level, e: Enemy, target: Body, dt: number, spee
       e.vy = Math.min(PLAYER.maxFall, e.vy + PLAYER.gravity * dt);
       moveBody(level, e, dt);
     }
+    return;
+  }
+  if (e.arriving > 0) {
+    e.arriving = Math.max(0, e.arriving - dt);
     return;
   }
   dt *= speed;
