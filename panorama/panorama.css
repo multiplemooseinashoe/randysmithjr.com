@@ -18,6 +18,7 @@
 .pano-intro p{margin:0 0 6px;font-size:18px;line-height:1.45}
 .acts{justify-self:start;display:flex;flex-wrap:wrap;gap:0 24px;font-size:16px}
 .acts a,.link{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
+.round .acts a[href="#print"]{display:inline-block;line-height:44px}
 .link:hover{text-decoration-thickness:3px}
 .where{display:grid;grid-template-columns:1fr 1fr;max-width:460px;margin:0 3vw 6px;border:1px solid var(--pine)}
 .where button{min-height:48px;padding:8px 12px 6px;border:0;background:none;font:600 19px/1.2 "Source Serif 4",Georgia,serif}
