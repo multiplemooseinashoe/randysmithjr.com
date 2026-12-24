@@ -115,6 +115,8 @@
   "the_cobbler": "Hidden in every test, behind ground 320 m high, 13.3 km away.",
   "print": "All 67 names on the print stand at the page’s bearings to within 0.004 degrees.",
   "unresolved": [
+   "Overhead power lines are taken out of the laser surface. Pylons go with them.",
+   "Trees within 1.5 km have measured positions, heights and widths. Their leaves and branches are drawn, not surveyed.",
    "The Glasgow Tower’s thin mast top is missing from the laser survey, so the drawing stops at about 110 m. Published heights are higher.",
    "The public 3D city model of Glasgow was not reachable, so buildings use OpenStreetMap outlines and laser heights.",
    "The supplier’s pages list no licence for the Phase 6 surveys separately. The AWS registry gives the Open Government Licence v3.0."

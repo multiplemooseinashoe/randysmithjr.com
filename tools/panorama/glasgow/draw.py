@@ -36,11 +36,19 @@ class Tiles:
         for k in range(int(np.floor((lo-.05)/30)),int(np.floor((hi+.05)/30))+1):
             p=pts(np.c_[(q[:,0]-k*30)*KU,(HIGH-q[:,1])*KU],closed,tol)
             if p: s.t[k%12].append((cls,p))
+    def curve(s,cls,start,q):
+        """a closed outline of quadratic curves: q is rows of control point and end point, all bearing and angle"""
+        q=np.asarray(q,float); X=np.r_[start[0],q[:,0],q[:,2]]; f=lambda b,a,k:(int(round((b-k*30)*KU)),int(round((HIGH-a)*KU)))
+        for k in range(int(np.floor((X.min()-.05)/30)),int(np.floor((X.max()+.05)/30))+1):
+            x,y=f(*start,k); o=[f'M{x} {y}q']
+            for cx,cy,ex,ey in q:
+                (c,d),(e,g)=f(cx,cy,k),f(ex,ey,k); o.append(f'{c-x} {d-y} {e-x} {g-y}'); x,y=e,g
+            s.t[k%12].append((cls,(o[0]+' '.join(o[1:])).replace(' -','-')+('' if cls[0]=='y' else 'z')))
     def text(s,k):
         """neighbours of one class share a path when nothing sits between them"""
         o=[];last=None
         for c,p in s.t[k]:
-            if c==last and c[0]!='w' : o[-1].append(p)
+            if c==last and c[0] not in 'wtuvk': o[-1].append(p)
             else: o.append([c,p]); last=c
         return ''.join(f'<path class="{x[0]}" d="{"".join(x[1:])}"/>' for x in o)
 def save(name,tiles,style,defs=''):

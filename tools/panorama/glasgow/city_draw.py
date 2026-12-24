@@ -23,7 +23,8 @@ def rings(EN,NN,node,s1,g1,i1,s2,i2,reg,D,h,k,own,low,edges):
                 if d>edges[0] and z-g>2.2 and z-g<150:
                     j=0
                     while d>edges[j+1]: j+=1
-                    t=0 if b else 1; f=np.degrees(np.arctan2(g-h-dr,d))
+                    if b and d<3300: continue          # drawn one by one
+                    t=0 if b or z-g>32 else 1; f=np.degrees(np.arctan2(g-h-dr,d))
                     if x>top[t,j,a]: top[t,j,a]=x
                     if f<foot[t,j,a]: foot[t,j,a]=f
     return top,foot
@@ -33,8 +34,8 @@ def styles():
     s=''
     for i in range(len(DEP)-1):
         km=(DEP[i]+DEP[i+1])/2000; f=min(.86,.085*i+.028*km); T=lambda c:css(mix(rgb(c),tone(km),f)); ink=css(mix(INK,tone(km),min(.75,.05+.085*i)))
-        s+=f'.w{i}{{stroke:{ink}}}'+''.join(f'.w{i}.{n}{{fill:{T(c)}}}' for n,c in(('p','#d3d8cc'),('q','#a5b2a8'),('s','#74867c'),('j','#5d7268'),('k','#455b51'),('l','#33483e'),('m','#bac4b9'),('h','#3d5247')))+f'.t{i}{{fill:{T("#2f5040")};stroke:{ink}}}'
-    return s+'path{stroke-width:.35}.c{stroke-width:.3}'
+        s+=f'.w{i}{{stroke:{ink}}}'+''.join(f'.w{i}.{n}{{fill:{T(c)}}}' for n,c in(('p','#d3d8cc'),('q','#a5b2a8'),('s','#74867c'),('j','#5d7268'),('k','#455b51'),('l','#33483e'),('m','#bac4b9'),('h','#3d5247')))+f'.t{i},.u{i},.k{i}{{stroke:{ink}}}.t{i}{{fill:{T("#2f5040")}}}.u{i}{{fill:{T("#395c49")}}}.v{i}{{fill:{T("#54775f")}}}.k{i}{{fill:{T("#4b5548")}}}.y{i}{{stroke:{T("#1c3527")}}}'
+    return s+'path{stroke-width:.35}[class^=v]{stroke:none}[class^=y]{fill:none;stroke-width:.4}'
 dep=lambda d:int(np.searchsorted(DEP,d,side='right'))-1
 def ringpts(g,z,ref):
     b,d=conv(g[:,0],g[:,1]); return around(b,ref),d
@@ -108,21 +109,50 @@ def crane(i,m,items):
         for z in(6,18.5,31): face(brace(z,z+12.5),t,k); face(back(z,z+12.5),t,k)
         face([(-11,43),(-11,47),(3.6,47),(3.6,43)],t,k)
     face(jib,-3.5,'s'); face(jib,3.5,'q'); items.append((D,P))
+def lobes(x,y,rx,ry,n,rg,flat=True):
+    """A leafy outline: n rounded clumps of leaves around a crown, uneven, and flatter underneath."""
+    th=(np.arange(n)+rg.uniform(-.2,.2,n))*2*np.pi/n+rg.uniform(0,6.28); th=np.sort(th%(2*np.pi)); gap=np.diff(np.r_[th,th[0]+2*np.pi]); mid=th+gap/2; r=1-np.minimum(.24,1.35/n)*rg.uniform(.7,1.2,n)
+    c=(2.03-(r+np.roll(r,-1))/2*np.cos(gap/2))*rg.uniform(.95,1.05,n)          # each clump swells to about the measured edge
+    if flat: r=np.where(np.sin(th)<-.4,r*.93,r); c=np.where(np.sin(mid)<-.4,c*.88,c)
+    p=np.c_[x+rx*r*np.cos(th),y+ry*r*np.sin(th)]; q=np.c_[x+rx*c*np.cos(mid),y+ry*c*np.sin(mid)]; return p[0],np.c_[q,np.roll(p,-1,0)]
+def tree(b,top,foot,rb,i,rg):
+    """One tree at its measured place, height and width. The leaves are drawn; the survey doesn't know them."""
+    h=top-foot; rb=rb*1.16; ry=float(np.clip(h*rg.uniform(.38,.44),rb*.72,rb*1.75)); rx=rb*rg.uniform(.92,1.14); y=top-ry*.98; size=rb*KU; P=[]; s=np.sin(LIGHT-np.radians(b)); s=np.sign(s)*max(.35,abs(s)); tone='tu'[int(rg.random()<.42)]
+    if size>16 and y-ry*.8>foot+.02:
+        w=max(rb*.075,.004); P.append((f'k{i}',((b-w*1.25,foot),[(b-w,foot+h*.1,b-w*.8,y-ry*.6),(b,y,b+w*.8,y-ry*.6),(b+w,foot+h*.1,b+w*1.25,foot)])))
+    n=15 if size>110 else 13 if size>70 else 10 if size>42 else 8 if size>20 else 6; P.append((f'{tone}{i}',lobes(b,y,rx,ry,n+int(rg.integers(-1,2)),rg)))
+    if size>17: P.append((f'v{i}',lobes(b+s*rx*.24,y+ry*.27,rx*rg.uniform(.5,.62),ry*rg.uniform(.42,.54),max(5,n-4),rg,False)))
+    if size>75: P.append((f'v{i}',lobes(b-s*rx*.3,y-ry*rg.uniform(.05,.25),rx*.26,ry*.2,5,rg,False)))
+    if size>38:                                       # edges of leaf clumps inside the crown
+        for _ in range(3 if size<90 else 7):
+            t=rg.uniform(0,6.28); q=rg.uniform(.15,.62); x0,y0=b+rx*q*np.cos(t),y+ry*q*np.sin(t)-ry*.08; w=rx*rg.uniform(.16,.26); e=ry*.02; P.append((f'y{i}',((x0-w,y0),[(x0-w*.75,y0+ry*.17,x0-w*.1,y0+e),(x0+w*.5,y0+ry*.15,x0+w,y0-ry*.05)])))
+    return P
+def treeline(j,u,f,D,rg):
+    """Trees too far off to count: a row of rounded tops, each as wide as a crown there and as high as the survey says."""
+    w=max(3,np.degrees(10/D)/.02); n=max(1,int(round(len(j)/w))); cut=np.linspace(0,len(j),n+1).astype(int); x0,x1=j[0]*.02,(j[-1]+1)*.02
+    T_=np.array([u[a:max(a+1,b)].max() for a,b in zip(cut,cut[1:])]); F_=np.array([f[a:max(a+1,b)].min() for a,b in zip(cut,cut[1:])]); X_=np.linspace(x0,x1,n+1); low=np.minimum(F_,T_-.01); H_=T_-low
+    c=(x1-x0)/n; X_[1:-1]+=rg.uniform(-.2,.2,n-1)*c; deep=lambda k:min(H_[k]*.4,c*rg.uniform(.35,.6)); dip=[T_[0]-deep(0)*1.3]+[min(T_[k],T_[k+1])-deep(k if T_[k]<T_[k+1] else k+1) for k in range(n-1)]+[T_[-1]-deep(-1)*1.3]; q=[]
+    for k in range(n): xm=(X_[k]+X_[k+1])/2+rg.uniform(-.12,.12)*c; q+=[(X_[k]+c*.02,T_[k],xm,T_[k]),(X_[k+1]-c*.02,T_[k],X_[k+1],dip[k+1])]        # round shoulders, not points
+    m=max(1,n//5); g=np.linspace(n,0,m+1).astype(int); base=np.r_[low,low[-1]]
+    q.append((x1+.004,(dip[-1]+base[-1])/2,x1,base[-1])); q+=[((X_[a]+X_[b])/2,(base[a]+base[b])/2,X_[b],base[b]) for a,b in zip(g,g[1:])]; return (x0,dip[0]),q
 def city():
     t=time.time(); G=load(); i1=np.load('id1.npy'); i2=np.load('id2.npy'); be=np.arange(18000)*.02; E,N=nodes(be,16000); top,foot=rings(E,N,NODE,np.array(G['surf1'].z),np.array(G['ground1'].z),i1,np.array(G['surf2'].z),i2,np.array(G['reg'].z),steps(16000),EYE,K_AIR,OWN,LOW,RINGS)
-    print('rings',time.time()-t); T=Tiles(); items=[]
+    print('rings',time.time()-t); T=Tiles(); items=[]; rg=np.random.default_rng(5)
     for r in range(len(RINGS)-1):
         for k in(0,1):
-            if k==0 and RINGS[r]<SPLIT-1: continue
             m=top[k,r]>foot[k,r]+.012
             if k==1 or r>14: # close one-sample gaps so that a hedge isn't a comb
                 pass
             e=np.flatnonzero(np.diff(np.r_[0,m.astype(int),0])); D=RINGS[r+1]-1; i=dep(D)
             for a,b in zip(e[::2],e[1::2]):
                 if b-a<2 and (top[k,r,a:b]-foot[k,r,a:b]).max()<.05: continue
+                if k:
+                    P=treeline(np.arange(a,b),top[k,r,a:b],foot[k,r,a:b],D,rg)
+                    if P: items.append((D+.5,[(('*tu'[1+int(rg.random()<.45)]+str(i)),P)]))
+                    continue
                 x=(np.arange(a,b)+.5)*.02; u=top[k,r,a:b]; f=foot[k,r,a:b]; w=.011
                 poly=np.r_[[[x[0]-w,f[0]]],[[x[0]-w,u[0]]],np.c_[x,u],[[x[-1]+w,u[-1]]],[[x[-1]+w,f[-1]]],np.c_[x,f][::-1][::max(1,(b-a)//12)]]
-                items.append((D+(0 if k else .5),[(f't{i}' if k else f'w{i} h',poly)]))
+                items.append((D+(0 if k else .5),[(f'w{i} q' if RINGS[r]<SPLIT-1 else f'w{i} h',poly)]))
     B=pickle.load(open('bld.pkl','rb')); S=pickle.load(open('solids.pkl','rb')); hits=np.load('vis.npz')['hits']; own=shapely.Point(CX,CY); done=set(); n=0
     S1=(np.load('dsm1.npy',mmap_mode='r'),np.load('dtm1.npy',mmap_mode='r')); M=pickle.load(open('marks.pkl','rb')) if os.path.exists('marks.pkl') else dict(ids={}); thin=set(); nt=0; m_={m['i']:m['key'] for m in M.get('L',[])}
     for r in S['b']:
@@ -146,22 +176,13 @@ def city():
         nr=d.argmin(); o=[lo,hi] if nr in(lo,hi) else [lo,nr,hi]
         face=np.r_[np.c_[b[o],a0[o]],np.c_[b[o],a1[o]][::-1]]; items.append((np.hypot(*(np.array(B['g'][i].representative_point().coords)[0]-[CX,CY]))-.01-m*1e-7,[(f'w{dep(D)} h',face)])); m+=1
     print('terraced',nt,'buildings',n,'chimneys',m,time.time()-t)
-    tr=S['trees']; D=np.hypot(tr[:,0]-CX,tr[:,1]-CY); o=np.argsort(D); tr,D=tr[o],D[o]; edge=[40.]
-    while edge[-1]<1500: edge.append(edge[-1]*1.028+1.5)
-    edge=np.array([e for e in edge if e<1500]+[1500.]); cnt=0
-    for u,v in zip(edge,edge[1:]):
-        q=tr[(D>=u)&(D<v)]
-        if not len(q): continue
-        b,d=conv(q[:,0],q[:,1]); rb=np.degrees(q[:,4]/d); a=tilt(q[:,2],d); f=tilt(q[:,3],d); keep=a>LOW; b,d,rb,a,f=(x[keep] for x in(b,d,rb,a,f))
-        if not len(b): continue
-        rg=np.random.default_rng(int(u)); th=np.linspace(0,2*np.pi,9 if u>900 else 12)[:-1]; ry=np.clip((a-f)*.43,rb*.6,rb*1.35)
-        blobs=shapely.polygons([np.c_[x+r*np.cos(th)*(J:=rg.uniform(.78,1.12,len(th))),y-s+s*np.sin(th)*J] for x,y,r,s in zip(b,a,rb,ry)]); un=shapely.unary_union(blobs)
-        P=[]
-        for p in getattr(un,'geoms',[un]): P.append((f't{dep((u+v)/2)}',np.array(p.simplify(.012).exterior.coords)[:-1])); cnt+=1
-        items.append(((u+v)/2,P))
-    print('tree clumps',cnt)
+    tr=S['trees']; D=np.hypot(tr[:,0]-CX,tr[:,1]-CY); tr,D=tr[(D>=40)&(D<1500)],D[(D>=40)&(D<1500)]; b,d=conv(tr[:,0],tr[:,1]); rb=np.degrees(tr[:,4]/d); a=tilt(tr[:,2],d); f=tilt(tr[:,3],d)
+    for k in np.flatnonzero(a>LOW): items.append((d[k],tree(b[k],a[k],f[k],rb[k],dep(d[k]),rg)))
+    print('trees',int((a>LOW).sum()))
     items.sort(key=lambda i:-i[0])
     for _,P in items:
-        for c,q in P: T.add(c,q,True,.6 if c[0]=='t' or c.endswith('h') else 0)
+        for c,q in P:
+            if isinstance(q,tuple): T.curve(c,*q); continue
+            T.add(c,q,True,.6 if c[0]=='t' or c.endswith('h') else 0)
     save('city',T,styles()); print(time.time()-t); return T
 if __name__=='__main__': city()
