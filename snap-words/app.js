@@ -19,10 +19,33 @@ function duration(ms) {
 }
 const clockFace = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 const inWords = (n) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][n];
+const dayName = (ms) => new Date(ms).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', ...(new Date(ms).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
 const when = (ms) => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-const candy = (on, extra = '') => `<svg class="candy ${on ? 'on' : ''} ${extra}" viewBox="0 0 100 60" aria-hidden="true"><use href="#candy"/></svg>`;
-const candyRow = (s, fresh, count = R.candies(s)) => `<div class="candies" style="--n:${R.roundsOf(s)};--m:${Math.min(R.roundsOf(s), 4)}" role="img" aria-label="${count} of ${R.roundsOf(s)} candies earned">${Array.from({ length: R.roundsOf(s) }, (_, i) => candy(i < count, fresh && i === count - 1 ? 'fresh' : '')).join('')}</div>`;
+// Four candies, in turn when there are more rounds than that.
+const KINDS = 4;
+const candy = (i, on = true, extra = '') => `<svg class="candy ${on ? '' : 'empty'} ${extra}" viewBox="0 0 120 80" aria-hidden="true"><use href="#candy-${i % KINDS}"/></svg>`;
+const candyRow = (s, count = R.candies(s)) => `<div class="candies" style="--n:${R.roundsOf(s)}" role="img" aria-label="${count} of ${R.roundsOf(s)} candies earned">${Array.from({ length: R.roundsOf(s) }, (_, i) => candy(i, i < count)).join('')}</div>`;
+
+// Where each candy lands in the jar: middle x and y, and its tilt.
+const FEW = [[45, 121, -10], [77, 118, 12], [46, 95, 18], [76, 91, -14]];
+const MANY = [[36, 126, -8], [62, 127, 10], [87, 124, -14], [45, 108, 16], [76, 107, -12], [34, 90, 12], [61, 89, -6], [87, 89, 18]];
+function jar(s, full) {
+  const some = R.roundsOf(s) <= FEW.length;
+  const [spots, w] = some ? [FEW, 56] : [MANY, 46];
+  const inside = Array.from({ length: R.candies(s) }, (_, i) => {
+    const [x, y, tilt] = spots[i];
+    return `<g class="in-jar" style="--i:${i}"><use href="#candy-${i % KINDS}" x="${x - w / 2}" y="${y - w / 3}" width="${w}" height="${(w * 2) / 3}" transform="rotate(${tilt} ${x} ${y})"/></g>`;
+  }).join('');
+  return `<svg class="jar ${full ? 'full' : ''}" viewBox="0 0 120 150" role="img" aria-label="${plural(R.candies(s), 'candy', 'candies')} in the jar">${inside}<use href="#jar"/>${full ? '<use class="lid" href="#lid"/>' : ''}</svg>`;
+}
+
+const tick = (i = 0) => `<svg class="tick" viewBox="0 0 20 20" aria-hidden="true"><use href="#tick-${i % 3}"/></svg>`;
+const mark = (good, i) => (good ? tick(i) : '<i class="dot"></i>');
+
+const PREFS = { shuffle: 'rounds', letters: 'school', reading: false };
+const prefs = () => ({ ...PREFS, ...data.prefs });
+const showLetters = () => { document.body.dataset.letters = prefs().letters; };
 
 /* Full screen. iPhone browsers don't offer it to web pages, so there the way in is
    the Home Screen: app.webmanifest makes the page open with no browser bars. */
@@ -31,7 +54,7 @@ const canFill = Boolean(document.fullscreenEnabled);
 const fromHomeScreen = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 const askHomeScreen = !canFill && !fromHomeScreen && window === window.top && /iPhone|iPod/.test(navigator.userAgent);
 const FILL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="out" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
-const fillButton = (small) => (canFill ? `<button type="button" class="soft fill ${small ? 'pill' : ''}" data-fullscreen>${FILL}<span${small ? ' class="sr"' : ''}></span></button>` : '');
+const fillButton = (small) => (canFill ? `<button type="button" class="soft fill ${small ? 'small' : ''}" data-fullscreen>${FILL}<span${small ? ' class="sr"' : ''}></span></button>` : '');
 
 function nameFill() {
   const text = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
@@ -72,7 +95,7 @@ $('#ask-yes', box).addEventListener('click', () => { const then = onYes; box.clo
 /* Moving between screens. A session in progress always has the screen. */
 
 let view = { name: 'home' };
-const screens = { home, edit, setup, history: historyScreen, results };
+const screens = { home, edit, setup, history: historyScreen, results, backup };
 
 function go(name, args = {}, replace = false) {
   view = { name, ...args };
@@ -83,6 +106,7 @@ function go(name, args = {}, replace = false) {
 function render() {
   const s = data.current;
   document.body.classList.toggle('reading', Boolean(s));
+  showLetters();
   if (s) return renderSession();
   shown = null;
   if (['setup', 'edit'].includes(view.name) && view.bagId && !bagOf(view.bagId) && !view.pool) view = { name: 'home' };
@@ -105,15 +129,16 @@ function home() {
     const ready = R.bagReady(bag);
     const last = data.sessions.findLast((s) => s.bagId === bag.id);
     return `<li class="bag"><h2>${esc(bag.name)}</h2>
-<p class="words">${bag.words.filter(Boolean).map(esc).join(', ') || 'No words yet'}</p>
-<p class="quiet">${ready ? (last ? `Last practiced ${when(last.startedAt)}` : 'Not practiced yet') : `${count} of 10 different words. Add the rest to practice.`}</p>
+<p class="words">${bag.words.filter(Boolean).map((w) => `<span>${esc(w)}</span>`).join(' ') || 'No words yet'}</p>
+${ready ? (last ? `<p class="hand">last read ${esc(dayName(last.startedAt))}</p>` : '') : `<p class="quiet">${count} of 10 different words. Add the rest to practice.</p>`}
 <div class="row"><button type="button" class="main" data-practice="${bag.id}" ${ready ? '' : 'disabled'} aria-label="Practice ${esc(bag.name)}">Practice</button><button type="button" class="soft" data-edit="${bag.id}" aria-label="Edit ${esc(bag.name)}">Edit</button><button type="button" class="text danger" data-delete="${bag.id}" aria-label="Delete ${esc(bag.name)}">Delete</button></div></li>`;
   }).join('');
-  page(`<header class="hero">${candy(true, 'big')}<div><h1 tabindex="-1">Snap Words</h1><p>A child reads one word aloud. A grown-up taps once to score it. After each round, they take a candy break together.</p></div></header>
-${bags ? `<ul class="bags">${bags}</ul>` : '<section class="empty"><h2>Start with a bag of 10 words</h2><p>Give it a name, type or paste the words, and it’s saved here for next time.</p></section>'}
+  page(`<header class="lid-label"><h1 tabindex="-1">Snap Words</h1><div>${[0, 1, 2, 3].map((n) => candy(n)).join('')}</div></header>
+${bags ? `<ul class="bags">${bags}</ul>` : '<section class="note-block"><h2>Start with a bag of 10 words</h2><p>A child reads one word aloud and a grown-up taps once to score it. Every round ends with a candy.</p></section>'}
 <div class="row"><button type="button" class="${bags ? 'soft' : 'main'}" data-new>New bag</button>${bags ? '' : '<button type="button" class="soft" data-sample>Try a sample bag</button>'}${data.sessions.length ? '<button type="button" class="soft" data-history>Past results</button>' : ''}${fillButton()}</div>
-${askHomeScreen ? '<section class="empty"><h2>Full screen on iPhone</h2><p>In Safari, tap Share, then Add to Home Screen, and open Snap Words from its icon. Do this before you make your bags, because the Home Screen version keeps its own and won’t see the ones saved here.</p></section>' : ''}
-<footer><p>Bags and results are saved in this browser, on this device only.</p><p><a href="https://randysmithjr.com/">randysmithjr.com</a></p>${bags || data.sessions.length ? '<button type="button" class="text danger" data-clear>Clear all data</button>' : ''}</footer>`);
+${askHomeScreen ? '<section class="note-block"><h2>Full screen on iPhone</h2><p>In Safari, tap Share, then Add to Home Screen, and open Snap Words from its icon. That version keeps its own bags. Use Back up to bring over any you’ve made here.</p></section>' : ''}
+<footer><p>Saved in this browser, on this device only.</p><div><button type="button" class="text" data-backup>Back up</button>${data.bags.length || data.sessions.length ? '<button type="button" class="text danger" data-clear>Clear all data</button>' : ''}<a href="https://randysmithjr.com/">randysmithjr.com</a></div></footer>`);
+  on('[data-backup]', () => go('backup'));
   on('[data-clear]', () => ask({
     title: 'Clear all data?',
     text: `This erases ${plural(data.bags.length, 'bag')} and ${plural(data.sessions.length, 'past result')} from this browser. There’s no way to get them back.`,
@@ -144,7 +169,7 @@ function edit() {
 
   page(`${back()}<h1 tabindex="-1">${saved ? 'Edit bag' : 'New bag'}</h1>
 <form novalidate autocomplete="off">
-<label class="field" for="bag-name">Bag name<input id="bag-name" maxlength="60" placeholder="Winter words" value="${esc(from.name)}"></label>
+<label class="field" for="bag-name"><span>Bag name</span><input id="bag-name" maxlength="60" placeholder="Winter words" value="${esc(from.name)}"></label>
 <details class="paste"><summary>Paste a list</summary><label for="paste-list">Separate words with commas or line breaks. This replaces the words below.</label><textarea id="paste-list" rows="4" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea><button type="button" class="soft" data-fill>Use this list</button></details>
 <fieldset><legend>10 words</legend><ol class="fields">${Array.from({ length: 10 }, (_, i) => `<li><label for="word-${i}">${i + 1}</label><div><input id="word-${i}" class="word" maxlength="30" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="flag-${i}" value="${esc(from.words[i] ?? '')}"><small id="flag-${i}"></small></div></li>`).join('')}</ol></fieldset>
 <p id="status" role="status"></p>
@@ -159,10 +184,11 @@ function edit() {
   function check() {
     const bag = read();
     const c = R.checkWords(bag.words);
-    const begun = c.count > 0;
+    // An empty field only counts as skipped once a later one has a word in it.
+    const reached = bag.words.findLastIndex((w) => R.tidy(w));
     inputs.forEach((el, i) => {
       const twin = c.repeats.get(i);
-      const flag = twin !== undefined ? `Same as word ${twin + 1}` : begun && c.blanks.includes(i) ? 'Blank' : '';
+      const flag = twin !== undefined ? `Same as word ${twin + 1}` : i < reached && c.blanks.includes(i) ? 'Skipped' : '';
       el.toggleAttribute('data-flag', Boolean(flag));
       el.setAttribute('aria-invalid', String(twin !== undefined));
       $(`#flag-${i}`).textContent = flag;
@@ -170,7 +196,6 @@ function edit() {
     const say = [note];
     if (!c.ok) say.push(`${c.count} of 10 different words.`);
     if (!R.tidy(bag.name)) say.push('The bag needs a name.');
-    if (c.ok && R.tidy(bag.name)) say.push('Ready to practice.');
     $('#status').textContent = say.filter(Boolean).join(' ');
     $('[data-start]').disabled = !R.bagReady(bag);
     $('[type=submit]').disabled = !R.tidy(bag.name);
@@ -251,20 +276,27 @@ function setup() {
   const bagName = bag?.name ?? view.bagName;
   let mode = view.picked ? 'pick' : 'all';
   let picked = new Set(view.picked ?? []);
-  let count = 4;
+  let count = Math.min(4, pool.length);
   let drawn = [];
   const amount = { rounds: R.ROUNDS, passes: R.PASSES, ...data.amount };
   const most = { rounds: R.MOST_ROUNDS, passes: R.MOST_PASSES };
-  const label = pool.length === 10 ? 'All 10' : `All ${pool.length}`;
+  const pref = prefs();
+  const pickNote = view.picked ? `Tricky words are picked. Tap to change them.${view.gone ? ` ${view.gone} more ${view.gone === 1 ? 'isn’t' : 'aren’t'} in this bag now.` : ''}` : '';
+  const options = (name, list) => list.map(([v, text]) => `<option value="${v}" ${pref[name] === v ? 'selected' : ''}>${text}</option>`).join('');
 
-  page(`${back()}<h1 tabindex="-1">${esc(bagName)}</h1>
-<fieldset class="modes"><legend>Today’s words</legend>${[['all', label], ['pick', 'Pick words'], ['draw', 'Pick a number']].map(([v, text]) => `<label><input type="radio" name="mode" value="${v}" ${v === mode ? 'checked' : ''}><span>${text}</span></label>`).join('')}</fieldset>
+  page(`<div class="top">${back()}${bag ? '<button type="button" class="text" data-edit>Edit bag</button>' : ''}</div><h1 tabindex="-1">${esc(bagName)}</h1>
+<fieldset class="modes"><legend class="sr">Today’s words</legend>${[['all', `All ${pool.length}`], ['pick', 'Pick words'], ['draw', 'Random selection']].map(([v, text]) => `<label><input type="radio" name="mode" value="${v}" ${v === mode ? 'checked' : ''}><span>${text}</span></label>`).join('')}</fieldset>
 <div id="choose"></div>
-<fieldset class="amounts"><legend>How much</legend>${[['rounds', 'Rounds'], ['passes', 'Reads of each word, per round']].map(([k, text]) => `<div role="group" aria-label="${text}"><span>${text}</span><button type="button" class="soft step" data-amount="${k}" data-by="-1" aria-label="Fewer">−</button><output id="${k}" aria-live="polite"></output><button type="button" class="soft step" data-amount="${k}" data-by="1" aria-label="More">+</button></div>`).join('')}</fieldset>
-<section class="preview"><h2>Round 1 order</h2><ol id="order"></ol><p id="total" role="status"></p></section>
-<label class="field limit" for="limit">Time limit in minutes<input id="limit" type="number" inputmode="numeric" min="1" max="180" step="1" placeholder="Off"></label>
-<p class="quiet" id="limit-note">Leave it blank for no limit. Candy breaks don’t count.</p>
-<div class="row"><button type="button" class="main large" data-begin>Start</button>${bag ? '<button type="button" class="soft" data-edit>Edit bag</button>' : ''}</div>`);
+<fieldset class="settings"><legend>Practice settings</legend>
+${[['rounds', 'Rounds'], ['passes', 'Passes per round']].map(([k, text]) => `<div class="set" role="group" aria-label="${text}"><span>${text}</span><span class="stepper"><button type="button" class="soft step" data-amount="${k}" data-by="-1" aria-label="Fewer">−</button><output id="${k}" aria-live="polite"></output><button type="button" class="soft step" data-amount="${k}" data-by="1" aria-label="More">+</button></span></div>`).join('')}
+<label class="set" for="shuffle"><span>Shuffle</span><select id="shuffle">${options('shuffle', [['rounds', 'Between rounds'], ['passes', 'Between every pass'], ['keep', 'Keep original order']])}</select></label>
+<label class="set" for="limit"><span>Time limit, in minutes</span><input id="limit" type="number" inputmode="numeric" min="1" max="180" step="1" placeholder="Off" aria-describedby="limit-note"></label>
+<p class="danger" id="limit-note" role="status" hidden>Use a whole number from 1 to 180, or leave it blank.</p>
+<div class="set" role="radiogroup" aria-label="Letter shapes"><span>Letter shapes</span><span class="letters">${[['school', 'Handwriting a and g'], ['book', 'Book a and g']].map(([v, text]) => `<label title="${text}"><input type="radio" name="letters" value="${v}" aria-label="${text}" ${pref.letters === v ? 'checked' : ''}><span class="${v}" aria-hidden="true">a g</span></label>`).join('')}</span></div>
+<label class="set" for="reading"><span>Reading mode<small>Hides the timer and counts.<span class="laptop"> The buttons fade out too: G is Good, A is Again, U is Undo and Space pauses.</span></small></span><input id="reading" type="checkbox" ${pref.reading ? 'checked' : ''}></label>
+</fieldset>
+<details class="order"><summary>Card order</summary><ol id="order"></ol></details>
+<div class="start"><p id="total" role="status"></p><button type="button" class="main large" data-begin>Start practice</button></div>`);
 
   const chosen = () => (mode === 'all' ? pool : mode === 'draw' ? drawn : pool.filter((w) => picked.has(w)));
   const limit = $('#limit');
@@ -274,41 +306,45 @@ function setup() {
     const el = $('#choose');
     if (mode === 'all') el.innerHTML = '';
     if (mode === 'pick') {
-      el.innerHTML = `<p class="quiet">${view.picked ? 'These are the words missed last time. Tap to add or remove any.' : 'Tap the words to practice.'}</p><div class="chips">${pool.map((w) => `<button type="button" class="chip" aria-pressed="${picked.has(w)}">${esc(w)}</button>`).join('')}</div>`;
-      on('.chip', (chip) => {
-        const word = pool[[...chip.parentNode.children].indexOf(chip)];
+      el.innerHTML = `${pickNote ? `<p class="quiet">${pickNote}</p>` : ''}<div class="tiles">${pool.map((w) => `<button type="button" class="tile" aria-pressed="${picked.has(w)}"><i class="tickbox">${tick()}</i><span>${esc(w)}</span></button>`).join('')}</div>`;
+      on('.tile', (tile) => {
+        const word = pool[[...tile.parentNode.children].indexOf(tile)];
         if (!picked.delete(word)) picked.add(word);
-        chip.setAttribute('aria-pressed', picked.has(word));
+        tile.setAttribute('aria-pressed', picked.has(word));
         preview();
       });
     }
     if (mode === 'draw') {
-      el.innerHTML = `<div class="row draw"><button type="button" class="soft step" data-step="-1" aria-label="One fewer">−</button><output id="count" aria-live="polite">${plural(count, 'word')}</output><button type="button" class="soft step" data-step="1" aria-label="One more">+</button><button type="button" class="soft" data-redraw>Draw again</button><button type="button" class="soft" data-tweak>Edit these words</button></div>`;
-      const limits = () => { $('[data-step="-1"]').disabled = count === 1; $('[data-step="1"]').disabled = count === pool.length; };
-      const redraw = () => { drawn = R.draw(pool, count); $('#count').textContent = plural(count, 'word'); limits(); preview(); };
-      on('[data-step]', (b) => { count += Number(b.dataset.step); redraw(); });
-      on('[data-redraw]', redraw);
+      el.innerHTML = `<div class="row draw"><span class="stepper"><button type="button" class="soft step" data-step="-1" aria-label="One fewer">−</button><output id="count" aria-live="polite"></output><button type="button" class="soft step" data-step="1" aria-label="One more">+</button></span><button type="button" class="soft" data-redraw>Draw again</button><button type="button" class="text" data-tweak>Edit these</button></div><p class="drawn" id="drawn" aria-live="polite"></p>`;
+      const redraw = (again) => {
+        if (again) drawn = R.draw(pool, count);
+        $('#count').textContent = count;
+        $('#drawn').innerHTML = drawn.map((w) => `<span>${esc(w)}</span>`).join(' ');
+        $('[data-step="-1"]').disabled = count === 1;
+        $('[data-step="1"]').disabled = count === pool.length;
+        preview();
+      };
+      on('[data-step]', (b) => { count += Number(b.dataset.step); redraw(true); });
+      on('[data-redraw]', () => redraw(true));
       on('[data-tweak]', () => { picked = new Set(drawn); $('[value=pick]').checked = true; setMode('pick'); });
-      limits();
+      redraw();
     }
     preview();
   }
   function preview() {
     const words = chosen();
     const { rounds, passes } = amount;
-    const each = words.length * passes;
     app.querySelectorAll('[data-amount]').forEach((b) => {
       const next = amount[b.dataset.amount] + Number(b.dataset.by);
       b.disabled = next < 1 || next > most[b.dataset.amount];
     });
-    for (const k in amount) $(`#${k}`).textContent = amount[k];
+    for (const k of ['rounds', 'passes']) $(`#${k}`).textContent = amount[k];
     $('#order').innerHTML = words.map((w) => `<li>${esc(w)}</li>`).join('');
-    $('#total').textContent = words.length ? `${plural(words.length, 'word')}, ${plural(each, 'read')} a round, ${plural(each * rounds, 'read')} in all, ${plural(rounds, 'candy', 'candies')}.` : 'Pick at least one word.';
+    $('#total').textContent = words.length ? [plural(words.length, 'word'), plural(words.length * passes * rounds, 'read'), plural(rounds, 'candy', 'candies')].join(' · ') : 'Pick at least one word';
     ready();
   }
   function ready() {
-    $('#limit-note').classList.toggle('danger', !limitOk());
-    $('#limit-note').textContent = limitOk() ? 'Leave it blank for no limit. Candy breaks don’t count.' : 'Use a whole number from 1 to 180, or leave it blank.';
+    $('#limit-note').hidden = limitOk();
     $('[data-begin]').disabled = !chosen().length || !limitOk();
   }
   function setMode(next) {
@@ -316,13 +352,17 @@ function setup() {
     if (mode === 'draw') drawn = R.draw(pool, count);
     choose();
   }
+  const setPref = (name, value) => { data.prefs = { ...prefs(), [name]: value }; save('prefs'); showLetters(); };
 
   on('[name=mode]', (el) => setMode(el.value), 'change');
   on('[data-amount]', (b) => { amount[b.dataset.amount] += Number(b.dataset.by); preview(); });
+  on('#shuffle', (el) => setPref('shuffle', el.value), 'change');
+  on('[name=letters]', (el) => setPref('letters', el.value), 'change');
+  on('#reading', (el) => setPref('reading', el.checked), 'change');
   limit.addEventListener('input', ready);
   on('[data-edit]', () => go('edit', { bagId: bag.id }));
   on('[data-begin]', () => {
-    data.current = R.startSession({ bagId: view.bagId, bagName, bagWords: pool, words: chosen(), limitMinutes: Number(limit.value) || null, ...amount });
+    data.current = R.startSession({ bagId: view.bagId, bagName, bagWords: pool, words: chosen(), limitMinutes: Number(limit.value) || null, shuffle: prefs().shuffle, ...amount });
     data.amount = amount;
     save('current', 'amount');
     lock();
@@ -334,7 +374,7 @@ function setup() {
 
 /* The session: cards, breaks and pauses */
 
-let shown = null; // which session screen is up
+let shown = null; // which session screen is up, and for which round
 let lockedUntil = 0;
 let lastTick = 0;
 let lastSave = 0;
@@ -411,8 +451,10 @@ addEventListener('pagehide', leaveTab);
 function renderSession() {
   const s = data.current;
   const screen = s.phase === 'play' ? (s.paused ? (R.overLimit(s) ? 'limit' : 'pause') : 'card') : s.phase;
-  if (screen !== shown) {
-    shown = screen;
+  // The round is part of it, since undoing the first card of a round goes back to the one before.
+  const now = `${screen} ${R.candies(s)}`;
+  if (now !== shown) {
+    shown = now;
     lastTick = performance.now();
     ({ card: cardScreen, pause: pauseScreen, limit: pauseScreen, break: breakScreen, done: breakScreen })[screen](s);
     on('[data-do]', (el) => actions[el.dataset.do]());
@@ -420,26 +462,40 @@ function renderSession() {
   }
   if (screen === 'card') deal(s);
 }
+const showing = (screen) => Boolean(shown?.startsWith(`${screen} `));
 
 const bar = (s, round, button = '') => `<header class="bar"><div class="round"><p>Round ${round} of ${R.roundsOf(s)}</p><p class="time" role="timer" aria-label="Reading time"></p></div>${fillButton(true)}${button}</header>`;
-const top = (s, round, button) => bar(s, round, button) + candyRow(s);
 
 function cardScreen(s) {
-  app.innerHTML = `<div class="session"><h1 class="sr">Practice</h1>${top(s, R.card(s).round + 1, '<button type="button" class="soft pill" data-do="pause">Pause</button>')}
+  const plain = prefs().reading;
+  const pause = '<button type="button" class="soft small" data-do="pause">Pause</button>';
+  app.innerHTML = `<div class="session ${plain ? 'plain' : ''}"><h1 class="sr">Practice</h1>${plain ? `<header class="bar">${candyRow(s)}${pause}</header>` : bar(s, R.card(s).round + 1, pause) + candyRow(s)}
 <div class="card" id="card"><p id="word" aria-live="assertive"></p></div>
-<div class="place"><p id="place"></p><div class="marks" aria-hidden="true">${'<i></i>'.repeat(s.words.length)}</div></div>
-<div class="score"><button type="button" class="missed" data-do="missed">Missed</button><button type="button" class="good" data-do="good">Good</button></div>
+${plain ? '' : `<div class="place"><p id="place"></p><div class="marks" aria-hidden="true">${s.words.map((_, i) => `<i class="tickbox">${tick(i)}</i>`).join('')}</div></div>`}
+<div class="score"><button type="button" class="again" data-do="missed">Again</button><button type="button" class="good" data-do="good">Good</button></div>
 <button type="button" class="text undo" data-do="undo">Undo last word</button></div>`;
   sizer.disconnect();
   sizer.observe($('#card'));
+  if (plain) stir();
 }
+
+// In reading mode on a laptop the buttons fade away, and come back while the mouse is moving.
+let settle = 0;
+function stir() {
+  document.body.classList.add('stirred');
+  clearTimeout(settle);
+  settle = setTimeout(() => document.body.classList.remove('stirred'), 2500);
+}
+document.addEventListener('pointermove', (e) => { if (data.current && e.pointerType === 'mouse' && (e.movementX || e.movementY)) stir(); });
 
 function deal(s) {
   const c = R.card(s);
   const word = $('#word');
   word.textContent = c.text;
-  $('#place').textContent = `Pass ${c.pass + 1} of ${R.passesOf(s)} • Word ${c.place + 1} of ${s.words.length}`;
-  [...$('.marks').children].forEach((el, i) => el.classList.toggle('on', i < c.place));
+  if ($('#place')) {
+    $('#place').textContent = `Pass ${c.pass + 1} of ${R.passesOf(s)} · Word ${c.place + 1} of ${s.words.length}`;
+    [...$('.marks').children].forEach((el, i) => el.classList.toggle('on', i < c.place));
+  }
   $('[data-do=undo]').disabled = !s.scores.length;
   fit();
   // The same small motion whatever the score, so a repeated word still reads as a new card.
@@ -456,7 +512,7 @@ function fit() {
   const width = card.clientWidth - 2 * parseFloat(style.paddingLeft);
   const height = card.clientHeight - 2 * parseFloat(style.paddingTop);
   word.style.fontSize = '100px';
-  const size = Math.min((width / word.offsetWidth) * 100, height / 1.3, 200);
+  const size = Math.min((width / word.offsetWidth) * 100, height / 1.5, prefs().reading ? 340 : 200);
   word.style.fontSize = `${Math.max(size, 12)}px`;
 }
 const sizer = new ResizeObserver(fit);
@@ -465,8 +521,8 @@ document.fonts?.addEventListener?.('loadingdone', fit);
 
 function pauseScreen(s) {
   const limit = R.overLimit(s);
-  app.innerHTML = `<div class="session still">${top(s, R.card(s).round + 1)}
-<div class="card note"><h1 tabindex="-1">${limit ? 'Time’s up' : 'Paused'}</h1><p>${limit ? 'That’s the time you set for today.' : 'The word is hidden until you’re ready.'}</p><p>Active time ${duration(s.activeMs)}</p></div>
+  app.innerHTML = `<div class="session still">${bar(s, R.card(s).round + 1)}${candyRow(s)}
+<div class="card note"><h1 tabindex="-1">${limit ? 'Time’s up' : 'Paused'}</h1><p>${duration(s.activeMs)} of reading so far</p></div>
 <div class="stack">${limit ? '<button type="button" class="main large" data-do="more">Add 2 minutes</button>' : '<button type="button" class="main large" data-do="resume">Resume</button>'}<button type="button" class="soft large" data-do="finish">Finish now</button></div></div>`;
   $('.main').focus({ preventScroll: true });
 }
@@ -475,22 +531,23 @@ function breakScreen(s) {
   const count = R.candies(s);
   const done = s.phase === 'done';
   const allDone = count === 1 ? 'All done!' : count === 2 ? 'Both rounds done!' : `All ${inWords(count)} rounds done!`;
-  app.innerHTML = `<div class="session still">${bar(s, count)}
-<div class="card note">${candyRow(s, true)}<h1 tabindex="-1">${done ? allDone : `Round ${count} done!`}</h1><p>${done ? `That’s ${inWords(count)} ${count === 1 ? 'candy' : 'candies'}.` : 'Time for a candy.'}</p></div>
+  app.innerHTML = `<div class="session still treat">${prefs().reading ? '' : bar(s, count)}
+<div class="card note">${done ? `<div class="prize">${jar(s, true)}</div>` : `<div class="prize">${candy(count - 1, true, 'fresh')}${jar(s)}</div>`}<h1 tabindex="-1">${done ? allDone : 'You earned a candy!'}</h1></div>
 <div class="stack">${done ? '<button type="button" class="main large" data-do="results">View results</button>' : `<button type="button" class="main large" data-do="next">Start round ${count + 1}</button><button type="button" class="soft large" data-do="finish">Finish now</button>`}<button type="button" class="text undo" data-do="undo">Undo last word</button></div></div>`;
   $('h1').focus({ preventScroll: true });
 }
 
-const KEYS = { g: 'good', m: 'missed', u: 'undo' };
+// M is from when Again was called Missed.
+const KEYS = { g: 'good', a: 'missed', m: 'missed', u: 'undo' };
 document.addEventListener('keydown', (e) => {
   if (!data.current || box.open || e.target.closest?.('input, textarea, select')) return;
   if (e.repeat) { if (e.key === 'Enter' || e.key === ' ' || KEYS[e.key.toLowerCase()]) e.preventDefault(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const does = KEYS[e.key.toLowerCase()];
-  const paused = shown === 'pause';
+  const paused = showing('pause');
   if (does && $(`[data-do=${does}]`)) { e.preventDefault(); actions[does](); }
   // Space pauses even when Good still has focus from a click. While paused, it works a focused button as usual.
-  if (e.key === ' ' && (shown === 'card' || (paused && !e.target.closest?.('button')))) { e.preventDefault(); swallow = true; actions[paused ? 'resume' : 'pause'](); }
+  if (e.key === ' ' && (showing('card') || (paused && !e.target.closest?.('button')))) { e.preventDefault(); swallow = true; actions[paused ? 'resume' : 'pause'](); }
 });
 // Firefox clicks a focused button when Space comes up, unless that is stopped too.
 let swallow = false;
@@ -498,29 +555,46 @@ document.addEventListener('keyup', (e) => { if (e.key === ' ' && swallow) { e.pr
 
 /* Results */
 
+const practice = (bagId, bagName, choice) => go('setup', { bagId, bagName, ...choice });
+const trickyButton = (choice, attrs = '') => (choice.picked.length ? `<button type="button" class="main" data-tricky ${attrs}>Practice tricky words</button>` : '');
+
 function results() {
   const s = data.sessions.find((x) => x.id === view.id);
-  const { rows, total, missed } = R.results(s);
-  const partial = R.isPartial(s);
-  const cell = (c) => (c.tries ? `${c.good}/${c.tries}` : '–');
-  const row = (r, isTotal) => `<tr role="row" ${isTotal ? 'class="total"' : ''}><th role="rowheader" scope="row">${esc(r.word)}</th>${r.rounds.map((c, i) => `<td role="cell" data-l="R${i + 1}">${cell(c)}</td>`).join('')}<td role="cell" data-l="Good">${cell(r)}</td><td role="cell" data-l="Missed">${r.tries ? r.missed : '–'}</td><td role="cell" class="pct">${R.accuracy(r.good, r.tries)}</td></tr>`;
-  page(`${back()}<h1 tabindex="-1">Results</h1>
-<p class="quiet">${esc(s.bagName)}, ${when(s.startedAt)}</p>
-${partial ? `<p class="partial"><b>Partial</b> ${s.scores.length} of ${R.planned(s)} planned reads scored</p>` : ''}
-<dl class="sums"><div class="lead"><dt>Accuracy</dt><dd>${R.accuracy(total.good, total.tries)}</dd></div><div><dt>Good reads</dt><dd>${cell(total)}</dd></div><div><dt>Rounds finished</dt><dd>${R.candies(s)} of ${R.roundsOf(s)}</dd></div><div><dt>Candies</dt><dd>${R.candies(s)}</dd></div><div><dt>Active time</dt><dd>${duration(s.activeMs)}</dd></div></dl>
-<div class="row">${missed.length ? '<button type="button" class="main" data-missed>Practice missed</button>' : ''}<button type="button" class="soft" data-history>Past results</button></div>
-<h2>Word by word</h2>
-<table role="table"><thead role="rowgroup"><tr role="row">${['Word', ...total.rounds.map((_, i) => `R${i + 1}`), 'Good', 'Missed', 'Accuracy'].map((h) => `<th role="columnheader" scope="col">${h}</th>`).join('')}</tr></thead><tbody role="rowgroup">${rows.map((r) => row(r)).join('')}${row(total, true)}</tbody></table>
-<p class="quiet">Each round shows good reads out of tries. The most missed words come first.</p>`);
+  const { rows, total, firsts } = R.results(s);
+  const choice = R.missedSelection(s, bagOf(s.bagId));
+  // Marks sit in lines of five at most, so ten passes still make a narrow column.
+  const cell = (c, i) => `<td>${c.tries ? `<span class="reads" style="--w:${Math.min(R.passesOf(s), 5)}" role="img" aria-label="Round ${i + 1}: ${c.good} of ${c.tries} good">${c.marks.map(mark).join('')}</span>` : ''}</td>`;
+  page(`${back()}<div><h1 tabindex="-1">${esc(s.bagName)}</h1><p class="hand">${esc(dayName(s.startedAt))}</p></div>
+${R.isPartial(s) ? `<p>Finished early, with ${s.scores.length} of ${R.planned(s)} reads scored.</p>` : ''}
+<div class="scroll"><table class="record"><thead><tr><th scope="col">Word</th>${total.rounds.map((_, i) => `<th scope="col"><abbr title="Round ${i + 1}">R${i + 1}</abbr></th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.word)}</th>${r.rounds.map(cell).join('')}</tr>`).join('')}</tbody></table></div>
+<div class="row">${trickyButton(choice)}<button type="button" class="soft" data-history>Past results</button></div>
+<section class="numbers"><h2>By the numbers</h2>
+<p>${total.tries ? `${total.good} of ${plural(total.tries, 'read')} good (${R.accuracy(total.good, total.tries)}), and ${firsts.good} of ${plural(firsts.tries, 'word')} right on the first attempt. ` : ''}${plural(R.candies(s), 'candy', 'candies')} in ${duration(s.activeMs)}.</p>
+<table><thead><tr><th scope="col">Word</th><th scope="col">First attempt</th><th scope="col">Overall</th><th scope="col">Last round</th></tr></thead><tbody>${R.byTrouble(rows).map((r) => `<tr><th scope="row">${esc(r.word)}</th><td>${r.tries ? (r.first ? 'Good' : '<span class="miss">Missed</span>') : '–'}</td><td>${R.accuracy(r.good, r.tries)}</td><td>${r.last ? `${r.last.good}/${r.last.tries}` : '–'}</td></tr>`).join('')}</tbody></table></section>`);
   wireHome();
   on('[data-history]', () => go('history'));
-  on('[data-missed]', () => {
-    const { pool, picked } = R.missedSelection(s, bagOf(s.bagId));
-    go('setup', { bagId: s.bagId, bagName: s.bagName, pool, picked });
-  });
+  on('[data-tricky]', () => practice(s.bagId, s.bagName, choice));
 }
 
 /* Past results */
+
+const DAYS = 7; // how many days of practice the progress table shows
+const PHONE_DAYS = 3;
+
+function progress(list, bag) {
+  const { days, words } = R.byDay(list);
+  const recent = days.slice(-DAYS);
+  // The bag as it is now, in its own order, or every word there was if the bag is gone.
+  const now = bag && R.bagReady(bag) ? bag.words.map(R.keyOf) : words.map((w) => w.key);
+  const names = new Map(words.map((w) => [w.key, w.word]));
+  const rows = now.filter((key) => recent.some((d) => d.words.has(key)));
+  if (!rows.length) return '';
+  const old = (i) => (i < recent.length - PHONE_DAYS ? 'class="older"' : '');
+  const head = recent.map((d, i) => `<th scope="col" ${old(i)}>${new Date(d.at).toLocaleDateString([], { weekday: 'short' })}<small>${new Date(d.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}</small></th>`).join('');
+  const cell = (c, i) => `<td ${old(i)}>${c ? `<span class="day">${mark(c.first, i)}<span class="sr">First read ${c.first ? 'good' : 'missed'}, </span>${R.accuracy(c.good, c.tries)}</span>` : ''}</td>`;
+  return `<div class="scroll"><table class="days"><thead><tr><th scope="col">Word</th>${head}</tr></thead><tbody>${rows.map((key) => `<tr><th scope="row">${esc(names.get(key))}</th>${recent.map((d, i) => cell(d.words.get(key), i)).join('')}</tr>`).join('')}</tbody></table></div>
+<p class="quiet key"><span>${mark(1)} or ${mark(0)} is the first read that day.</span></p>`;
+}
 
 function historyScreen() {
   const groups = new Map();
@@ -528,25 +602,84 @@ function historyScreen() {
     if (!groups.has(s.bagId)) groups.set(s.bagId, []);
     groups.get(s.bagId).push(s);
   }
+  const choices = new Map([...groups].map(([bagId, list]) => [bagId, R.trickySelection(list, bagOf(bagId))]));
+  const item = (s, name) => {
+    const { total } = R.results(s);
+    const words = s.words.length === 10 ? 'All 10 words' : s.words.map(esc).join(', ');
+    return `<li><button type="button" class="open" data-open="${s.id}"><b>${when(s.startedAt)}</b><span>${words}</span><span>${plural(R.candies(s), 'candy', 'candies')}, ${duration(s.activeMs)}${R.isPartial(s) ? ', finished early' : ''}${s.bagName === name ? '' : `, as “${esc(s.bagName)}”`}</span><strong>${R.accuracy(total.good, total.tries)}</strong></button><button type="button" class="text danger" data-delete="${s.id}" aria-label="Delete results from ${when(s.startedAt)}">Delete</button></li>`;
+  };
+  const SHORT = 4;
   page(`${back()}<h1 tabindex="-1">Past results</h1>
-${groups.size ? '' : '<p>Nothing yet. Results show up here after a session.</p>'}
+${groups.size ? '' : '<p>Nothing yet.</p>'}
 ${[...groups].map(([bagId, list]) => {
     const bag = bagOf(bagId);
     const name = bag?.name ?? list[0].bagName;
-    return `<section class="past"><h2>${esc(name)}${bag ? '' : ' <small>(deleted bag)</small>'}</h2><ul>${list.map((s) => {
-      const { total } = R.results(s);
-      const words = s.words.length === 10 ? 'All 10 words' : s.words.map(esc).join(', ');
-      return `<li><button type="button" class="open" data-open="${s.id}"><b>${when(s.startedAt)}</b><span>${words}</span><span>${plural(R.candies(s), 'candy', 'candies')}, ${duration(s.activeMs)}${R.isPartial(s) ? ', partial' : ''}${s.bagName === name ? '' : `, as “${esc(s.bagName)}”`}</span><strong>${R.accuracy(total.good, total.tries)}</strong></button><button type="button" class="text danger" data-delete="${s.id}" aria-label="Delete results from ${when(s.startedAt)}">Delete</button></li>`;
-    }).join('')}</ul></section>`;
+    const items = list.map((s) => item(s, name));
+    return `<section class="past"><h2>${esc(name)}${bag ? '' : ' <small>(deleted bag)</small>'}</h2>${progress(list, bag)}
+<div class="row">${trickyButton(choices.get(bagId), `data-bag="${bagId}" aria-label="Practice tricky words from ${esc(name)}"`)}</div>
+<ul>${items.slice(0, SHORT).join('')}</ul>${items.length > SHORT ? `<details><summary>${plural(items.length - SHORT, 'earlier session')}</summary><ul>${items.slice(SHORT).join('')}</ul></details>` : ''}</section>`;
   }).join('')}
-<p class="warn">Results live only in this browser. Clearing its history or website data erases them, and Safari may clear them after a week or so of not opening this page.</p>`);
+<p class="quiet">Clearing this browser’s data erases these, and Safari may do it after a week or so of not opening the page. <button type="button" class="link" data-backup>Back up</button> to keep a copy.</p>`);
   wireHome();
+  on('[data-backup]', () => go('backup'));
+  on('[data-tricky]', (el) => practice(el.dataset.bag, groups.get(el.dataset.bag)[0].bagName, choices.get(el.dataset.bag)));
   on('[data-open]', (el) => go('results', { id: el.dataset.open }));
   on('[data-delete]', (el) => ask({ title: 'Delete these results?', text: 'This session will be gone from your history for good.', yes: 'Delete results' }, () => {
     data.sessions = data.sessions.filter((s) => s.id !== el.dataset.delete);
     save('sessions');
     render();
   }));
+}
+
+/* Backing up. As a file, or as text for browsers that won't save a file. */
+
+function backup() {
+  const has = data.bags.length || data.sessions.length;
+  page(`${back()}<h1 tabindex="-1">Back up</h1>
+<section class="note-block"><h2>Save a copy</h2><p>${has ? `${plural(data.bags.length, 'bag')} and ${plural(data.sessions.length, 'past result')}.` : 'There’s nothing here to save yet.'}</p>
+<div class="row"><button type="button" class="main" data-export ${has ? '' : 'disabled'}>Save file</button><button type="button" class="soft" data-copy ${has ? '' : 'disabled'}>Copy as text</button></div><p id="saved" role="status"></p></section>
+<section class="note-block"><h2>Bring one in</h2><p>This adds to what’s here and replaces nothing.</p>
+<div class="row"><label class="button soft" for="backup-file">Choose file<input id="backup-file" type="file" accept=".json,.txt,application/json,text/plain"></label></div>
+<label class="field" for="backup-text"><span>Or paste the text</span><textarea id="backup-text" rows="4" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea></label>
+<div class="row"><button type="button" class="soft" data-paste disabled>Add pasted backup</button></div><p id="added" role="status"></p></section>`);
+  const saved = (text) => { $('#saved').textContent = text; };
+  const bring = (text) => {
+    const got = R.unpack(text);
+    if (!got) { $('#added').textContent = 'That isn’t a Snap Words backup, so nothing changed.'; return; }
+    const { bags, sessions, added } = R.merge(data, got);
+    Object.assign(data, { bags, sessions });
+    save('bags', 'sessions');
+    const already = got.bags.length + got.sessions.length - added.bags - added.sessions;
+    backup();
+    $('#added').textContent = [`Added ${plural(added.bags, 'bag')} and ${plural(added.sessions, 'past result')}.`, already && `${already} already here.`, got.skipped && `${got.skipped} couldn’t be read.`].filter(Boolean).join(' ');
+  };
+  on('[data-export]', async () => {
+    const d = new Date();
+    const name = `snap-words-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+    const file = new File([R.pack(data)], name, { type: 'application/json' });
+    // On a phone or tablet the share sheet is the dependable way to a file.
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    saved('If no file shows up, use Copy as text.');
+  });
+  on('[data-copy]', async () => {
+    const text = R.pack(data);
+    try { await navigator.clipboard.writeText(text); saved('Copied. Paste it into a note to keep it.'); } catch {
+      $('#backup-text').value = text;
+      $('#backup-text').select();
+      saved('Copying was blocked, so the text is in the box below for you to copy.');
+    }
+  });
+  on('#backup-file', async (el) => { const file = el.files[0]; el.value = ''; if (file) bring(await file.text()); }, 'change');
+  on('#backup-text', (el) => { $('[data-paste]').disabled = !el.value.trim(); }, 'input');
+  on('[data-paste]', () => bring($('#backup-text').value));
+  wireHome();
 }
 
 /* Starting up */
