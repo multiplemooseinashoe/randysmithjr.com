@@ -44,8 +44,13 @@ main{max-width:none;padding:0}
 .touch:not(.tall) .pad{bottom:max(16px,env(safe-area-inset-bottom))}
 .touch:not(.tall) .pad button{width:58px;height:72px}
 .touch:not(.tall) #pad-move{left:calc(var(--l) + 6px)}
-.touch:not(.tall) #pad-act{right:calc(var(--r) + 6px);flex-direction:column}
-.touch:not(.tall) #pad-act button{width:80px;height:70px;margin-left:auto}
+.touch.in-game #pad-act{display:grid}
+.pad [data-act=blast]{grid-area:1/2}
+.pad [data-act=ride]{grid-area:1/1}
+.pad [data-act=wand]{grid-area:2/1}
+.pad [data-act=jump]{grid-area:2/2}
+.touch:not(.tall) #pad-act{right:calc(var(--r) + 4px);gap:8px}
+.touch:not(.tall) #pad-act button{width:60px;height:72px}
 .touch:not(.tall) #hud{font-size:21px;padding:2px 0 2px 8px}
 .touch:not(.tall) #hud dl{gap:4px 10px}
 .touch:not(.tall) #hud .pic,.touch:not(.tall) #hud-hearts i{width:18px;height:17px}
@@ -58,11 +63,8 @@ main{max-width:none;padding:0}
 .tall #pad-move{left:max(14px,var(--l))}
 .tall #pad-act{right:max(14px,var(--r))}
 .tall .pad button{height:92px;width:min(82px,20vw)}
-.tall #pad-act{display:none;grid-template-columns:auto auto}
-.touch.tall.in-game #pad-act{display:grid}
-.tall #pad-act [data-act=ride]{grid-area:1/1;height:58px}
-.tall #pad-act [data-act=wand]{grid-column:1}
-.tall #pad-act [data-act=jump]{grid-column:2;margin-top:-26px;margin-bottom:26px}
+.tall #pad-act [data-act=ride],.tall #pad-act [data-act=blast]{height:58px}
+.tall #pad-act [data-act=blast],.tall #pad-act [data-act=jump]{margin-top:-26px;margin-bottom:26px}
 
 #sound-note{position:absolute;z-index:2;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:6px 14px;width:max-content;max-width:min(90%,22em);background:#182b46;text-align:center}
 .touch:not(.tall) #sound-note{max-width:calc(100% - 300px)}

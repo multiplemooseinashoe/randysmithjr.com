@@ -2,16 +2,16 @@ import { DEAD_ZONE } from './config.js';
 import type { Controls } from './player.js';
 
 export type Mode = 'keys' | 'pad' | 'touch';
-export type Action = 'left' | 'right' | 'jump' | 'wand' | 'ride' | 'pause';
+export type Action = 'left' | 'right' | 'jump' | 'wand' | 'ride' | 'blast' | 'pause';
 export type MenuMove = 'next' | 'prev' | 'confirm' | 'back';
 type Source = { button: number } | { axis: number; value: number; exact: boolean };
-/** Maps saved before there was riding don't have a button for it. */
-export type PadMap = Record<Exclude<Action, 'ride'>, Source> & { ride?: Source };
+/** Maps saved before there was riding or the blast don't have buttons for them. */
+export type PadMap = Record<Exclude<Action, 'ride' | 'blast'>, Source> & { ride?: Source; blast?: Source };
 
-export const ACTIONS: Action[] = ['left', 'right', 'jump', 'wand', 'ride', 'pause'];
+export const ACTIONS: Action[] = ['left', 'right', 'jump', 'wand', 'ride', 'blast', 'pause'];
 const KEYS: Record<string, Action> = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-  Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyX: 'wand', KeyJ: 'wand', KeyC: 'ride', KeyK: 'ride', Escape: 'pause', KeyP: 'pause',
+  Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyX: 'wand', KeyJ: 'wand', KeyC: 'ride', KeyK: 'ride', KeyV: 'blast', KeyL: 'blast', Escape: 'pause', KeyP: 'pause',
 };
 const MAPS_KEY = 'frostbound:v1:padMaps';
 const down = (p: Gamepad, i: number) => !!p.buttons[i]?.pressed;
@@ -48,7 +48,7 @@ export class Input {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(MAPS_KEY) ?? '{}');
       if (saved && typeof saved === 'object')
-        for (const [id, map] of Object.entries(saved)) if (map && ACTIONS.every((a) => (a === 'ride' && !map[a]) || (map[a] && ('button' in map[a] || 'axis' in map[a])))) this.maps[id] = map as PadMap;
+        for (const [id, map] of Object.entries(saved)) if (map && ACTIONS.every((a) => ((a === 'ride' || a === 'blast') && !map[a]) || (map[a] && ('button' in map[a] || 'axis' in map[a])))) this.maps[id] = map as PadMap;
     } catch {
       // A broken or blocked store only means the default buttons.
     }
@@ -149,7 +149,7 @@ export class Input {
 
   /** The controls for one simulation step. Each press is handed over exactly once. */
   read(): Controls {
-    const c = { left: this.has('left'), right: this.has('right'), jump: this.has('jump') || this.latched, jumpPressed: this.latched, wandPressed: this.wandLatched, wand: this.has('wand'), ridePressed: this.rideLatched };
+    const c = { left: this.has('left'), right: this.has('right'), jump: this.has('jump') || this.latched, jumpPressed: this.latched, wandPressed: this.wandLatched, blast: this.has('blast'), ridePressed: this.rideLatched };
     this.flush();
     return c;
   }
@@ -223,7 +223,12 @@ export class Input {
     if (map) {
       for (const a of ACTIONS) {
         const s = map[a];
-        if (!s) continue;
+        if (!s) {
+          // An older setup: use the usual button, unless it was given another job.
+          const usual = a === 'ride' ? 3 : 1;
+          if (p.mapping === 'standard' && !Object.values(map).some((o) => 'button' in o && o.button === usual) && down(p, usual)) out.add(a);
+          continue;
+        }
         if ('button' in s ? down(p, s.button) : s.exact ? Math.abs((p.axes[s.axis] ?? 9) - s.value) < 0.12 : (p.axes[s.axis] ?? 0) * s.value > DEAD_ZONE) out.add(a);
       }
       return out;
@@ -234,6 +239,7 @@ export class Input {
     if (down(p, 0)) out.add('jump');
     if (down(p, 2)) out.add('wand');
     if (down(p, 3)) out.add('ride');
+    if (down(p, 1)) out.add('blast');
     if (down(p, 9)) out.add('pause');
     return out;
   }

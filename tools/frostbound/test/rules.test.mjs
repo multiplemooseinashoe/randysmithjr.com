@@ -164,7 +164,7 @@ test('a creature she needs comes back even if she waits right where it was, and 
   }
 });
 
-test('hold the wand and let go: one blast freezes everything ahead for longer and breaks nothing', () => {
+test('hold to charge and let go: one blast freezes everything ahead for longer and breaks nothing', () => {
   const run = new Run(buildLevel());
   const [a, b, c] = run.enemies.filter((e) => e.kind === 'penguin');
   run.enemies = [a, b, c];
@@ -174,8 +174,8 @@ test('hold the wand and let go: one blast freezes everything ahead for longer an
   p.invulnerable = 99;
   const seen = [];
   const go = (n, x) => { for (let i = 0; i < n; i++) { run.step({ ...none, ...x, wandPressed: !!x.wand && i === 0 }, 1 / 60); seen.push(...run.events.map((e) => e.type)); run.events.length = 0; } };
-  go(60, { wand: true });
-  assert.ok(a.frozen > 0 && !b.frozen, 'the press itself still casts one spell');
+  go(60, { blast: true });
+  assert.ok(!a.frozen && !seen.includes('cast'), 'charging casts nothing');
   assert.deepEqual(seen.filter((t) => t === 'charged'), ['charged']);
   assert.ok(!seen.includes('blast'));
   go(60, {});
@@ -183,9 +183,24 @@ test('hold the wand and let go: one blast freezes everything ahead for longer an
   for (const e of [a, b, c]) assert.ok(e.alive && e.frozen > 5, `${e.frozen}`);
   assert.equal(run.score, 0);
   seen.length = 0;
-  go(30, { wand: true });
+  go(30, { blast: true });
   go(60, {});
   assert.ok(!seen.includes('blast'), 'letting go early does nothing');
+});
+
+test('the wand is just the wand: holding it never blasts, and it still fires while a blast charges', () => {
+  const run = new Run(buildLevel());
+  run.enemies = [];
+  const seen = [];
+  const go = (n, x, press) => { for (let i = 0; i < n; i++) { run.step({ ...none, ...x, wandPressed: press && i === 0 }, 1 / 60); seen.push(...run.events.map((e) => e.type)); run.events.length = 0; } };
+  go(120, {}, true);
+  assert.deepEqual(seen.filter((t) => t !== 'fizzle'), ['cast']);
+  seen.length = 0;
+  go(30, { blast: true }, false);
+  go(30, { blast: true }, true);
+  go(1, {}, true);
+  assert.equal(seen.filter((t) => t === 'cast').length, 2);
+  assert.equal(seen.filter((t) => t === 'blast').length, 1);
 });
 
 test('riding a sidekick: higher jumps, off again on the same button or a hit, and nothing to ride without one', () => {
@@ -215,10 +230,9 @@ test('riding a sidekick: higher jumps, off again on the same button or a hit, an
 test('getting hurt loses the charge', () => {
   const run = new Run(buildLevel());
   run.enemies = [];
-  run.step({ ...none, wandPressed: true, wand: true }, 1 / 60);
-  steps(run, 60, { wand: true });
+  steps(run, 60, { blast: true });
   run.player.stunned = 0.1;
-  steps(run, 30, { wand: true });
+  steps(run, 30, { blast: true });
   steps(run, 5);
   assert.ok(!run.bolts.some((b) => b.big));
 });

@@ -259,7 +259,7 @@ export class View {
     if (this.sidekick && p.riding) this.companion(this.sidekick);
     g.restore();
     if (this.ending >= 0) this.details.spiral(g, this.art, X, Y, this.ending, run.taken.size, gold);
-    if (p.charge > 0.25) charging(g, Math.round(p.x + p.w / 2 + p.facing * 13 - X), Math.round(p.y + 8 - Y), p.charge / BLAST.charge, this.calm ? 0 : t);
+    if (p.charge > 0.08) charging(g, Math.round(p.x + p.w / 2 + p.facing * 13 - X), Math.round(p.y + 8 - Y), p.charge / BLAST.charge, this.calm ? 0 : t);
     for (const b of run.bolts) {
       if (b.big) {
         g.drawImage(this.art.blast[this.calm ? 0 : Math.floor(t * 14) % 2], Math.round(b.x) - 11 - X, Math.round(b.y) - 11 - Y);

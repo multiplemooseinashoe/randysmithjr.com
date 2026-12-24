@@ -35,7 +35,7 @@ const HELP = {
     jump: ['Jump', (m) => `${PRESS(m, 'jump')}. Hold it to jump higher.`],
     wand: ['Freeze and shatter', (m) => `${PRESS(m, 'wand')} once to freeze a creature, and again to shatter it.`],
     perch: ['Climb on the ice', () => 'A frozen creature is a step. Hop on top of it to reach high snowflakes.'],
-    blast: ['Giant ice blast', (m) => `${{ keys: 'Hold X', pad: 'Hold the left button', touch: 'Hold Wand' }[m]} until it glows, then let go. It freezes everything in its way, and for longer.`],
+    blast: ['Giant ice blast', (m) => `${{ keys: 'Hold V', pad: 'Hold the right button', touch: 'Hold Blast' }[m]} until it glows, then let go. It freezes everything in its way, and for longer.`],
     ride: ['Ride your sidekick', (m) => `Pick one on the title screen, then ${{ keys: 'press C', pad: 'press the top button', touch: 'tap Ride' }[m]} to get on or off. You’ll jump much higher.`],
     hut: ['Lanterns', () => 'Walk past a lantern to light it. If you fall, you’ll come back there.'],
     troll: ['Frost troll', () => 'Slow until you get close. The yellow mark means it’s about to run.'],
@@ -50,6 +50,7 @@ const STEP_TEXT = {
     jump: 'Press the button for jump',
     wand: 'Press the button for the wand',
     ride: 'Press the button to ride your sidekick',
+    blast: 'Press the button for the ice blast',
     pause: 'Press the button for pause',
 };
 class Game {
@@ -595,8 +596,9 @@ class Game {
                 if (!live.has(e.pointerId))
                     return;
                 const a = pick(e);
-                // A thumb sliding between wand and jump shouldn't bump her off.
-                if (a && a !== 'ride' && live.get(e.pointerId) !== 'ride' && a !== live.get(e.pointerId))
+                // A thumb sliding between wand and jump shouldn't bump her off or let a blast go.
+                const fixed = (x) => x === 'ride' || x === 'blast';
+                if (a && !fixed(a) && !fixed(live.get(e.pointerId)) && a !== live.get(e.pointerId))
                     set(e, a);
             }, opt);
             for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])

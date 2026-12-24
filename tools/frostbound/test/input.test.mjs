@@ -69,6 +69,25 @@ test('the top button rides, once per press, and controllers set up before riding
   pads = [pad(0, 2)];
   again.poll(0);
   assert.ok(again.read().jumpPressed);
+  pads = [pad(0, 1)];
+  again.poll(16);
+  const c = again.read();
+  assert.ok(c.right && !c.blast, 'a button that already has a job keeps it');
+});
+
+test('the right button charges for as long as it is held, and leaves the wand alone', () => {
+  const input = setup();
+  pads = [pad(0, 1)];
+  input.poll(0);
+  assert.ok(input.read().blast && !input.read().wandPressed);
+  pads = [pad(0, 1, 2)];
+  input.poll(16);
+  const c = input.read();
+  assert.ok(c.blast && c.wandPressed);
+  pads = [pad(0, 2)];
+  input.poll(32);
+  const d = input.read();
+  assert.ok(!d.blast && !d.wandPressed);
 });
 
 test('unplugging a spare controller changes nothing', () => {
@@ -96,7 +115,6 @@ test('fingers: walk, jump and cast at once, and lifting one leaves the rest', ()
   input.touch(2, null);
   c = input.read();
   assert.ok(c.right && !c.jump);
-  assert.ok(c.wand, 'the wand is still held, so it can charge');
   // Two fingers on one button: it stays down until both are up.
   input.touch(4, 'right');
   input.touch(1, null);

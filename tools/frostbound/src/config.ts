@@ -30,7 +30,7 @@ export const PLAYER = {
 };
 
 export const WAND = { speed: 180, cooldown: 0.35, range: 96, freeze: 4, thawWarning: 1.2, shards: 46 };
-/** Holding the wand for `charge` seconds and letting go. It freezes everything it passes and never breaks ice. */
+/** Holding the blast button for `charge` seconds and letting go. It freezes everything it passes and never breaks ice. */
 export const BLAST = { charge: 0.8, speed: 210, range: 190, size: 22, freeze: 7 };
 
 /** Adventure Mode: nobody loses, and everything that chases you is slower. */

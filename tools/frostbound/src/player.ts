@@ -9,8 +9,8 @@ export interface Controls {
   jump: boolean;
   jumpPressed: boolean;
   wandPressed: boolean;
-  /** Still held down. */
-  wand?: boolean;
+  /** The blast button, held down to charge. */
+  blast?: boolean;
   /** Get on the sidekick, or off it. */
   ridePressed?: boolean;
 }
@@ -26,7 +26,7 @@ export interface Player extends Body {
   stunned: number;
   cooldown: number;
   casting: number;
-  /** Seconds the wand has been held since the last press, or 0. */
+  /** Seconds the blast button has been held, or 0. */
   charge: number;
   /** Standing on a frozen creature. */
   perched: boolean;

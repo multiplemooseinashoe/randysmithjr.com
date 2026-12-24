@@ -148,12 +148,11 @@ export class Run {
     this.events.push({ type: p.riding ? 'mount' : 'dismount', x: p.x + p.w / 2, y: p.y + p.h });
   }
 
-  /** The first press casts as usual. Keep holding and a blast builds up, ready when she lets go. */
+  /** Builds up while its button is held and goes off when she lets go. The wand works as usual meanwhile. */
   private charge(c: Controls, dt: number) {
     const p = this.player;
     if (p.stunned > 0) p.charge = 0;
-    else if (c.wandPressed) p.charge = dt;
-    else if (c.wand && p.charge > 0) {
+    else if (c.blast) {
       const before = p.charge;
       p.charge += dt;
       if (before < BLAST.charge && p.charge >= BLAST.charge) this.events.push({ type: 'charged', x: p.x + p.w / 2, y: p.y + 9 });
@@ -164,7 +163,6 @@ export class Run {
   }
   private blast() {
     const p = this.player;
-    p.cooldown = WAND.cooldown;
     p.casting = 0.3;
     const bolt: Bolt = { x: p.x + p.w / 2 + p.facing * 10, y: p.y + 9, dir: p.facing, travelled: 0, big: true };
     this.bolts.push(bolt);

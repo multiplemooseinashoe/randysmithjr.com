@@ -27,7 +27,7 @@ const BOARDS: Record<DemoId, { h: number; loop: number; still: number }> = {
 };
 
 // 3 by 5 letters, one octal digit per row.
-const LETTERS: Record<string, string> = { A: '25755', C: '34443', D: '65556', E: '74647', J: '11152', M: '57755', N: '65555', P: '65644', R: '65655', I: '72227', S: '34216', U: '55557', W: '55775', X: '55255' };
+const LETTERS: Record<string, string> = { A: '25755', B: '65656', L: '44447', T: '72222', V: '55552', C: '34443', D: '65556', E: '74647', J: '11152', M: '57755', N: '65555', P: '65644', R: '65655', I: '72227', S: '34216', U: '55557', W: '55775', X: '55255' };
 function write(g: Ctx, text: string, x: number, y: number, color: string) {
   g.fillStyle = color;
   [...text].forEach((ch, n) =>
@@ -41,13 +41,13 @@ function arrow(g: Ctx, dir: 1 | -1, x: number, y: number, color: string) {
   for (let i = 0; i < 4; i++) g.fillRect(dir > 0 ? x + i : x + 3 - i, y - 3 + i, 1, 7 - i * 2);
 }
 
-type Button = 'left' | 'right' | 'jump' | 'wand' | 'ride';
+type Button = 'left' | 'right' | 'jump' | 'wand' | 'ride' | 'blast';
 /** The button to press, drawn the way it looks on whatever is being used. */
 export function button(g: Ctx, mode: Mode, what: Button, cx: number, y: number, down: boolean) {
   if (mode === 'pad') {
     const dpad = what === 'left' || what === 'right';
     for (const [name, dx, dy] of [['up', 0, 0], ['left', -4, 4], ['right', 4, 4], ['jump', 0, 8]] as const) {
-      const lit = name === (what === 'wand' ? 'left' : what === 'ride' ? 'up' : what);
+      const lit = name === (what === 'wand' ? 'left' : what === 'ride' ? 'up' : what === 'blast' ? 'right' : what);
       g.fillStyle = lit ? (down ? '#ffffff' : '#e3cd92') : '#55718f';
       g.fillRect(cx + dx - 1, y + dy, 3, 3);
     }
@@ -57,7 +57,7 @@ export function button(g: Ctx, mode: Mode, what: Button, cx: number, y: number, 
     }
     return;
   }
-  const text = mode === 'touch' ? { jump: 'JUMP', wand: 'WAND', ride: 'RIDE', left: '', right: '' }[what] : { jump: 'SPACE', wand: 'X', ride: 'C', left: '', right: '' }[what];
+  const text = mode === 'touch' ? { jump: 'JUMP', wand: 'WAND', ride: 'RIDE', blast: 'BLAST', left: '', right: '' }[what] : { jump: 'SPACE', wand: 'X', ride: 'C', blast: 'V', left: '', right: '' }[what];
   const arrows = what === 'left' || what === 'right';
   const w = arrows ? 11 : text.length * 4 + 5;
   const x = Math.round(cx - w / 2);
@@ -187,7 +187,7 @@ function scene(g: Ctx, art: Art, demo: DemoId, t: number, mode: Mode) {
       put(g, p.cast, 9, 33);
       if (t < 1.5) charging(g, 18, 20, t / 1.2, t);
       else if (x < 80) g.drawImage(art.blast[Math.floor(t * 12) % 2], Math.round(x) - 11, 9);
-      return button(g, mode, 'wand', 29, 36, t < 1.5);
+      return button(g, mode, 'blast', 29, 36, t < 1.5);
     }
     case 'ride': {
       floor(g, 44, 14);
