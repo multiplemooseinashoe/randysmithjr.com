@@ -2,11 +2,12 @@ import { STEP, VIEW_H, VIEW_W } from './config.js';
 import { buildArt, type Art } from './art.js';
 import { ACTIONS, Input, type Action, type MenuMove, type Mode, type PadMap } from './input.js';
 import { buildLevel, type HintId } from './level.js';
+import { KINDS, loadSidekick, saveSidekick, Sidekick, type SidekickKind } from './sidekick.js';
 import { Run } from './sim.js';
 import { Scores, type HighScore } from './storage.js';
 import { View } from './view.js';
 
-type Panel = 'title' | 'pause' | 'over' | 'won' | 'scores' | 'controls' | 'setup' | 'confirm';
+type Panel = 'title' | 'pause' | 'over' | 'won' | 'scores' | 'sidekick' | 'controls' | 'setup' | 'confirm';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -79,6 +80,11 @@ class Game {
 
     this.root.addEventListener('click', (e) => {
       const b = (e.target as Element).closest<HTMLButtonElement>('button[data-do]');
+      if (b?.dataset.pet !== undefined) {
+        const kind = KINDS.find((k) => k === b.dataset.pet) ?? null;
+        saveSidekick(kind);
+        this.pickSidekick(kind);
+      }
       if (b) this.act(b.dataset.do!);
     }, opt);
     document.addEventListener('visibilitychange', () => document.hidden && this.pause(), opt);
@@ -98,6 +104,7 @@ class Game {
     this.touchPads(opt);
 
     this.decorate();
+    this.pickSidekick(loadSidekick());
     this.open('title');
     this.showControls();
     this.root.classList.add('ready');
@@ -216,7 +223,7 @@ class Game {
     if (panel === 'scores') this.listScores();
     if (panel === 'setup') this.setupController();
     this.showPanel();
-    this.root.querySelector<HTMLElement>(`#${panel} [data-first]`)?.focus({ preventScroll: true });
+    this.root.querySelector<HTMLElement>(`#${panel} [data-first], #${panel} [aria-pressed=true]`)?.focus({ preventScroll: true });
   }
   private back() {
     this.input.startCapture(null);
@@ -277,6 +284,8 @@ class Game {
         return this.open('title');
       case 'scores':
         return this.open('scores', deeper);
+      case 'sidekick':
+        return this.open('sidekick', deeper);
       case 'controls':
         return this.open('controls', deeper);
       case 'setup':
@@ -299,6 +308,11 @@ class Game {
         this.touchForced = !this.touchForced;
         return this.showControls();
     }
+  }
+  private pickSidekick(kind: SidekickKind | null) {
+    this.view.sidekick = kind ? new Sidekick(kind, this.level) : null;
+    this.view.sidekick?.place(this.run.player);
+    for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-pet]')) b.setAttribute('aria-pressed', String(b.dataset.pet === (kind ?? '')));
   }
   private listScores() {
     const list = this.scores.list;
@@ -453,7 +467,7 @@ class Game {
   /** Puts the game's own sprites into the page around it. */
   private decorate() {
     const a = this.art;
-    const use = { flake: a.flake[0], heart: a.heart, penguin: a.penguin.walk[0], troll: a.troll.walk[0], bear: a.bear.walk[0], sprite: a.sprite.walk[0], pause: a.pause };
+    const use = { flake: a.flake[0], heart: a.heart, penguin: a.penguin.walk[0], troll: a.troll.walk[0], bear: a.bear.walk[0], sprite: a.sprite.walk[0], dog: a.dog.sit[0], cheetah: a.cheetah.sit[0], moose: a.moose.stand[0], bat: a.bat.run[0], pause: a.pause };
     for (const el of document.querySelectorAll<HTMLElement>('[data-pic]')) {
       const s = use[el.dataset.pic as keyof typeof use];
       if (s) el.append(View.picture(s, 4));
@@ -462,7 +476,7 @@ class Game {
 
   /** For scripted checks: open the page at #test. */
   get inspect() {
-    return { run: this.run, level: this.level, view: this.view, input: this.input, panel: this.panel, frame: this.frame, setRun: (r: Run) => (this.run = r) };
+    return { sidekick: this.view.sidekick, run: this.run, level: this.level, view: this.view, input: this.input, panel: this.panel, frame: this.frame, setRun: (r: Run) => (this.run = r) };
   }
 }
 

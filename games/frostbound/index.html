@@ -43,7 +43,7 @@
 <div id="pad-act" class="pad"><button type="button" tabindex="-1" data-act="wand">Wand</button><button type="button" tabindex="-1" data-act="jump">Jump</button></div>
 
 <div class="panel" id="title" hidden>
-<div class="row"><button type="button" class="main" data-do="play" data-first>Play</button><button type="button" data-do="scores">High scores</button><button type="button" data-do="controls">Controls</button></div>
+<div class="row"><button type="button" class="main" data-do="play" data-first>Play</button><button type="button" data-do="sidekick">Sidekick</button><button type="button" data-do="scores">High scores</button><button type="button" data-do="controls">Controls</button></div>
 <div class="notes"><p id="title-best"></p><p id="pad-note"></p><p id="store-note" hidden>This browser won’t save scores, so they’ll last until you close the page.</p></div>
 </div>
 <div class="panel" id="pause" role="dialog" aria-label="Paused" hidden><div class="card"><h2>Paused</h2>
@@ -59,6 +59,9 @@
 <p id="scores-none">Finish a run and it’ll show up here, win or lose.</p>
 <table id="scores-table"><thead><tr><th scope="col"><span class="sr">Place</span></th><th scope="col">Score</th><th scope="col">Flakes</th><th scope="col">Time</th><th scope="col">Finished</th><th scope="col">Date</th></tr></thead><tbody id="scores-body"></tbody></table>
 <div class="row"><button type="button" class="main" data-do="back" data-first>Back</button><button type="button" id="scores-clear" data-do="clear">Clear scores</button></div></div></div>
+<div class="panel" id="sidekick" role="dialog" aria-label="Pick a sidekick" hidden><div class="card wide"><h2>Pick a sidekick</h2>
+<p>It follows the princess and stays out of trouble. It won’t change how you play.</p>
+<div class="pets"><button type="button" data-do="back" data-pet="dog"><span class="pic" data-pic="dog"></span>Little dog</button><button type="button" data-do="back" data-pet="cheetah"><span class="pic" data-pic="cheetah"></span>Cheetah</button><button type="button" data-do="back" data-pet="moose"><span class="pic" data-pic="moose"></span>Baby moose</button><button type="button" data-do="back" data-pet="bat"><span class="pic" data-pic="bat"></span>Flying bat</button><button type="button" data-do="back" data-pet="">No sidekick</button><button type="button" data-do="back">Back</button></div></div></div>
 <div class="panel" id="controls" role="dialog" aria-label="Controls" hidden><div class="card wide"><h2>Controls</h2>
 <table class="keys"><thead><tr><td></td><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead><tbody>
 <tr><th scope="row">Walk</th><td>Arrows or A, D</td><td>D-pad or left stick</td></tr>
@@ -79,6 +82,7 @@
 <h2>How to play</h2>
 <p>Get the princess to the palace. Her wand freezes a creature on the first hit and shatters it on the second, but it thaws after four seconds. Landing on its head works too.</p>
 <p>You have three hearts. Falling costs one and sends you back to the start, or to the hut once you’ve lit its lantern. You keep your snowflakes and your score.</p>
+<p>You can pick a sidekick on the title screen: a little dog, a cheetah, a baby moose or a bat. It just comes along for the walk.</p>
 </section>
 <section>
 <h2>Who’s out there</h2>

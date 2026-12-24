@@ -1,6 +1,14 @@
 // All of the pixel art, drawn for this game as text. Each letter is a colour.
 export const COLORS: Record<string, string> = {
   k: '#141d31', // outline
+  a: '#cfd3d6', // white fur in shadow
+  C: '#ecb650', // cheetah
+  D: '#b9802f',
+  M: '#92674b', // moose
+  N: '#6b4635',
+  U: '#c69d79',
+  X: '#9a7bbb', // bat
+  x: '#62497f',
   w: '#f3f8fa', // snow white
   f: '#a4dcee', // frost blue
   b: '#579fc7', // princess blue
@@ -205,6 +213,130 @@ const SPRITE: Grid = [
   '.......V........',
 ];
 
+// A little white dog with a brown ear, eye patch and saddle.
+const DOG_BODY: Grid = [
+  '..........wwww...',
+  '.........zzwwzz..',
+  '........zzzwwzzw.',
+  '........ozzwkwkw.',
+  '........oozwwwwkk',
+  '..wwzzzwwozawwww.',
+  '..wzzzzzwwrrrrr..',
+  '..wzzzzzwwwwgw...',
+  '..wwzzzwwwwwww...',
+  '..awwwwwwwwwwa...',
+];
+const DOG_LEGS: Record<string, Grid> = {
+  stand: ['..wwa.....wwa....', '..ww.a....ww.a...'],
+  run1: ['.www.......www...', 'ww..a.......aww..'],
+  run2: ['...wwa...wwa.....', '....wwa.aww......'],
+};
+const DOG_TAIL: Record<string, Grid> = { up: ['.w', 'zw', '.w', '.w'], mid: ['w..', 'zw.', '.ww'] };
+const DOG_SIT: Grid = [
+  '.......wwww......',
+  '......zzwwzz.....',
+  '.....zzzwwzzw....',
+  '.....ozzwkwkw....',
+  '.....oozwwwwkk...',
+  '......ozawwww....',
+  '.....wwrrrrr.....',
+  '....wzzwwgww.....',
+  '...wzzzzwwww.....',
+  '...wzzzzwwww.....',
+  '...wwzzwwawa.....',
+  '...awwwwwawa.....',
+];
+
+const CHEETAH_BODY: Grid = [
+  '..............C...C...',
+  '..............OCCCO...',
+  '.............CCCOCCC..',
+  '.............CCkCCkC..',
+  '..CCCCOCCCOCCCCOwwOkk.',
+  '.CCOCCCCOCCCOCCwwwww..',
+  '.CCCCOCCCCOCCCCCww....',
+  '.DCOCCCOCCCCOCC.......',
+  '.DCCCOCCCOCCCCD.......',
+  '..wwwwwwwwwwww........',
+];
+const CHEETAH_LEGS: Record<string, Grid> = {
+  stand: ['.CC.D......CC.D.......', '.CC.D......CC.D.......', '.ww.a......ww.a.......'],
+  run1: ['CCD..........CCD......', 'CC............CCD.....', 'w..............ww.....'],
+  run2: ['..CCD....CCD..........', '...CCD..CCD...........', '....ww..ww............'],
+};
+const CHEETAH_TAIL: Record<string, Grid> = {
+  up: ['.OO..', '.C...', 'CC...', 'OC...', '.CC..', '..CCC'],
+  mid: ['OO...', 'OCC..', '..OC.', '...CC'],
+};
+const CHEETAH_SIT: Grid = [
+  '........C...C....',
+  '........OCCCO....',
+  '.......CCCOCCC...',
+  '.......CCkCCkC...',
+  '.......CCOwwOkk..',
+  '.......CCwwwww...',
+  '......COCCww.....',
+  '.....CCCCOww.....',
+  '....COCCCCCw.....',
+  '....CCCOCCCw.....',
+  '...COCCCCOCC.....',
+  '...CCCOCC.CC.....',
+  '...DCCCCD.CC.....',
+  '...wwwwwD.ww.....',
+];
+
+// A calf: all legs and nose, with nubs where the antlers will be.
+const MOOSE_BODY: Grid = [
+  '...........c.c..c.c...',
+  '...........ccc..ccc...',
+  '............cc..cc....',
+  '.........NMMMccMMM....',
+  '........NMqMMMMMMM....',
+  '.........NNMMMMkMM....',
+  '..NNNN....MMMMMkMMMM..',
+  '.NMMMMMNMMMMMMMMMMUUU.',
+  '.MMMMMMMMMMMMMMMMUUUkU',
+  '.MMMMMMMMMMNMMMMMUUUUU',
+  'NMMMMMMMMMM.NMMMUUUUUU',
+  '.MMMMMMMMMM..NNNNUUUU.',
+  '.MMMMMMMMMN...NN......',
+  '.NNNNNNNNN....N.......',
+];
+const MOOSE_LEGS: Record<string, Grid> = {
+  stand: ['.MM.N..MM.N...........', '.MM.N..MM.N...........', '.MM.N..MM.N...........', '.MM.N..MM.N...........', '.UU.U..UU.U...........', '.OO.O..OO.O...........'],
+  run1: ['MMN....MMN............', 'MM.N...MM.N...........', 'MM..N...MM.N..........', 'M...N....MM.N.........', 'UU..U....UU.U.........', 'OO..O....OO.O.........'],
+  run2: ['.MMN..NMM.............', '..MMNNMM..............', '..MM.NMM..............', '...MMNMM..............', '...UUUUU..............', '...OOOOO..............'],
+};
+
+const BAT: Grid[] = [
+  [
+    'X...................X',
+    'XX.....X.....X.....XX',
+    'XxX....XX...XX....XxX',
+    'XxxX...XqXXXqX...XxxX',
+    '.XxxX.XXXXXXXXX.XxxX.',
+    '.XxxxXXwkXXXwkXXxxxX.',
+    '..XxxxXwkXqXwkXxxxX..',
+    '...X.xXXXwXwXXXx.X...',
+    '......xXXXXXXXx......',
+    '.......xXXXXXx.......',
+    '........O...O........',
+  ],
+  [
+    '.....................',
+    '.......X.....X.......',
+    '.......XX...XX.......',
+    '.......XqXXXqX.......',
+    '....XXXXXXXXXXXXX....',
+    '..XXxxXwkXXXwkXxxXX..',
+    '.XxxxxXwkXqXwkXxxxxX.',
+    'XxxxX.XXXwXwXXX.XxxxX',
+    'XxX..xxXXXXXXXxx..XxX',
+    'X......xXXXXXx......X',
+    '........O...O........',
+  ],
+];
+
 const FLAKE: Grid = ['...w.w...', '.w..w..w.', '..w.w.w..', 'w..www..w', '.wwwfwww.', 'w..www..w', '..w.w.w..', '.w..w..w.', '...w.w...'];
 const HEART: Grid = ['.rr...rr.', 'rwrr.rrrr', 'rwrrrrrrr', 'rrrrrrrrR', '.rrrrrrR.', '..rrrrR..', '...rrR...', '....R....'];
 const BOLT: Grid[] = [
@@ -338,6 +470,7 @@ export function buildArt() {
     white: frames.map((f) => paint(f, COLORS.k, () => '#ffffff')),
     extra: Object.fromEntries(Object.entries(extra).map(([k, g]) => [k, paint(g)])) as Record<string, Sprite>,
   });
+  const bats = BAT.map((b) => paint(b));
   const runs: [string, number][] = [['run1', 0], ['run2', -1], ['run3', -1], ['run1', 0], ['run2', -1], ['run3', -1]];
   return {
     princess: {
@@ -357,6 +490,25 @@ export function buildArt() {
     troll: enemy(TROLL_LEGS.map((l) => stamp(22, 22, [TROLL, 0, 0], [l, 0, 19]))),
     bear: enemy(BEAR_LEGS.map((l) => stamp(22, 15, [BEAR, 0, 0], [l, 0, 13])), { up: BEAR_UP }),
     sprite: enemy([SPRITE, SPRITE.map((r, y) => (y > 6 && y < 9 ? '.' + r.slice(1, 14) + '..' : r))]),
+    dog: {
+      stand: [paint(dog('stand', 'mid')), paint(dog('stand', 'up'))],
+      run: [paint(dog('run1', 'mid')), paint(dog('run2', 'up', -1))],
+      air: paint(dog('run1', 'up')),
+      sit: [paint(stamp(17, 13, [DOG_SIT, 0, 1], [['w..', '.w.', '.ww'], 1, 10])), paint(stamp(17, 13, [DOG_SIT, 0, 1], [['.w.', '.w.', '.ww'], 1, 10]))],
+    },
+    cheetah: {
+      stand: [paint(cheetah('stand', 'up')), paint(cheetah('stand', 'mid'))],
+      run: [paint(cheetah('run1', 'mid')), paint(cheetah('run2', 'mid', -1))],
+      air: paint(cheetah('run1', 'up')),
+      sit: [['OO...', 'OCCCC'], ['.OO..', '..CCC']].map((tail) => paint(stamp(22, 14, [tail, 2, 12], [CHEETAH_SIT, 4, 0]))),
+    },
+    moose: {
+      stand: [paint(moose('stand')), paint(moose('stand', 1))],
+      run: [paint(moose('run1')), paint(moose('run2', -1))],
+      air: paint(moose('run1')),
+      sit: [paint(moose('stand')), paint(moose('stand', 1))],
+    },
+    bat: { stand: bats, run: bats, air: bats[0], sit: bats },
     flake: [paint(FLAKE, '#2f6490'), paint(['..w.w..', '.w.w.w.', '..www..', 'w.www.w', '.wwfww.', 'w.www.w', '..www..', '.w.w.w.', '..w.w..'], '#2f6490')],
     heart: paint(HEART),
     heartEmpty: paint(HEART, COLORS.k, () => '#3a4f6c'),
@@ -369,6 +521,15 @@ export function buildArt() {
     logo: logo('FROSTBOUND', 3),
   };
 
+  function dog(legs: string, tail: string, bob = 0): Grid {
+    return stamp(17, 13, [DOG_LEGS[legs], 0, 11], [DOG_BODY, 0, 1 + bob], [DOG_TAIL[tail], 0, 3 + bob]);
+  }
+  function cheetah(legs: string, tail: string, bob = 0): Grid {
+    return stamp(26, 14, [CHEETAH_LEGS[legs], 4, 11], [CHEETAH_BODY, 4, 1 + bob], [CHEETAH_TAIL[tail], 1, (tail === 'up' ? 1 : 3) + bob]);
+  }
+  function moose(legs: string, bob = 0): Grid {
+    return stamp(22, 21, [MOOSE_LEGS[legs], 0, 15], [MOOSE_BODY, 0, 1 + bob]);
+  }
   function stampIdle(): Grid {
     // Breathing: everything above the hem drops one pixel.
     return stamp(28, 25, [LEGS.stand, 3, 22], [BODY, 3, 2], [ARM.rest.grid, 15, 10], [LEGS.stand, 3, 22]);

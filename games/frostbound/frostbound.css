@@ -95,9 +95,13 @@ main{max-width:none;padding:0}
 .panel .keys th,.panel .keys td{text-align:left;padding:6px 8px 6px 0;white-space:normal;vertical-align:top}
 .panel .keys tbody tr:first-child td{color:inherit}
 .panel .keys tbody th{color:#e3cd92}
+.pets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pets button{display:grid;align-content:center;justify-items:center;gap:8px;padding:14px 6px}
+.pets .pic{display:block;width:84px;height:66px;pointer-events:none}
+.pets [aria-pressed=true]{background:#36597a;border-color:#e3cd92}
 #title{background:none;align-content:end;justify-items:center;gap:12px;padding-bottom:calc(var(--gap,0px) + 20px);text-align:center}
 #title .row{justify-content:center}
-#title .row button{min-width:150px}
+#title .row button{min-width:136px}
 #title .notes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 #title p{padding:3px 12px;background:#182b46;font-size:22px}
 .tall #title{padding-bottom:14px;inset:min(56.25vw,60%) 0 0;align-content:center;gap:16px}
@@ -137,5 +141,10 @@ footer{padding-left:5vw;padding-right:5vw}
 #title .row button{min-width:120px}
 #title p{font-size:18px;padding:0 8px}
 #title #pad-note{display:none}
+#title .row{gap:8px}
+#title .row button{min-width:0}
+.pets{grid-template-columns:repeat(6,minmax(0,1fr))}
+.pets button{padding:8px 2px}
+.pets .pic{width:62px;height:50px}
 .card:not(.wide){width:min(100%,460px)}
 }

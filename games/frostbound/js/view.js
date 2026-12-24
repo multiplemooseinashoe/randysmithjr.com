@@ -19,6 +19,7 @@ export class View {
         this.lookX = 0;
         this.iris = 0;
         this.calm = false;
+        this.sidekick = null;
         this.x = 0;
         this.y = 0;
         el.width = VIEW_W;
@@ -36,6 +37,7 @@ export class View {
         const [x, y] = this.target(run);
         this.camX = x;
         this.camY = y;
+        this.sidekick?.place(run.player);
     }
     reset(run) {
         this.bits = [];
@@ -53,6 +55,7 @@ export class View {
     update(run, dt) {
         this.clock += dt;
         const p = run.player;
+        this.sidekick?.update(p, dt);
         this.lookX += ((p.facing > 0 ? 0 : -44) - this.lookX) * Math.min(1, dt * 2);
         const [tx, ty] = this.target(run);
         this.camX += (tx - this.camX) * Math.min(1, dt * 9);
@@ -186,6 +189,8 @@ export class View {
         for (const e of run.enemies)
             if (e.alive && inView(e.x))
                 this.enemy(e);
+        if (this.sidekick)
+            this.companion(this.sidekick);
         if (showPlayer)
             this.princess(run);
         for (const b of run.bolts) {
@@ -350,6 +355,20 @@ export class View {
             }
         }
         this.put(s, e.facing, cx + dx, feet);
+    }
+    companion(s) {
+        const set = this.art[s.kind];
+        if (s.flies)
+            return this.put(set.run[Math.floor(this.clock * (this.calm ? 3 : 9)) % 2], s.facing, s.x, s.feet + (this.calm ? 0 : Math.round(Math.sin(this.clock * 3) * 2)));
+        const wag = this.calm ? 0 : Math.floor(this.clock * 7) % 2;
+        let pic = set.stand[wag];
+        if (!s.grounded)
+            pic = set.air;
+        else if (s.moving)
+            pic = set.run[Math.floor(s.stride / 7) % 2];
+        else if (s.idle > 1.2)
+            pic = set.sit[this.calm ? 0 : Math.floor(this.clock * 4) % 2];
+        this.put(pic, s.facing, s.x, s.feet + 1);
     }
     princess(run) {
         const p = run.player;
