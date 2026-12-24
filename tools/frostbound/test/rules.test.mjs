@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { buildLevel } from '../../../games/frostbound/js/level.js';
 import { Run } from '../../../games/frostbound/js/sim.js';
-import { Scores } from '../../../games/frostbound/js/storage.js';
+import { SCORE_KEYS, Scores } from '../../../games/frostbound/js/storage.js';
 import { createBot, play } from './bot.mjs';
 
-const none = { left: false, right: false, jump: false, jumpPressed: false, wand: false };
+const none = { left: false, right: false, jump: false, jumpPressed: false, wandPressed: false };
 const steps = (run, n, c = none) => { for (let i = 0; i < n; i++) run.step({ ...none, ...c }, 1 / 60); };
 const near = (kind, dx = -40) => {
   const run = new Run(buildLevel());
@@ -53,10 +54,10 @@ for (const kind of ['penguin', 'troll', 'bear', 'sprite']) {
     p.invulnerable = 99;
     p.y = e.y + e.h / 2 - 9;
     p.vy = 0;
-    for (let i = 0; i < 90 && !e.frozen; i++) { p.y = e.y + e.h / 2 - 9; p.facing = e.x > p.x ? 1 : -1; run.step({ ...none, wand: true }, 1 / 60); }
+    for (let i = 0; i < 90 && !e.frozen; i++) { p.y = e.y + e.h / 2 - 9; p.facing = e.x > p.x ? 1 : -1; run.step({ ...none, wandPressed: true }, 1 / 60); }
     assert.ok(e.frozen > 3.5 && e.alive);
     assert.equal(run.score, 0, 'freezing alone scores nothing');
-    for (let i = 0; i < 90 && e.alive; i++) { p.y = e.y + e.h / 2 - 9; run.step({ ...none, wand: true }, 1 / 60); }
+    for (let i = 0; i < 90 && e.alive; i++) { p.y = e.y + e.h / 2 - 9; run.step({ ...none, wandPressed: true }, 1 / 60); }
     assert.ok(!e.alive);
     assert.equal(run.score, { penguin: 100, troll: 200, bear: 250, sprite: 150 }[kind]);
   });
@@ -73,9 +74,8 @@ for (const kind of ['penguin', 'troll', 'bear', 'sprite']) {
   });
 
   test(`${kind}: stomp defeats and bounces, side contact costs a heart`, () => {
-    for (const frozen of [0, 4]) {
+    {
       const { run, e, p } = near(kind, 1);
-      e.frozen = frozen;
       p.y = e.y - 26;
       p.vy = 60;
       p.grounded = false;
@@ -98,11 +98,125 @@ for (const kind of ['penguin', 'troll', 'bear', 'sprite']) {
   });
 }
 
-test('holding the wand button keeps to the cooldown', () => {
+for (const kind of ['penguin', 'troll', 'bear', 'sprite']) test(`${kind}: a frozen one is a step until it thaws`, () => {
+  const { run, e, p } = near(kind, 1);
+  e.frozen = 4;
+  p.y = e.y - 40;
+  p.x = e.x + e.w / 2 - 5;
+  p.grounded = false;
+  steps(run, 60);
+  assert.ok(e.alive && p.perched && p.grounded);
+  assert.ok(Math.abs(p.y + 20 - e.y) < 0.01);
+  run.step({ ...none, jump: true, jumpPressed: true }, 1 / 60);
+  assert.ok(p.vy < -150, 'she can jump from it');
+  steps(run, 100);
+  assert.ok(p.perched, 'and land on it again');
+  p.invulnerable = 9;
+  steps(run, 120);
+  assert.ok(!p.perched);
+});
+
+test('one press is one spell, so holding the button never shatters what it froze', () => {
+  const { run, e } = near('penguin');
+  run.player.invulnerable = 99;
+  run.step({ ...none, wandPressed: true }, 1 / 60);
+  steps(run, 120);
+  assert.ok(e.alive && e.frozen > 0);
+});
+
+test('shattering one freezes the others close by, and a creature that comes back only pays once', () => {
+  const run = new Run(buildLevel());
+  const [a, b, c] = run.enemies.filter((e) => e.kind === 'penguin');
+  a.returns = true;
+  b.x = a.x + 30; b.y = a.y;
+  c.x = a.x + 90; c.y = a.y;
+  run.player.x = 40;
+  a.frozen = 4;
+  run.bolts.push({ x: a.x + 2, y: a.y + 5, dir: 1, travelled: 0 });
+  steps(run, 1);
+  assert.ok(!a.alive && b.frozen > 3 && c.frozen === 0);
+  assert.equal(run.score, 100);
+  steps(run, 60 * 6 + 5);
+  assert.ok(a.alive);
+  a.frozen = 4;
+  run.bolts.push({ x: a.x + 2, y: a.y + 5, dir: 1, travelled: 0 });
+  steps(run, 1);
+  assert.ok(!a.alive);
+  assert.equal(run.score, 100);
+});
+
+test('being knocked into a pit costs one heart, not two', () => {
+  const run = new Run(buildLevel());
+  const e = run.enemies.find((x) => x.kind === 'penguin' && x.x > 110 * 16);
+  run.enemies = [e];
+  Object.assign(e, { x: 110 * 16 + 9, homeX: 110 * 16 + 9, range: 0 });
+  Object.assign(run.player, { x: 110 * 16 + 1, y: 14 * 16 - 20, vx: 0 });
+  let hurts = 0;
+  for (let i = 0; i < 150; i++) { run.step(none, 1 / 60); hurts += run.events.filter((x) => x.type === 'hurt').length; run.events.length = 0; }
+  assert.equal(hurts, 2, 'hit, then fell');
+  assert.equal(run.player.hearts, 2);
+  assert.ok(run.player.x < 60 * 16, 'back at the start');
+  run.player.invulnerable = 0;
+  run.player.y = 400;
+  run.step(none, 1 / 60);
+  assert.equal(run.player.hearts, 1, 'a plain fall still counts');
+});
+
+test('the first landing on the ice is fair', () => {
+  let hurt = 0;
+  for (let s = 0; s < 30; s++) {
+    const run = new Run(buildLevel());
+    steps(run, s * 8);
+    play(run, createBot(), (r) => { if (r.events.some((e) => e.type === 'hurt' && e.x > 107 * 16 && e.x < 116 * 16)) hurt++; });
+  }
+  assert.equal(hurt, 0);
+});
+
+test('Adventure: no hearts lost, a lantern in every section, slower creatures and no clock in the score', () => {
+  const run = new Run(buildLevel(), 'adventure');
+  run.enemies = [];
+  for (const [i, at] of run.level.checkpoints.entries()) {
+    run.player.x = at.x - 5;
+    run.player.y = at.y - 20;
+    steps(run, 2);
+    assert.equal(run.checkpoint, i);
+    run.player.invulnerable = 0;
+    run.player.y = 400;
+    steps(run, 1);
+    assert.equal(run.player.hearts, 3);
+    assert.ok(Math.abs(run.player.x + 5 - at.x) < 2);
+  }
+  assert.equal(run.phase, 'running');
+  const far = (mode) => { const r = new Run(buildLevel(), mode); const e = r.enemies[0]; const x = e.x; steps(r, 30); return Math.abs(e.x - x); };
+  assert.ok(Math.abs(far('adventure') / far('classic') - 0.75) < 0.03);
+  run.player.x = run.level.gate.x - 60;
+  run.player.y = run.level.gate.y - 20;
+  steps(run, 600, { right: true });
+  assert.equal(run.phase, 'won');
+  assert.equal(run.bonuses.time + run.bonuses.hearts, 0);
+});
+
+test('a full run can collect all 50 snowflakes', () => {
+  const { chunk, moves } = JSON.parse(readFileSync(new URL('route.json', import.meta.url)));
+  const run = new Run(buildLevel());
+  let before = 0;
+  for (const ch of moves) {
+    const m = parseInt(ch, 16);
+    for (let i = 0; i < chunk; i++) run.step({ left: (m & 3) === 0, right: (m & 3) === 2, jump: !!(m & 4), jumpPressed: !i && !!(m & 4) && !(before & 4), wandPressed: !i && !!(m & 8) }, 1 / 60);
+    before = m;
+  }
+  steps(run, 540);
+  assert.equal(run.phase, 'won', 'if the level changed, run find-route.mjs again');
+  assert.equal(run.taken.size, 50);
+  assert.equal(run.player.hearts, 3);
+  assert.equal(run.bonuses.flakes, 500);
+});
+
+test('mashing the wand button keeps to the cooldown', () => {
   const run = new Run(buildLevel());
   run.enemies = [];
   let casts = 0;
-  for (let i = 0; i < 120; i++) { run.step({ ...none, wand: true }, 1 / 60); casts += run.events.filter((e) => e.type === 'cast').length; run.events.length = 0; }
+  for (let i = 0; i < 120; i++) { run.step({ ...none, wandPressed: true }, 1 / 60); casts += run.events.filter((e) => e.type === 'cast').length; run.events.length = 0; }
   assert.ok(casts >= 5 && casts <= 6, `${casts} casts in two seconds`);
 });
 
@@ -111,17 +225,17 @@ test('a fall costs a heart, keeps progress and returns to the checkpoint', () =>
   run.player.x = 146 * 16;
   run.player.y = 13 * 16 - 20;
   steps(run, 2);
-  assert.ok(run.checkpoint);
+  assert.equal(run.level.checkpoints[run.checkpoint].x, 146 * 16 + 8);
   run.taken.add(3);
   run.score = 500;
-  run.enemies[0].alive = false;
+  run.enemies[1].alive = false;
   run.player.y = 400;
   steps(run, 2);
   assert.equal(run.player.hearts, 2);
   assert.ok(Math.abs(run.player.x - 146 * 16) < 16);
   assert.equal(run.score, 500);
-  assert.ok(!run.enemies[0].alive && run.taken.has(3));
-  for (const left of [1, 0]) { run.player.y = 400; run.step(none, 1 / 60); assert.equal(run.player.hearts, left); }
+  assert.ok(!run.enemies[1].alive && run.taken.has(3));
+  for (const left of [1, 0]) { run.player.invulnerable = 0; run.player.y = 400; run.step(none, 1 / 60); assert.equal(run.player.hearts, left); }
   steps(run, 80);
   assert.equal(run.phase, 'over');
   assert.equal(run.bonuses, null, 'no bonuses for a failed run');
@@ -150,7 +264,7 @@ test('the finish adds its bonuses once', () => {
   for (const f of run.level.flakes) run.taken.add(f.id);
   run.player.x = run.level.gate.x - 5;
   run.player.y = run.level.gate.y - 20;
-  steps(run, 200);
+  steps(run, 540);
   assert.equal(run.phase, 'won');
   assert.deepEqual(run.bonuses, { palace: 1000, hearts: 750, flakes: 500, time: 2010 });
   assert.equal(run.score, 4260);
@@ -166,6 +280,16 @@ test('a bot can finish the whole level, with the wand and by jumping', () => {
 
 const store = (data = {}) => ({ data, getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; }, removeItem: (k) => { delete data[k]; } });
 const entry = (score, completed = true, seconds = 100) => ({ score, flakes: 1, seconds, completed, at: '2026-12-23T00:00:00.000Z' });
+
+test('each mode keeps its own scores, and Classic keeps the old ones', () => {
+  const s = store({ 'frostbound:v1:highScores': JSON.stringify([entry(700)]) });
+  const adventure = new Scores(() => s, SCORE_KEYS.adventure);
+  adventure.add(entry(900));
+  assert.equal(new Scores(() => s).best, 700);
+  assert.equal(new Scores(() => s, SCORE_KEYS.adventure).best, 900);
+  adventure.clear();
+  assert.equal(new Scores(() => s).best, 700);
+});
 
 test('scores: order, limit, reload, bad data and blocked storage', () => {
   const s = store();

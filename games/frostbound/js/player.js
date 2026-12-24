@@ -19,6 +19,7 @@ export function createPlayer(x, feet) {
         stunned: 0,
         cooldown: 0,
         casting: 0,
+        perched: false,
         stride: 0,
     };
 }

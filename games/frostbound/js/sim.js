@@ -1,23 +1,30 @@
-import { PLAYER, SCORE, TILE, WAND } from './config.js';
+import { ADVENTURE, ENDING, PLAYER, RETURN_AFTER, SCORE, TILE, WAND } from './config.js';
 import { createEnemy, stepEnemy } from './enemies.js';
 import { floorAt, overlaps, solidAt } from './physics.js';
 import { createPlayer, stepPlayer } from './player.js';
 /** One run of the level. It knows nothing about the screen, the clock or the page. */
 export class Run {
-    constructor(level) {
+    constructor(level, mode = 'classic') {
         this.level = level;
+        this.mode = mode;
         this.bolts = [];
         this.taken = new Set();
         this.score = 0;
         this.time = 0;
         this.phase = 'running';
         this.phaseTime = 0;
-        this.checkpoint = false;
+        /** Which lantern is lit, or -1. */
+        this.checkpoint = -1;
         this.bonuses = null;
         this.events = [];
+        /** Remembers a wand press that came a moment before the cooldown ended. */
+        this.wish = 0;
         this.player = createPlayer(level.start.x, level.start.y);
         this.enemies = level.enemies.map(createEnemy);
         this.icicles = level.icicles.map((i) => ({ x: i.x, top: i.y, y: i.y, vy: 0, state: 'hanging', timer: 0 }));
+    }
+    get adventure() {
+        return this.mode === 'adventure';
     }
     get finished() {
         return this.phase === 'over' || this.phase === 'won';
@@ -41,12 +48,11 @@ export class Run {
             return;
         }
         if (this.phase === 'entering') {
-            // She walks the last few steps by herself.
-            const goal = this.level.gate.x - p.w / 2;
-            const left = p.x > goal + 1;
-            const right = p.x < goal - 1;
-            stepPlayer(this.level, p, { left, right, jump: false, jumpPressed: false, wand: false }, dt);
-            if (this.phaseTime > 1.8)
+            // The gate swings open and she walks in by herself, on past the arch so her sidekick makes it too.
+            const right = this.phaseTime > ENDING.walk && p.x < this.level.gate.x + 52;
+            stepPlayer(this.level, p, { left: false, right, jump: false, jumpPressed: false, wandPressed: false }, dt);
+            const skip = this.phaseTime > ENDING.windows && c.jumpPressed;
+            if (skip || this.phaseTime > ENDING.total)
                 this.phase = 'won';
             return;
         }
@@ -55,27 +61,36 @@ export class Run {
         const moved = stepPlayer(this.level, p, c, dt);
         if (moved)
             this.emit(moved);
-        if (c.wand && p.cooldown <= 0 && p.stunned <= 0)
+        // One press, one spell: holding the button down can't break what it just froze.
+        if (c.wandPressed)
+            this.wish = 0.15;
+        this.wish -= dt;
+        if (this.wish > 0 && p.cooldown <= 0 && p.stunned <= 0)
             this.cast();
         for (const e of this.enemies) {
-            if (!e.alive)
+            if (!e.alive) {
+                this.bringBack(e, dt);
                 continue;
+            }
             const wasFrozen = e.frozen > 0;
-            stepEnemy(this.level, e, p, dt);
+            stepEnemy(this.level, e, p, dt, this.adventure ? ADVENTURE.enemySpeed : 1);
             if (wasFrozen && e.frozen <= 0)
                 this.events.push({ type: 'thaw', x: e.x + e.w / 2, y: e.y + e.h / 2 });
         }
+        this.perch(feetBefore);
         this.touchEnemies(feetBefore);
         this.stepBolts(dt);
-        this.stepIcicles(dt);
+        this.stepIcicles(this.adventure ? dt * ADVENTURE.enemySpeed : dt);
         this.collect();
-        if (!this.checkpoint && Math.abs(p.x + p.w / 2 - this.level.checkpoint.x) < 14) {
-            this.checkpoint = true;
-            this.events.push({ type: 'checkpoint', x: this.level.checkpoint.x, y: this.level.checkpoint.y - 24 });
-        }
+        this.level.checkpoints.forEach((at, i) => {
+            if (i <= this.checkpoint || !(at.classic || this.adventure) || Math.abs(p.x + p.w / 2 - at.x) > 14)
+                return;
+            this.checkpoint = i;
+            this.events.push({ type: 'checkpoint', x: at.x, y: at.y - 24 });
+        });
         if (p.y > this.level.h * TILE + 8)
             this.fall();
-        if (this.phase === 'running' && p.grounded && Math.abs(p.x + p.w / 2 - this.level.gate.x) < 14)
+        if (this.phase === 'running' && p.grounded && p.x + p.w / 2 > this.level.gate.x - 44)
             this.finish();
     }
     emit(type) {
@@ -83,6 +98,7 @@ export class Run {
     }
     cast() {
         const p = this.player;
+        this.wish = 0;
         p.cooldown = WAND.cooldown;
         p.casting = 0.2;
         const bolt = { x: p.x + p.w / 2 + p.facing * 8, y: p.y + 9, dir: p.facing, travelled: 0 };
@@ -102,7 +118,7 @@ export class Run {
                     this.defeat(e, true);
                 else {
                     e.frozen = WAND.freeze;
-                    this.events.push({ type: 'freeze', x: e.x + e.w / 2, y: e.y + e.h / 2 });
+                    this.events.push({ type: 'freeze', x: e.x + e.w / 2, y: e.y + e.h / 2, kind: e.kind });
                 }
                 return false;
             }
@@ -113,18 +129,51 @@ export class Run {
             return true;
         });
     }
+    /** A frozen creature is a block of ice, so she can stand on it until it thaws. */
+    perch(feetBefore) {
+        const p = this.player;
+        const was = p.perched;
+        p.perched = false;
+        if (p.vy < 0 || p.grounded)
+            return;
+        for (const e of this.enemies) {
+            if (!e.alive || e.frozen <= 0 || p.x + p.w <= e.x - 2 || p.x >= e.x + e.w + 2)
+                continue;
+            if (feetBefore > e.y + 3 || p.y + p.h < e.y)
+                continue;
+            if (!was)
+                this.emit('land');
+            p.y = e.y - p.h;
+            p.vy = 0;
+            p.grounded = true;
+            p.perched = true;
+            p.onIce = false;
+            return;
+        }
+    }
+    bringBack(e, dt) {
+        if (!e.returns)
+            return;
+        e.away -= dt;
+        // Never right on top of her.
+        if (e.away > 0 || Math.abs(e.homeX - this.player.x) < 56)
+            return;
+        const fresh = createEnemy(this.level.enemies[e.id]);
+        Object.assign(e, fresh, { paid: true });
+        this.events.push({ type: 'return', x: e.homeX, y: e.homeY + e.h / 2 });
+    }
     touchEnemies(feetBefore) {
         const p = this.player;
         for (const e of this.enemies) {
-            if (!e.alive || !overlaps(p, e))
+            if (!e.alive || e.frozen > 0 || !overlaps(p, e))
                 continue;
             // Coming down on its head counts, with a few pixels of mercy.
             if (p.vy > 0 && feetBefore <= e.y + 8) {
-                this.defeat(e, e.frozen > 0);
+                this.defeat(e, false);
                 p.vy = -PLAYER.stompBounce;
                 p.jumping = false;
             }
-            else if (e.frozen <= 0)
+            else
                 this.hurt(e.x + e.w / 2);
         }
     }
@@ -132,9 +181,21 @@ export class Run {
         if (!e.alive)
             return;
         e.alive = false;
-        const points = SCORE[e.kind];
+        e.frozen = 0;
+        e.away = RETURN_AFTER;
+        const points = e.paid ? 0 : SCORE[e.kind];
+        e.paid = true;
         this.score += points;
         this.events.push({ type: 'defeat', x: e.x + e.w / 2, y: e.y + e.h / 2, points, shattered, kind: e.kind });
+        if (!shattered)
+            return;
+        // The shards freeze whatever is close by.
+        for (const n of this.enemies) {
+            if (!n.alive || n.frozen > 0 || Math.hypot(n.x + n.w / 2 - e.x - e.w / 2, n.y + n.h / 2 - e.y - e.h / 2) > WAND.shards)
+                continue;
+            n.frozen = WAND.freeze;
+            this.events.push({ type: 'freeze', x: n.x + n.w / 2, y: n.y + n.h / 2, kind: n.kind });
+        }
     }
     hurt(fromX) {
         const p = this.player;
@@ -152,9 +213,10 @@ export class Run {
     fall() {
         const p = this.player;
         this.emit('hurt');
-        if (this.loseHeart())
+        // A knock that ends in a pit is one mistake, so it only costs one heart.
+        if (p.invulnerable <= 0 && this.loseHeart())
             return;
-        const at = this.checkpoint ? this.level.checkpoint : this.level.start;
+        const at = this.level.checkpoints[this.checkpoint] ?? this.level.start;
         const fresh = createPlayer(at.x - p.w / 2, at.y);
         fresh.hearts = p.hearts;
         fresh.invulnerable = PLAYER.invulnerable;
@@ -164,6 +226,8 @@ export class Run {
     }
     /** Takes a heart. True if it was the last one. */
     loseHeart() {
+        if (this.adventure)
+            return false;
         this.player.hearts--;
         if (this.player.hearts > 0)
             return false;
@@ -218,10 +282,10 @@ export class Run {
         this.phaseTime = 0;
         this.player.invulnerable = 0;
         this.bolts = [];
-        const time = Math.min(SCORE.maxTime, Math.max(0, SCORE.parTime - Math.floor(this.time)) * SCORE.perSecond);
+        const time = this.adventure ? 0 : Math.min(SCORE.maxTime, Math.max(0, SCORE.parTime - Math.floor(this.time)) * SCORE.perSecond);
         this.bonuses = {
             palace: SCORE.palace,
-            hearts: this.player.hearts * SCORE.heart,
+            hearts: this.adventure ? 0 : this.player.hearts * SCORE.heart,
             flakes: this.taken.size === this.level.flakes.length ? SCORE.allFlakes : 0,
             time,
         };

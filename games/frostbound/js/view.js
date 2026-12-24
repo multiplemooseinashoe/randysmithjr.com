@@ -1,7 +1,10 @@
-import { TILE, VIEW_H, VIEW_W } from './config.js';
+import { ENDING, TILE, VIEW_H, VIEW_W } from './config.js';
 import { canvas } from './art.js';
 import { isThawing, spriteTurning } from './enemies.js';
-import { buildGround, dither, hash, Sky } from './scenery.js';
+import { aurora, Details, WINDOWS } from './details.js';
+import { hash } from './noise.js';
+import { buildGround, dither, Sky } from './scenery.js';
+import { drawSign, mark } from './signs.js';
 // 3 by 5 numerals for points, one octal digit per row.
 const DIGITS = { '0': '75557', '1': '26227', '2': '71747', '3': '71317', '4': '55711', '5': '74717', '6': '74757', '7': '71122', '8': '75757', '9': '75717', '+': '02720' };
 /** Draws a run. Holds only things that don't affect play: camera, particles, snow. */
@@ -20,6 +23,16 @@ export class View {
         this.iris = 0;
         this.calm = false;
         this.sidekick = null;
+        /** Which buttons the signs show. */
+        this.mode = 'keys';
+        /** Wearing the crown for finding every snowflake. */
+        this.frostCrown = false;
+        /** Seconds since she reached the palace, or -1. */
+        this.ending = -1;
+        /** Off behind the title, where they'd crowd the lettering. */
+        this.signs = true;
+        /** Called as each palace window lights up. */
+        this.onWindow = () => { };
         this.x = 0;
         this.y = 0;
         el.width = VIEW_W;
@@ -29,7 +42,8 @@ export class View {
             throw new Error('This browser can’t draw the game.');
         this.g = g;
         this.sky = new Sky(level);
-        this.ground = buildGround(level);
+        this.ground = buildGround(level, art);
+        this.details = new Details(level);
     }
     /** Jump the camera straight to the player, for a new run or a respawn. */
     snap(run) {
@@ -44,10 +58,14 @@ export class View {
         this.labels = [];
         this.flash.clear();
         this.iris = 0;
+        this.ending = -1;
         this.snap(run);
     }
     target(run) {
         const p = run.player;
+        // The ending looks up at the whole palace.
+        if (run.phase === 'entering' || run.phase === 'won')
+            return [Math.min(this.level.w * TILE - VIEW_W, this.level.gate.x - VIEW_W / 2), this.level.gate.y - VIEW_H + 24];
         const x = p.x + p.w / 2 - VIEW_W * 0.42 + this.lookX;
         const y = p.y + p.h - VIEW_H * 0.66;
         return [Math.max(0, Math.min(this.level.w * TILE - VIEW_W, x)), Math.max(0, Math.min(this.level.h * TILE - VIEW_H, y))];
@@ -55,15 +73,23 @@ export class View {
     update(run, dt) {
         this.clock += dt;
         const p = run.player;
+        if (run.phase === 'entering' || run.phase === 'won') {
+            const lit = Details.lit(this.ending);
+            this.ending = Math.max(0, this.ending) + dt;
+            const now = Details.lit(this.ending);
+            if (now !== lit && now >= 0 && now < WINDOWS.length)
+                this.onWindow(now);
+        }
         this.sidekick?.update(p, dt);
         this.lookX += ((p.facing > 0 ? 0 : -44) - this.lookX) * Math.min(1, dt * 2);
         const [tx, ty] = this.target(run);
-        this.camX += (tx - this.camX) * Math.min(1, dt * 9);
+        const glide = this.ending >= 0 ? 1.8 : 9;
+        this.camX += (tx - this.camX) * Math.min(1, dt * glide);
         // Small hops shouldn't rock the view.
         const slack = p.grounded ? 0 : 26;
         const dy = ty - this.camY;
         if (Math.abs(dy) > slack)
-            this.camY += (dy - Math.sign(dy) * slack) * Math.min(1, dt * (p.grounded ? 5 : 9));
+            this.camY += (dy - Math.sign(dy) * slack) * Math.min(1, dt * (this.ending >= 0 ? 1.8 : p.grounded ? 5 : 9));
         this.camY = Math.max(0, Math.min(this.level.h * TILE - VIEW_H, this.camY));
         this.iris = Math.max(0, this.iris - dt * 1.6);
         for (const [id, t] of this.flash)
@@ -114,6 +140,7 @@ export class View {
                     if (Math.abs(n.x + n.w / 2 - e.x) < 1)
                         this.flash.set(n.id, 0.12);
                 break;
+            case 'return':
             case 'thaw':
                 this.burst(6, e.x, e.y, 30, ['#a4dcee', '#579fc7'], 0.4);
                 break;
@@ -121,6 +148,8 @@ export class View {
                 const fur = { penguin: ['#25313f', '#f3f8fa', '#d2555f'], troll: ['#5f9088', '#96c0ac', '#f3f8fa'], bear: ['#f6ead2', '#cdb088', '#f3f8fa'], sprite: ['#cbb0f0', '#8a6bc8', '#f3f8fa'] }[e.kind];
                 this.burst(e.shattered ? 30 : 16, e.x, e.y, e.shattered ? 120 : 80, e.shattered ? ice : fur, 0.75, 260, 3);
                 this.labels.push({ x: e.x, y: e.y - 12, text: `+${e.points}`, life: 0.9 });
+                if (!e.points)
+                    this.labels.pop();
                 break;
             }
             case 'flake':
@@ -147,25 +176,33 @@ export class View {
     put(s, facing, cx, feet) {
         this.g.drawImage(facing > 0 ? s.right : s.left, Math.round(cx - s.w / 2 - this.x), Math.round(feet - s.h - this.y));
     }
-    draw(run, showPlayer = true) {
+    draw(run) {
         const g = this.g;
         const t = this.clock;
         const X = (this.x = Math.round(this.camX));
         const Y = (this.y = Math.round(this.camY));
         this.sky.draw(g, X, Y);
+        const gold = run.taken.size === this.level.flakes.length;
+        if (this.ending >= 0)
+            aurora(g, this.calm ? 1 : t, Math.min(1, Math.max(0, (this.ending - ENDING.spiral) / 2.6)), gold);
         if (!this.calm)
             this.snowfall(X, Y, 0.45, 34, 20, '#c4e4ef', 1);
         this.water(X, Y);
         g.drawImage(this.ground, X, Y, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
         this.smoke(X, Y);
+        this.details.draw(g, X, Y, t, this.calm);
         const inView = (x, m = 40) => x > X - m && x < X + VIEW_W + m;
-        for (const s of this.level.signs)
-            if (inView(s.x))
-                this.put(this.art.sign, 1, s.x, s.y + 2);
-        const cp = this.level.checkpoint;
-        if (inView(cp.x))
-            this.lantern(cp.x, cp.y, run.checkpoint);
+        if (this.signs)
+            for (const s of this.level.signs)
+                if (inView(s.x))
+                    drawSign(g, this.art, s.hint, s.x - X, s.y - Y, t, this.mode, this.calm);
+        this.level.checkpoints.forEach((c, i) => {
+            if ((c.classic || run.adventure) && inView(c.x))
+                this.lantern(c.x, c.y, i <= run.checkpoint);
+        });
         const gate = this.level.gate;
+        if (this.ending >= 0)
+            this.details.palace(g, X, Y, this.ending);
         if (inView(gate.x, 80))
             for (let i = 0; i < 5; i++) {
                 const a = t * 0.7 + i * 1.3;
@@ -189,10 +226,19 @@ export class View {
         for (const e of run.enemies)
             if (e.alive && inView(e.x))
                 this.enemy(e);
+        g.save();
+        if (this.ending >= 0) {
+            // Past the doorway they're indoors.
+            g.beginPath();
+            g.rect(0, 0, gate.x + 13 - X, VIEW_H);
+            g.clip();
+        }
         if (this.sidekick)
             this.companion(this.sidekick);
-        if (showPlayer)
-            this.princess(run);
+        this.princess(run);
+        g.restore();
+        if (this.ending >= 0)
+            this.details.spiral(g, this.art, X, Y, this.ending, run.taken.size, gold);
         for (const b of run.bolts) {
             const s = this.art.bolt[Math.floor(t * 16) % 2];
             g.drawImage(s.right, Math.round(b.x - s.w / 2 - X), Math.round(b.y - s.h / 2 - Y));
@@ -208,11 +254,6 @@ export class View {
         if (this.iris > 0) {
             const n = Math.min(16, Math.round(this.iris * 16));
             g.drawImage(dither(n), 0, 0);
-        }
-        if (run.phase === 'entering') {
-            const n = Math.round(Math.max(0, run.phaseTime - 1.2) / 0.6 * 16);
-            if (n > 0)
-                g.drawImage(dither(Math.min(16, n)), 0, 0);
         }
     }
     /** The title art above whatever the camera is showing. */
@@ -335,14 +376,7 @@ export class View {
             s = set.extra.up;
         if (e.mode === 'warn') {
             dx = this.calm ? 0 : Math.floor(this.clock * 20) % 2;
-            const g = this.g;
-            const x = Math.round(cx - this.x);
-            const y = Math.round(e.y - this.y) - 13;
-            g.fillStyle = '#141d31';
-            g.fillRect(x - 2, y - 1, 5, 10);
-            g.fillStyle = '#ffd86b';
-            g.fillRect(x - 1, y, 3, 5);
-            g.fillRect(x - 1, y + 6, 3, 2);
+            mark(this.g, Math.round(cx - this.x), Math.round(e.y - this.y) - 13);
         }
         if (e.kind === 'sprite') {
             const turning = spriteTurning(e);
@@ -372,7 +406,10 @@ export class View {
     }
     princess(run) {
         const p = run.player;
-        const a = this.art.princess;
+        const a = this.frostCrown ? this.art.princessFrost : this.art.princess;
+        // A faint reflection when she's on the ice.
+        if (p.grounded && !p.perched && this.details.iceAt(p.x + p.w / 2, p.y + p.h))
+            this.reflect(a.idle[0], p.facing, p.x + p.w / 2 + p.facing * 3, p.y + p.h);
         if (p.invulnerable > 0 && run.phase === 'running' && Math.floor(p.invulnerable * 14) % 2)
             return;
         let s;
@@ -387,6 +424,18 @@ export class View {
             s = p.casting > 0 ? a.cast : a.idle[Math.floor(this.clock * 1.6) % 2];
         // The wand sticks out in front, so the sprite's middle isn't hers.
         this.put(s, p.facing, p.x + p.w / 2 + p.facing * 3, p.y + p.h + 1);
+    }
+    reflect(s, facing, cx, y) {
+        const g = this.g;
+        g.save();
+        g.globalAlpha = 0.28;
+        g.beginPath();
+        g.rect(0, Math.round(y - this.y) + 2, VIEW_W, 24);
+        g.clip();
+        g.translate(Math.round(cx - s.w / 2 - this.x), Math.round(y - this.y) + s.h);
+        g.scale(1, -1);
+        g.drawImage(facing > 0 ? s.right : s.left, 0, 0);
+        g.restore();
     }
     /** A small picture of a sprite, for the page around the game. */
     static picture(s, scale) {

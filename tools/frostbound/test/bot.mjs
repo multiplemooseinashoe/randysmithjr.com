@@ -27,7 +27,7 @@ export function createBot({ stomps = false } = {}) {
     else if (p.grounded && !last && (wall || gap || (near && stomps))) { jump = true; held = 34; }
     last = jump;
     const wait = p.grounded && (drop || (near && !stomps));
-    return { left: false, right: !wait, jump, wand: !stomps && !!threat && threat.x - front < 80, jumpPressed: false };
+    return { left: false, right: !wait, jump, wandPressed: !stomps && !!threat && threat.x - front < 80 && p.cooldown <= 0, jumpPressed: false };
   };
 }
 

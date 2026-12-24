@@ -31,7 +31,7 @@ for (const kind of KINDS.filter((k) => k !== 'bat')) test(`${kind}: stays put wh
   const pet = new Sidekick(kind, run.level);
   pet.place(run.player);
   const x = pet.x;
-  const go = (n, c) => { for (let i = 0; i < n; i++) { run.step({ left: false, right: false, jump: false, jumpPressed: false, wand: false, ...c, ...(c.jump ? { jumpPressed: i === 0 } : {}) }, 1 / 60); pet.update(run.player, 1 / 60); } };
+  const go = (n, c) => { for (let i = 0; i < n; i++) { run.step({ left: false, right: false, jump: false, jumpPressed: false, wandPressed: false, ...c, ...(c.jump ? { jumpPressed: i === 0 } : {}) }, 1 / 60); pet.update(run.player, 1 / 60); } };
   go(90, { jump: true });
   assert.equal(pet.x, x);
   go(20, { right: true });

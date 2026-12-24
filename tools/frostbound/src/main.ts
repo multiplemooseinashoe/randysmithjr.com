@@ -2,12 +2,14 @@ import { STEP, VIEW_H, VIEW_W } from './config.js';
 import { buildArt, type Art } from './art.js';
 import { ACTIONS, Input, type Action, type MenuMove, type Mode, type PadMap } from './input.js';
 import { buildLevel, type HintId } from './level.js';
+import { loadCrown, saveCrown } from './crown.js';
 import { KINDS, loadSidekick, saveSidekick, Sidekick, type SidekickKind } from './sidekick.js';
-import { Run } from './sim.js';
-import { Scores, type HighScore } from './storage.js';
+import { Run, type PlayMode } from './sim.js';
+import { Sound } from './sound.js';
+import { SCORE_KEYS, Scores, type HighScore } from './storage.js';
 import { View } from './view.js';
 
-type Panel = 'title' | 'pause' | 'over' | 'won' | 'scores' | 'sidekick' | 'controls' | 'setup' | 'confirm';
+type Panel = 'title' | 'mode' | 'sound' | 'pause' | 'over' | 'won' | 'scores' | 'sidekick' | 'controls' | 'setup' | 'confirm';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -27,7 +29,7 @@ const HINTS: Record<HintId, (mode: Mode) => string> = {
   icicle: () => 'Icicles shake before they drop. Keep moving or wait them out.',
   sprite: () => 'Ice sprites flash white just before they turn around.',
   bear: () => 'Bear cubs stand up before they rush. That’s your chance to freeze them.',
-  gate: () => 'The palace gate is just ahead.',
+  perch: () => 'Freeze the penguin, then hop on top of it to reach the snowflake.',
 };
 const STEP_TEXT: Record<Action, string> = {
   left: 'Press left on the D-pad',
@@ -42,7 +44,11 @@ class Game {
   private readonly canvas = $<HTMLCanvasElement>('screen');
   private readonly level = buildLevel();
   private readonly input = new Input(this.root);
-  private readonly scores = new Scores(() => localStorage);
+  private readonly boards: Record<PlayMode, Scores> = { classic: new Scores(() => localStorage), adventure: new Scores(() => localStorage, SCORE_KEYS.adventure) };
+  private readonly sound = new Sound();
+  /** The mode played last, or picked in High Scores. */
+  private mode: PlayMode = 'classic';
+  private showing: PlayMode = 'classic';
   private readonly view: View;
   private run: Run;
   private panel: Panel | null = 'title';
@@ -63,6 +69,7 @@ class Game {
     this.view = new View(this.canvas, this.level, art);
     this.run = new Run(this.level);
     this.view.reset(this.run);
+    this.view.onWindow = (i) => this.sound.window(i);
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     this.view.calm = calm.matches;
     const stop = new AbortController();
@@ -78,6 +85,7 @@ class Game {
       this.showControls();
     };
 
+    for (const type of ['pointerup', 'keydown', 'click'] as const) addEventListener(type, () => this.sound.wake(), opt);
     this.root.addEventListener('click', (e) => {
       const b = (e.target as Element).closest<HTMLButtonElement>('button[data-do]');
       if (b?.dataset.pet !== undefined) {
@@ -85,9 +93,15 @@ class Game {
         saveSidekick(kind);
         this.pickSidekick(kind);
       }
+      if (b?.dataset.crown !== undefined) this.wearCrown(b.dataset.crown === 'frost');
+      if (b?.dataset.mode) this.mode = b.dataset.mode as PlayMode;
       if (b) this.act(b.dataset.do!);
     }, opt);
-    document.addEventListener('visibilitychange', () => document.hidden && this.pause(), opt);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return;
+      this.pause();
+      this.sound.sleep();
+    }, opt);
     addEventListener('blur', () => this.pause(), opt);
     addEventListener('resize', () => this.fit(), opt);
     addEventListener('pagehide', (e) => !e.persisted && this.destroy(), opt);
@@ -105,6 +119,8 @@ class Game {
 
     this.decorate();
     this.pickSidekick(loadSidekick());
+    this.showCrown();
+    this.showSound();
     this.open('title');
     this.showControls();
     this.root.classList.add('ready');
@@ -126,18 +142,23 @@ class Game {
     const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     this.input.poll(now);
+    this.sound.tick();
     if (this.panel === null) {
       this.spare += dt;
       while (this.spare >= STEP) {
         this.spare -= STEP;
         this.run.step(this.input.read(), STEP);
-        for (const e of this.run.events) this.view.handle(e, this.run);
+        for (const e of this.run.events) {
+          this.view.handle(e, this.run);
+          this.sound.handle(e);
+        }
         this.run.events.length = 0;
         this.view.update(this.run, STEP);
       }
       this.hud();
       if (this.run.finished) this.end();
-    } else if (this.panel === 'title' || this.trail[0] === 'title') this.view.update(this.run, Math.min(dt, 0.05));
+    } else if (this.panel === 'title' || this.trail[0] === 'title' || this.view.ending >= 0) this.view.update(this.run, Math.min(dt, 0.05));
+    this.view.signs = this.panel !== 'title' && this.trail[0] !== 'title';
     this.view.draw(this.run);
     if (this.trail[0] === 'title' || this.panel === 'title') this.view.drawTitle();
   };
@@ -145,7 +166,8 @@ class Game {
   // ---- Runs
 
   private start() {
-    this.run = new Run(this.level);
+    this.run = new Run(this.level, this.mode);
+    this.sound.restart();
     this.view.reset(this.run);
     this.saved = false;
     this.resume();
@@ -157,6 +179,8 @@ class Game {
     this.input.clear();
     this.input.flush();
     this.input.playing = true;
+    this.sound.wake();
+    this.sound.play(true);
     this.showPanel();
     this.canvas.focus({ preventScroll: true });
   }
@@ -173,9 +197,10 @@ class Game {
     this.saved = true;
     const r = this.run;
     const won = r.phase === 'won';
-    const before = this.scores.best;
+    const scores = this.boards[r.mode];
+    const before = scores.best;
     const entry: HighScore = { score: r.score, flakes: r.taken.size, seconds: Math.floor(r.time), completed: won, at: new Date().toISOString() };
-    const place = this.scores.add(entry);
+    const place = scores.add(entry);
     const status = r.score > before ? (before ? `A new personal best. The old one was ${points(before)}.` : 'Your first score on the board.') : place ? `Number ${place} on your list. Your best is ${points(before)}.` : `Your best is ${points(before)}.`;
     const id = won ? 'won' : 'over';
     $(`${id}-score`).textContent = points(r.score);
@@ -183,13 +208,17 @@ class Game {
     if (won && r.bonuses) {
       const b = r.bonuses;
       const played = r.score - b.palace - b.hearts - b.flakes - b.time;
-      this.rows($('won-rows'), [
+      const all = r.taken.size === this.level.flakes.length;
+      const rows: [string, number][] = [
         ['Snowflakes and creatures', played],
         ['Reached the palace', b.palace],
-        [`Hearts left: ${r.player.hearts}`, b.hearts],
-        [b.flakes ? 'Every snowflake' : `Snowflake bonus: ${r.taken.size} of ${this.level.flakes.length}`, b.flakes],
-        [`Time: ${clock(r.time)}`, b.time],
-      ]);
+        [all ? 'Every snowflake' : `Snowflake bonus: ${r.taken.size} of ${this.level.flakes.length}`, b.flakes],
+      ];
+      if (!r.adventure) rows.splice(2, 0, [`Hearts left: ${r.player.hearts}`, b.hearts]);
+      if (!r.adventure) rows.push([`Time: ${clock(r.time)}`, b.time]);
+      this.rows($('won-rows'), rows);
+      $('won-crown').hidden = !all;
+      if (all && loadCrown() === null) this.wearCrown(true);
     } else $('over-flakes').textContent = `You collected ${r.taken.size} of ${this.level.flakes.length} snowflakes in ${clock(r.time)}.`;
     this.open(id);
   }
@@ -214,13 +243,16 @@ class Game {
     this.panel = panel;
     this.openedAt = performance.now();
     this.input.playing = false;
+    this.sound.play(panel === 'won');
     this.input.clear();
     if (panel === 'title') {
       this.run = new Run(this.level);
       this.view.reset(this.run);
-      $('title-best').textContent = this.scores.best ? `Best score: ${points(this.scores.best)}.` : 'No scores yet.';
+      const best = this.boards[this.mode].best;
+      $('title-best').textContent = best ? `Best ${this.mode === 'classic' ? 'Classic' : 'Adventure'} score: ${points(best)}.` : '';
     }
     if (panel === 'scores') this.listScores();
+    if (panel === 'mode') for (const b of this.root.querySelectorAll<HTMLElement>('[data-mode]')) b.toggleAttribute('data-first', b.dataset.mode === this.mode);
     if (panel === 'setup') this.setupController();
     this.showPanel();
     this.root.querySelector<HTMLElement>(`#${panel} [data-first], #${panel} [aria-pressed=true]`)?.focus({ preventScroll: true });
@@ -235,8 +267,8 @@ class Game {
     const inGame = this.panel === null || (this.panel !== 'title' && this.trail[0] !== 'title');
     this.root.classList.toggle('in-game', inGame);
     this.root.classList.toggle('menu-open', this.panel !== null);
-    document.documentElement.classList.toggle('frostbound-playing', inGame && this.touchWanted);
-    $('store-note').hidden = this.scores.persistent;
+    document.documentElement.classList.toggle('frostbound-playing', inGame);
+    $('store-note').hidden = this.boards.classic.persistent;
     this.fit();
     this.hud();
   }
@@ -271,6 +303,8 @@ class Game {
     const deeper = this.panel ? [...this.trail, this.panel] : [];
     switch (what) {
       case 'play':
+        return this.open('mode', deeper);
+      case 'start':
       case 'retry':
         return this.start();
       case 'resume':
@@ -282,7 +316,20 @@ class Game {
       case 'title':
         if (this.panel === 'pause') return this.ask('Leave this run? Its score won’t be saved.', 'Leave', () => this.open('title'));
         return this.open('title');
+      case 'sound':
+        return this.open('sound', deeper);
+      case 'effects':
+      case 'music':
+        this.sound.toggle(what);
+        return this.showSound();
+      case 'crown':
+        return;
+      case 'board-classic':
+      case 'board-adventure':
+        this.showing = what === 'board-classic' ? 'classic' : 'adventure';
+        return this.listScores();
       case 'scores':
+        this.showing = this.mode;
         return this.open('scores', deeper);
       case 'sidekick':
         return this.open('sidekick', deeper);
@@ -295,8 +342,8 @@ class Game {
       case 'yes':
         return this.onYes();
       case 'clear':
-        return this.ask('Clear all of your high scores?', 'Clear scores', () => {
-          this.scores.clear();
+        return this.ask(`Clear all of your ${this.showing === 'classic' ? 'Classic' : 'Adventure'} scores?`, 'Clear scores', () => {
+          this.boards[this.showing].clear();
           this.back();
         });
       case 'reset-pad': {
@@ -314,8 +361,30 @@ class Game {
     this.view.sidekick?.place(this.run.player);
     for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-pet]')) b.setAttribute('aria-pressed', String(b.dataset.pet === (kind ?? '')));
   }
+  private wearCrown(frost: boolean) {
+    saveCrown(frost);
+    this.showCrown();
+  }
+  /** The choice of crown only shows up once the second one has been won. */
+  private showCrown() {
+    const crown = loadCrown();
+    this.view.frostCrown = !!crown;
+    $('crowns').hidden = crown === null;
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-crown]')) b.setAttribute('aria-pressed', String((b.dataset.crown === 'frost') === !!crown));
+  }
+  private showSound() {
+    for (const k of ['effects', 'music'] as const) {
+      const b = $(`sound-${k}`);
+      const on = this.sound.choice[k];
+      b.setAttribute('aria-pressed', String(on));
+      b.textContent = `${k === 'effects' ? 'Sound effects' : 'Music'}: ${on ? 'on' : 'off'}`;
+    }
+  }
   private listScores() {
-    const list = this.scores.list;
+    const list = this.boards[this.showing].list;
+    const timed = this.showing === 'classic';
+    for (const m of ['classic', 'adventure']) $(`board-${m}`).setAttribute('aria-pressed', String(m === this.showing));
+    $('scores-time').hidden = !timed;
     $('scores-none').hidden = list.length > 0;
     $('scores-table').hidden = !list.length;
     $('scores-clear').hidden = !list.length;
@@ -323,7 +392,7 @@ class Game {
       ...list.map((s, i) => {
         const tr = document.createElement('tr');
         const date = new Date(s.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        for (const text of [String(i + 1), points(s.score), String(s.flakes), clock(s.seconds), s.completed ? 'Yes' : 'No', date]) {
+        for (const text of [String(i + 1), points(s.score), String(s.flakes), ...(timed ? [clock(s.seconds)] : []), s.completed ? 'Yes' : 'No', date]) {
           const td = document.createElement('td');
           td.textContent = text;
           tr.append(td);
@@ -369,6 +438,7 @@ class Game {
     const touch = this.touchForced || (this.touchWanted && !pad);
     this.root.classList.toggle('touch', touch);
     this.root.dataset.input = this.input.mode;
+    this.view.mode = this.input.mode;
     $('touch-toggle').hidden = !(this.touchWanted && pad) && !this.touchForced;
     $('touch-toggle').textContent = this.touchForced ? 'Hide touch buttons' : 'Show touch buttons';
     const p = this.input.activePad;
@@ -397,18 +467,20 @@ class Game {
   private hud() {
     const r = this.run;
     const hint = this.panel === null && r.phase === 'running' ? r.hint : null;
-    const text = [r.score, r.taken.size, r.player.hearts, Math.floor(r.time), hint, this.input.mode, this.scores.best].join();
+    const best = this.boards[r.mode].best;
+    const text = [r.mode, r.score, r.taken.size, r.player.hearts, Math.floor(r.time), hint, this.input.mode, best].join();
     if (text === this.hudText) return;
     this.hudText = text;
     $('hud-score').textContent = points(r.score);
     $('hud-flakes').textContent = `${r.taken.size}/${this.level.flakes.length}`;
     $('hud-time').textContent = clock(r.time);
-    $('hud-best').textContent = points(Math.max(this.scores.best, r.score));
+    $('hud-best').textContent = points(Math.max(best, r.score));
+    // Adventure has no clock and no hearts to lose.
+    $('hud-time-box').hidden = $('hud-hearts-box').hidden = r.adventure;
     const hearts = $('hud-hearts');
     hearts.setAttribute('aria-label', `${r.player.hearts} of 3 hearts`);
     [...hearts.children].forEach((h, i) => h.classList.toggle('lost', i >= r.player.hearts));
     $('hint').textContent = hint ? HINTS[hint](this.input.mode) : '';
-    $('hint').hidden = !hint;
   }
 
   private touchPads(opt: { signal: AbortSignal }) {
@@ -467,7 +539,7 @@ class Game {
   /** Puts the game's own sprites into the page around it. */
   private decorate() {
     const a = this.art;
-    const use = { flake: a.flake[0], heart: a.heart, penguin: a.penguin.walk[0], troll: a.troll.walk[0], bear: a.bear.walk[0], sprite: a.sprite.walk[0], dog: a.dog.sit[0], cheetah: a.cheetah.sit[0], moose: a.moose.stand[0], bison: a.bison.stand[0], bat: a.bat.run[0], pause: a.pause };
+    const use = { crownGold: a.princess.idle[0], crownFrost: a.princessFrost.idle[0], flake: a.flake[0], heart: a.heart, penguin: a.penguin.walk[0], troll: a.troll.walk[0], bear: a.bear.walk[0], sprite: a.sprite.walk[0], dog: a.dog.sit[0], cheetah: a.cheetah.sit[0], moose: a.moose.stand[0], bison: a.bison.stand[0], bat: a.bat.run[0], pause: a.pause };
     for (const el of document.querySelectorAll<HTMLElement>('[data-pic]')) {
       const s = use[el.dataset.pic as keyof typeof use];
       if (s) el.append(View.picture(s, 4));
@@ -476,7 +548,7 @@ class Game {
 
   /** For scripted checks: open the page at #test. */
   get inspect() {
-    return { sidekick: this.view.sidekick, run: this.run, level: this.level, view: this.view, input: this.input, panel: this.panel, frame: this.frame, setRun: (r: Run) => (this.run = r) };
+    return { sidekick: this.view.sidekick, run: this.run, level: this.level, view: this.view, sound: this.sound, input: this.input, panel: this.panel, frame: this.frame, setRun: (r: Run) => (this.run = r) };
   }
 }
 

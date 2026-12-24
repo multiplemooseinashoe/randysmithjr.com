@@ -15,6 +15,11 @@ export interface Enemy extends Body {
   homeX: number;
   homeY: number;
   range: number;
+  returns: boolean;
+  /** Seconds until a defeated creature comes back, if it does. */
+  away: number;
+  /** Points are paid once, however often it returns. */
+  paid: boolean;
   /** Position in the ice sprite's loop. */
   phase: number;
   stride: number;
@@ -42,6 +47,9 @@ export function createEnemy(spawn: Level['enemies'][number]): Enemy {
     homeX: spawn.x,
     homeY: spawn.y - h,
     range: spawn.range,
+    returns: spawn.returns,
+    away: 0,
+    paid: false,
     phase: spawn.id,
     stride: 0,
   };
@@ -65,7 +73,8 @@ function sees(e: Enemy, target: Body, reach: number): boolean {
   return Math.abs(dx) < reach && Math.abs(dy) < 28;
 }
 
-export function stepEnemy(level: Level, e: Enemy, target: Body, dt: number): void {
+/** `speed` slows a creature down without shortening how long it stays frozen. */
+export function stepEnemy(level: Level, e: Enemy, target: Body, dt: number, speed = 1): void {
   if (e.frozen > 0) {
     e.frozen = Math.max(0, e.frozen - dt);
     if (e.kind !== 'sprite') {
@@ -75,6 +84,7 @@ export function stepEnemy(level: Level, e: Enemy, target: Body, dt: number): voi
     }
     return;
   }
+  dt *= speed;
   e.timer -= dt;
   if (e.kind === 'sprite') {
     // Side to side, dipping through the middle of each pass.
@@ -86,7 +96,7 @@ export function stepEnemy(level: Level, e: Enemy, target: Body, dt: number): voi
     return;
   }
 
-  let speed = 0;
+  let pace = 0;
   const past = (e.x + e.w / 2 - e.homeX) * e.facing > e.range;
   const face = () => (e.facing = target.x + target.w / 2 > e.x + e.w / 2 ? 1 : -1);
 
@@ -95,20 +105,20 @@ export function stepEnemy(level: Level, e: Enemy, target: Body, dt: number): voi
       e.mode = e.mode === 'walk' ? 'slide' : 'walk';
       e.timer = e.mode === 'slide' ? 0.6 : 2.6;
     }
-    speed = e.mode === 'slide' ? 52 : 22;
+    pace = e.mode === 'slide' ? 52 : 22;
     if (past || !pathClear(level, e)) e.facing = e.facing > 0 ? -1 : 1;
   } else {
     const troll = e.kind === 'troll';
     if (e.mode === 'walk' || e.mode === 'rest') {
       if (troll) {
-        speed = 16;
+        pace = 16;
         if (past || !pathClear(level, e)) e.facing = e.facing > 0 ? -1 : 1;
       } else if (sees(e, target, 150)) face();
       if (e.timer <= 0 && sees(e, target, troll ? 68 : 86)) {
         face();
         e.mode = 'warn';
         e.timer = troll ? 0.5 : 0.7;
-        speed = 0;
+        pace = 0;
       }
     } else if (e.mode === 'warn') {
       if (e.timer <= 0) {
@@ -116,16 +126,16 @@ export function stepEnemy(level: Level, e: Enemy, target: Body, dt: number): voi
         e.timer = troll ? 0.75 : 0.65;
       }
     } else {
-      speed = troll ? 58 : 84;
+      pace = troll ? 58 : 84;
       if (e.timer <= 0 || !pathClear(level, e)) {
-        speed = 0;
+        pace = 0;
         e.mode = troll ? 'walk' : 'rest';
         e.timer = 1.6;
       }
     }
   }
-  e.vx = speed * e.facing;
-  e.stride += speed * dt;
+  e.vx = pace * e.facing;
+  e.stride += pace * dt;
   e.vy = Math.min(PLAYER.maxFall, e.vy + PLAYER.gravity * dt);
   moveBody(level, e, dt);
 }

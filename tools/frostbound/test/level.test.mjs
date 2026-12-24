@@ -2,15 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildLevel } from '../../../games/frostbound/js/level.js';
 import { createPlayer, stepPlayer } from '../../../games/frostbound/js/player.js';
+import { createEnemy } from '../../../games/frostbound/js/enemies.js';
 import { overlaps, floorAt, isSolid, solidAt, tileAt } from '../../../games/frostbound/js/physics.js';
 import { TILE } from '../../../games/frostbound/js/config.js';
 
 const level = buildLevel();
 
-test('has 50 snowflakes, 18 enemies of four kinds and one checkpoint', () => {
+test('has 50 snowflakes, 18 enemies of four kinds, and a lantern in every section after the first', () => {
   assert.equal(level.flakes.length, 50);
   assert.equal(level.enemies.length, 18);
   assert.deepEqual([...new Set(level.enemies.map((e) => e.kind))].sort(), ['bear', 'penguin', 'sprite', 'troll']);
+  assert.equal(level.checkpoints.length, 5);
+  assert.equal(level.checkpoints.filter((c) => c.classic).length, 1);
+  for (const c of level.checkpoints) assert.ok(floorAt(level, c.x, c.y + 2) && !floorAt(level, c.x, c.y - 2), `lantern at ${c.x / TILE}`);
   assert.ok(level.w >= 240 && level.w <= 300);
 });
 
@@ -25,11 +29,11 @@ test('nothing is buried, and everything that should stand has ground under it', 
 });
 
 // Search every place the princess can really get to, using the game's own movement.
-test('every snowflake and the gate can be reached', () => {
+// Some snowflakes need a frozen creature to stand on, so it also tries starting from the top of one.
+function explore(starts) {
   const moves = [];
-  for (const dir of [0, 1, -1]) for (const jump of [false, true]) moves.push({ left: dir < 0, right: dir > 0, jump, wand: false });
-  const p0 = createPlayer(level.start.x, level.start.y);
-  const queue = [p0];
+  for (const dir of [0, 1, -1]) for (const jump of [false, true]) moves.push({ left: dir < 0, right: dir > 0, jump });
+  const queue = starts.map(([x, y]) => createPlayer(x, y));
   const seen = new Set();
   const got = new Set();
   let gate = false;
@@ -52,6 +56,21 @@ test('every snowflake and the gate can be reached', () => {
     }
   }
   const missed = level.flakes.filter((f) => !got.has(f.id)).map((f) => `${(f.x - 8) / TILE},${(f.y - 8) / TILE}`);
-  assert.deepEqual(missed, [], 'unreachable snowflakes');
+  return { missed, gate };
+}
+const start = [level.start.x, level.start.y];
+
+test('the gate can be reached without freezing anything, and five snowflakes need the wand', () => {
+  const { missed, gate } = explore([start]);
   assert.ok(gate, 'gate');
+  assert.deepEqual(missed, ['34,9', '77,6', '78,6', '205,8', '206,8']);
+});
+
+test('every snowflake can be reached by standing on a frozen creature, and those creatures come back', () => {
+  const steps = level.enemies.filter((e) => e.returns).map((e) => {
+    const { h } = createEnemy(e);
+    return [e.x - 5, (e.kind === 'sprite' ? createEnemy(e).y : e.y - h)];
+  });
+  assert.equal(steps.length, 3);
+  assert.deepEqual(explore([start, ...steps]).missed, []);
 });

@@ -1,0 +1,221 @@
+// Every sound is made here from plain waves, so there are no audio files to load.
+const KEY = 'frostbound:v1:sound';
+/** The tune, one character per beat: a music-box waltz of 24 bars. Dots hold the last note. */
+const TUNE = 'BdgE.BceaF.dgfdb.fEcE.d.EgbagEd.BA.dEcgfEdg.....e.bg.ea.gE..cEgf.dgbad..';
+const CHORDS = ['G', 'e', 'C', 'D', 'G', 'b', 'C', 'D', 'e', 'C', 'G', 'D', 'C', 'D', 'G', 'G', 'e', 'G', 'C', 'e', 'C', 'D', 'G', 'D'];
+// Semitones from the G below middle C.
+const NOTE = { A: 14, B: 16, c: 17, d: 19, E: 21, e: 21, f: 23, F: 23, g: 24, a: 26, b: 28 };
+const CHORD = { G: [0, 7, 16], e: [-3, 9, 12], C: [5, 9, 12], D: [7, 11, 14], b: [4, 11, 14] };
+const BEAT = 60 / 116;
+const hertz = (semi) => 196 * 2 ** (semi / 12);
+export class Sound {
+    constructor() {
+        this.choice = { effects: true, music: true };
+        this.ctx = null;
+        this.playing = false;
+        this.beat = 0;
+        this.nextBeat = 0;
+        this.streak = 0;
+        this.lastFlake = 0;
+        try {
+            const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+            if (saved && typeof saved === 'object')
+                for (const k of ['effects', 'music'])
+                    if (saved[k] === false)
+                        this.choice[k] = false;
+        }
+        catch {
+            // Both stay on.
+        }
+    }
+    toggle(k) {
+        this.choice[k] = !this.choice[k];
+        try {
+            localStorage.setItem(KEY, JSON.stringify(this.choice));
+        }
+        catch {
+            // The choice still holds until the page closes.
+        }
+        this.wake();
+        this.level();
+        if (k === 'effects' && this.choice.effects)
+            this.chime(0);
+    }
+    /** Browsers only allow sound after a tap or a key, so this runs on every one of them. */
+    wake() {
+        if (!this.choice.effects && !this.choice.music)
+            return;
+        if (!this.ctx) {
+            const Audio = window.AudioContext ?? window.webkitAudioContext;
+            if (!Audio)
+                return;
+            try {
+                this.ctx = new Audio();
+            }
+            catch {
+                return;
+            }
+            const out = this.ctx.createDynamicsCompressor();
+            out.connect(this.ctx.destination);
+            this.effects = this.ctx.createGain();
+            this.music = this.ctx.createGain();
+            this.effects.connect(out);
+            this.music.connect(out);
+            this.hiss = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
+            const data = this.hiss.getChannelData(0);
+            for (let i = 0; i < data.length; i++)
+                data[i] = Math.random() * 2 - 1;
+            this.music.gain.value = 0;
+            this.level();
+        }
+        if (this.ctx.state !== 'running')
+            void this.ctx.resume().catch(() => { });
+    }
+    sleep() {
+        if (this.ctx?.state === 'running')
+            void this.ctx.suspend().catch(() => { });
+    }
+    /** Music runs while the game does, and fades out for menus. */
+    play(on) {
+        if (on && !this.playing)
+            this.nextBeat = 0;
+        this.playing = on;
+        this.level();
+    }
+    restart() {
+        this.beat = 0;
+        this.streak = 0;
+    }
+    level() {
+        if (!this.ctx)
+            return;
+        const t = this.ctx.currentTime;
+        this.effects.gain.setTargetAtTime(this.choice.effects ? 0.5 : 0, t, 0.02);
+        this.music.gain.setTargetAtTime(this.choice.music && this.playing ? 0.2 : 0, t, 0.12);
+    }
+    /** Once per frame: writes the next few notes a moment before they're due. */
+    tick() {
+        const ctx = this.ctx;
+        if (!ctx || ctx.state !== 'running' || !this.playing || !this.choice.music)
+            return;
+        if (this.nextBeat < ctx.currentTime)
+            this.nextBeat = ctx.currentTime + 0.05;
+        while (this.nextBeat < ctx.currentTime + 0.25) {
+            const t = this.nextBeat;
+            const note = TUNE[this.beat % TUNE.length];
+            if (note !== '.') {
+                this.tone(hertz(NOTE[note]), t, 1.1, 'triangle', 0.5, undefined, this.music);
+                this.tone(hertz(NOTE[note] + 12), t, 0.5, 'sine', 0.16, undefined, this.music);
+            }
+            const chord = CHORD[CHORDS[Math.floor(this.beat / 3) % CHORDS.length]];
+            const n = this.beat % 3;
+            this.tone(hertz(chord[n] - (n ? 0 : 12)), t, n ? 0.45 : 1.2, 'sine', n ? 0.22 : 0.5, undefined, this.music);
+            this.beat++;
+            this.nextBeat += BEAT;
+        }
+    }
+    tone(freq, at, length, type, loud, to, out = this.effects) {
+        const ctx = this.ctx;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, at);
+        if (to)
+            o.frequency.exponentialRampToValueAtTime(to, at + length);
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(loud, at + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + length);
+        o.connect(g).connect(out);
+        o.start(at);
+        o.stop(at + length + 0.02);
+    }
+    noise(at, length, freq, loud, to = freq) {
+        const ctx = this.ctx;
+        const s = ctx.createBufferSource();
+        const f = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        s.buffer = this.hiss;
+        f.type = 'bandpass';
+        f.Q.value = 1.2;
+        f.frequency.setValueAtTime(freq, at);
+        f.frequency.exponentialRampToValueAtTime(to, at + length);
+        g.gain.setValueAtTime(loud, at);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + length);
+        s.connect(f).connect(g).connect(this.effects);
+        s.start(at, Math.random() * 0.4, length + 0.02);
+    }
+    /** Snowflakes picked up close together climb a scale. */
+    chime(step) {
+        if (!this.ctx)
+            return;
+        const t = this.ctx.currentTime;
+        const semi = 24 + [0, 2, 4, 7, 9, 12, 14, 16][Math.min(step, 7)];
+        this.tone(hertz(semi), t, 0.35, 'sine', 0.3);
+        this.tone(hertz(semi + 7), t + 0.06, 0.45, 'sine', 0.2);
+    }
+    squeak(t) {
+        this.tone(980, t, 0.07, 'triangle', 0.28, 1500);
+        this.tone(1250, t + 0.09, 0.1, 'triangle', 0.24, 820);
+    }
+    handle(e) {
+        const ctx = this.ctx;
+        if (!ctx || ctx.state !== 'running' || !this.choice.effects)
+            return;
+        const t = ctx.currentTime;
+        switch (e.type) {
+            case 'flake':
+                this.streak = t - this.lastFlake < 1.6 ? this.streak + 1 : 0;
+                this.lastFlake = t;
+                return this.chime(this.streak);
+            case 'jump':
+                return this.tone(330, t, 0.13, 'triangle', 0.24, 640);
+            case 'cast':
+                return this.tone(1400, t, 0.16, 'sine', 0.1, 2300);
+            case 'freeze':
+                this.noise(t, 0.28, 3200, 0.22, 7000);
+                [31, 35, 38, 43].forEach((n, i) => this.tone(hertz(n), t + i * 0.035, 0.4, 'sine', 0.11));
+                if (e.kind === 'penguin')
+                    this.squeak(t);
+                return;
+            case 'thaw':
+                return this.tone(700, t, 0.18, 'sine', 0.12, 380);
+            case 'return':
+                return this.tone(300, t, 0.2, 'sine', 0.1, 520);
+            case 'icicle':
+                return this.noise(t, 0.2, 4200, 0.25, 1800);
+            case 'defeat':
+                if (e.shattered) {
+                    this.noise(t, 0.38, 5200, 0.5, 1500);
+                    [47, 42, 50, 38, 45].forEach((n, i) => this.tone(hertz(n), t + 0.02 + i * 0.045, 0.22, 'sine', 0.12));
+                }
+                else {
+                    this.tone(260, t, 0.14, 'triangle', 0.35, 130);
+                    if (e.kind === 'penguin')
+                        this.squeak(t + 0.03);
+                }
+                return;
+            case 'hurt':
+                return this.tone(300, t, 0.26, 'triangle', 0.35, 140);
+            case 'checkpoint':
+                for (const [n, loud] of [[12, 0.4], [24, 0.22], [31, 0.13], [40, 0.07]])
+                    this.tone(hertz(n), t, 1.8, 'sine', loud);
+                this.tone(hertz(19), t + 0.28, 1.6, 'sine', 0.28);
+                return;
+            case 'down':
+                [16, 12, 9, 4].forEach((n, i) => this.tone(hertz(n), t + i * 0.16, 0.35, 'triangle', 0.24));
+                return;
+            case 'gate':
+                [[12, 0], [16, 0.16], [19, 0.32], [24, 0.48], [19, 0.72], [24, 0.88]].forEach(([n, at], i) => {
+                    const long = i === 5 ? 1.6 : 0.28;
+                    this.tone(hertz(n), t + at, long, 'triangle', 0.32);
+                    this.tone(hertz(n - 5), t + at, long, 'triangle', 0.15);
+                    this.tone(hertz(n + 12), t + at, long, 'sine', 0.1);
+                });
+        }
+    }
+    /** One soft bell per palace window. */
+    window(i) {
+        if (this.ctx?.state === 'running')
+            this.tone(hertz([12, 16, 19, 24, 28, 31, 36][i % 7]), this.ctx.currentTime, 0.9, 'sine', 0.16);
+    }
+}

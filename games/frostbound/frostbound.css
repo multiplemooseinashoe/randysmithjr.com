@@ -27,8 +27,6 @@ main{max-width:none;padding:0}
 #hud-hearts .lost{filter:grayscale(1) brightness(.45)}
 #hud-pause{flex:none;width:48px;height:44px;padding:12px 15px;border:0;background:none;pointer-events:auto}
 .menu-open #hud-pause{visibility:hidden}
-#hint{position:absolute;left:0;right:0;top:58px;margin:auto;width:fit-content;max-width:min(calc(100% - 32px),34em);padding:8px 16px;background:#182b46;box-shadow:0 0 0 2px #a4dcee;text-align:center;font-size:24px;text-wrap:balance}
-.menu-open #hint{display:none}
 
 /* Touch buttons */
 .pad{display:none;position:absolute;z-index:2;gap:10px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -48,27 +46,24 @@ main{max-width:none;padding:0}
 .touch:not(.tall) #pad-act button{width:80px;height:70px;margin-left:auto}
 .touch:not(.tall) #hud{font-size:21px;padding:2px 0 2px 8px}
 .touch:not(.tall) #hud dl{gap:4px 10px}
-.touch:not(.tall) #hint{top:44px;font-size:20px;max-width:min(calc(100% - 300px),30em)}
 .touch:not(.tall) #hud .pic,.touch:not(.tall) #hud-hearts i{width:18px;height:17px}
 /* Phones held upright: status, picture, then buttons */
 .tall #stage{top:0;bottom:auto;height:min(56.25vw,60%)}
 .tall.in-game #stage{top:96px}
 .tall #hud{left:0;width:100%;transform:none;height:96px;padding:6px 6px 6px 16px;font-size:26px;align-items:center;background:#182b46}
 .tall #hud dl{flex-wrap:wrap;justify-content:flex-start;gap:6px 18px}
-.tall #hint{top:calc(96px + min(56.25vw,60%) + 14px)}
 .tall .pad{bottom:max(44px,calc(env(safe-area-inset-bottom) + 24px))}
 .tall #pad-move{left:max(14px,var(--l))}
 .tall #pad-act{right:max(14px,var(--r))}
 .tall .pad button{height:92px;width:min(82px,20vw)}
 .tall #pad-act [data-act=jump]{margin-top:-26px;margin-bottom:26px}
 
-/* While playing on a phone the game takes the whole screen, so nothing scrolls under a thumb. */
+/* While playing, the game takes the whole window, so nothing scrolls under a thumb. */
 .frostbound-playing,.frostbound-playing body{overflow:hidden;overscroll-behavior:none}
 .frostbound-playing #game{position:fixed;inset:0;z-index:10;height:auto;min-height:0;touch-action:none}
 .frostbound-playing #game .panel{touch-action:pan-y}
 .frostbound-playing #hud{top:env(safe-area-inset-top,0px)}
 .frostbound-playing .tall.in-game #stage{top:calc(env(safe-area-inset-top,0px) + 96px)}
-.frostbound-playing .tall #hint{top:calc(env(safe-area-inset-top,0px) + 110px + min(56.25vw,60%))}
 
 /* Menus */
 .panel{position:absolute;inset:0;z-index:3;display:grid;overflow:auto;padding:14px calc(var(--r) + 14px) 14px calc(var(--l) + 14px);background:#0f1a33b8}
@@ -84,6 +79,17 @@ main{max-width:none;padding:0}
 .row{display:flex;flex-wrap:wrap;gap:12px}
 .row button{flex:1 1 auto}
 .big{font-size:68px;line-height:.9;color:#e3cd92}
+#title p:empty{display:none}
+#won{background:#0f1a334d}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.modes button{display:grid;align-content:start;gap:6px;padding:14px 16px;text-align:left}
+.modes b{font-weight:400;font-size:32px;color:#e3cd92}
+.modes span{font-size:21px;line-height:1.15}
+.tabs button[aria-pressed=true],#crowns [aria-pressed=true]{background:#e3cd92;border-color:#fff3cf;color:#141d31}
+.panel [aria-pressed=false][id^=sound]{background:#182b46;color:#a9cde2}
+#crowns h3{font:400 28px/1 "Jersey 10",Overpass,sans-serif;margin:0 0 8px}
+#crowns button{display:flex;align-items:center;justify-content:center;gap:10px}
+#crowns .pic{width:46px;height:42px}
 .result{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px 24px}
 #won-rows{margin:0}
 #won-rows div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:2px solid #28435b}
@@ -117,6 +123,7 @@ main{max-width:none;padding:0}
 .cast h3{font-size:22px;margin:0}
 .cast p{margin:0;font-size:17px}
 footer{padding-left:5vw;padding-right:5vw}
+.tall .modes{grid-template-columns:minmax(0,1fr)}
 @media(max-width:760px){
 .below{grid-template-columns:minmax(0,1fr);padding-top:40px}
 .top h1{font-size:17px}

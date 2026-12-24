@@ -1,4 +1,5 @@
-const KEY = 'frostbound:v1:highScores';
+/** Classic keeps the original key, so nobody's scores are lost. */
+export const SCORE_KEYS = { classic: 'frostbound:v1:highScores', adventure: 'frostbound:v1:adventureScores' };
 const LIMIT = 10;
 export function rank(a, b) {
     return b.score - a.score || Number(b.completed) - Number(a.completed) || a.seconds - b.seconds;
@@ -12,15 +13,16 @@ function valid(v) {
 }
 /** The top ten runs. Falls back to this visit only when the browser won't store them. */
 export class Scores {
-    constructor(getStore) {
+    constructor(getStore, key = SCORE_KEYS.classic) {
         this.getStore = getStore;
+        this.key = key;
         this.list = [];
         this.persistent = true;
         try {
-            const raw = getStore().getItem(KEY);
+            const raw = getStore().getItem(this.key);
             // Touch the store with a write too: private windows can allow reads only.
-            getStore().setItem(KEY + ':test', '1');
-            getStore().removeItem(KEY + ':test');
+            getStore().setItem(this.key + ':test', '1');
+            getStore().removeItem(this.key + ':test');
             if (raw)
                 this.list = this.parse(raw);
         }
@@ -45,7 +47,7 @@ export class Scores {
         // Another tab may have saved a run since this one loaded.
         if (this.persistent)
             try {
-                const raw = this.getStore().getItem(KEY);
+                const raw = this.getStore().getItem(this.key);
                 if (raw)
                     this.list = this.parse(raw);
             }
@@ -64,7 +66,7 @@ export class Scores {
         if (!this.persistent)
             return;
         try {
-            this.getStore().setItem(KEY, JSON.stringify(this.list));
+            this.getStore().setItem(this.key, JSON.stringify(this.list));
         }
         catch {
             this.persistent = false;
