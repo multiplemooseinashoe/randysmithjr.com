@@ -21,6 +21,28 @@ const when = (ms) => new Date(ms).toLocaleString([], { month: 'short', day: 'num
 const candy = (on, extra = '') => `<svg class="candy ${on ? 'on' : ''} ${extra}" viewBox="0 0 100 60" aria-hidden="true"><use href="#candy"/></svg>`;
 const candyRow = (count, fresh) => `<div class="candies" role="img" aria-label="${count} of ${R.ROUNDS} candies earned">${Array.from({ length: R.ROUNDS }, (_, i) => candy(i < count, fresh && i === count - 1 ? 'fresh' : '')).join('')}</div>`;
 
+/* Full screen. iPhone browsers don't offer it to web pages, so there the way in is
+   the Home Screen: app.webmanifest makes the page open with no browser bars. */
+
+const canFill = Boolean(document.fullscreenEnabled);
+const fromHomeScreen = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const askHomeScreen = !canFill && !fromHomeScreen && self === top && /iPhone|iPod/.test(navigator.userAgent);
+const FILL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="out" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
+const fillButton = (small) => (canFill ? `<button type="button" class="soft fill ${small ? 'pill' : ''}" data-fullscreen>${FILL}<span${small ? ' class="sr"' : ''}></span></button>` : '');
+
+function nameFill() {
+  const text = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+  document.querySelectorAll('[data-fullscreen]').forEach((el) => { el.lastChild.textContent = text; el.title = text; });
+}
+function toggleFill() {
+  const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  change?.catch(() => { /* the browser said no, and the page works the same without it */ });
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-fullscreen]')) toggleFill(); });
+document.addEventListener('fullscreenchange', nameFill);
+// Every screen is drawn into #app, so this names the button wherever it turns up.
+new MutationObserver(nameFill).observe(app, { childList: true });
+
 /* A question box, since a browser's own confirm() can't be styled or trusted on phones. */
 
 const box = document.getElementById('ask');
@@ -79,7 +101,8 @@ function home() {
   }).join('');
   page(`<header class="hero">${candy(true, 'big')}<div><h1 tabindex="-1">Snap Words</h1><p>A child reads one word aloud. A grown-up taps once to score it. After three passes, they take a candy break together.</p></div></header>
 ${bags ? `<ul class="bags">${bags}</ul>` : '<section class="empty"><h2>Start with a bag of 10 words</h2><p>Give it a name, type or paste the words, and it’s saved here for next time.</p></section>'}
-<div class="row"><button type="button" class="${bags ? 'soft' : 'main'}" data-new>New bag</button>${bags ? '' : '<button type="button" class="soft" data-sample>Try a sample bag</button>'}${data.sessions.length ? '<button type="button" class="soft" data-history>Past results</button>' : ''}</div>
+<div class="row"><button type="button" class="${bags ? 'soft' : 'main'}" data-new>New bag</button>${bags ? '' : '<button type="button" class="soft" data-sample>Try a sample bag</button>'}${data.sessions.length ? '<button type="button" class="soft" data-history>Past results</button>' : ''}${fillButton()}</div>
+${askHomeScreen ? '<section class="empty"><h2>Full screen on iPhone</h2><p>In Safari, tap Share, then Add to Home Screen, and open Snap Words from its icon. Do this before you make your bags, because the Home Screen version keeps its own and won’t see the ones saved here.</p></section>' : ''}
 <footer><p>Bags and results are saved in this browser, on this device only.</p><p><a href="https://randysmithjr.com/">randysmithjr.com</a></p></footer>`);
   on('[data-practice]', (el) => go('setup', { bagId: el.dataset.practice }));
   on('[data-edit]', (el) => go('edit', { bagId: el.dataset.edit }));
@@ -359,7 +382,7 @@ function renderSession() {
   if (screen === 'card') deal(s);
 }
 
-const top = (s, round, button = '') => `<header class="bar"><p class="round">Round ${round} of ${R.ROUNDS}</p>${button}</header>${candyRow(R.candies(s))}`;
+const top = (s, round, button = '') => `<header class="bar"><p class="round">Round ${round} of ${R.ROUNDS}</p>${fillButton(true)}${button}</header>${candyRow(R.candies(s))}`;
 
 function cardScreen(s) {
   app.innerHTML = `<div class="session"><h1 class="sr">Practice</h1>${top(s, R.card(s).round + 1, '<button type="button" class="soft pill" data-do="pause">Pause</button>')}
@@ -411,7 +434,7 @@ function pauseScreen(s) {
 function breakScreen(s) {
   const count = R.candies(s);
   const done = s.phase === 'done';
-  app.innerHTML = `<div class="session still"><header class="bar"><p class="round">Round ${count} of ${R.ROUNDS}</p></header>
+  app.innerHTML = `<div class="session still"><header class="bar"><p class="round">Round ${count} of ${R.ROUNDS}</p>${fillButton(true)}</header>
 <div class="card note">${candyRow(count, true)}<h1 tabindex="-1">${done ? 'All four rounds done!' : `Round ${count} done!`}</h1><p>${done ? 'That’s four candies.' : 'Time for a candy.'}</p></div>
 <div class="stack">${done ? '<button type="button" class="main large" data-do="results">View results</button>' : `<button type="button" class="main large" data-do="next">Start round ${count + 1}</button><button type="button" class="soft large" data-do="finish">Finish now</button>`}<button type="button" class="text undo" data-do="undo">Undo last word</button></div></div>`;
   $('h1').focus({ preventScroll: true });
