@@ -167,11 +167,16 @@ stage.addEventListener('keydown',e=>{
 
 // ---- the chosen peak
 const WORDS=window.WORDS?.({esc,miles,feet,compass,of,land,town:()=>S.town});
+// A place that only opens part of the way round, such as the museum's terrace: the bearings it opens between
+const walled=p=>{const w=SCENE.opens?.[S.view];return!!w&&(p.b<w[0]||p.b>w[1])};
 function tell(p){
   if(WORDS)return WORDS.tell(p);const from=D.stand;
-  if(land(p)&&p.t&&S.town)return p.t>2500?`Downtown is in front of it from ${from}. The land in between would let you see it.`:p.by==='t'&&p.t<=D.trim?`A tree ${miles(p.t)} away or closer is in front of it from ${from}. The drawing leaves the closest trees out, so you can see it here.`:`A tree or a building ${miles(p.t)} away is in front of it from ${from}. The land in between would let you see it.`;
-  if(p.k==='skyline')return`You can see it from ${from}. Its top is on the skyline.`;
-  if(p.k==='visible')return`You can see it from ${from}, with higher ground behind it.`;
+  if(land(p)&&p.t&&S.town)return(walled(p)?'The museum’s own walls block this direction from the terrace. ':'')+(p.t>2500?`Downtown is in front of it from ${from}. The land in between would let you see it.`:p.by==='t'&&p.t<=D.trim?`A tree ${miles(p.t)} away or closer is in front of it from ${from}. The drawing leaves the closest trees out, so you can see it here.`:`A tree or a building ${miles(p.t)} away is in front of it from ${from}. The land in between would let you see it.`);
+  // The model knows the ground. What else stands in the way is only known where trees and buildings were measured, and only claimed while they're drawn
+  if(land(p)){const top=p.k==='skyline'?'Its top is on the skyline.':'Higher ground stands behind it.';
+    if(walled(p))return`${S.town?'Nothing outside blocks it':'The ground in between would let you see it'}, but the museum’s own walls are in the way: the terrace doesn’t open this far ${p.b<270?'south':'north'}. The drawing leaves the walls out.`;
+    if(D.front&&S.town)return`You can see it from ${from}. ${top}`;
+    return`It clears all the ground between here and there. ${top}`+(p.t?` ${p.by==='b'?'A building':p.by==='t'?'A tree':'A tree or a building'} ${miles(p.t)} away blocks the real view from ${from}.`:D.front?'':' Trees aren’t part of this drawing, and they can block the view.')}
   if(p.k==='unknown')return'Some of the terrain in between is missing from the model, so I can’t say.';
   if(p.k==='uncertain')return p.vague?'The published spot for this one isn’t on a clear high point, so I haven’t called it either way.':'Too close to call. A small change in the air, the exact spot of the top or the ground nearby flips the answer.';
   const f=p.f;return f[0]<2000?'Hidden. The bank behind home plate blocks your view.':`Hidden behind ${f[3]?esc(f[3]):'a ridge'}, ${miles(f[0])} away.`;
@@ -247,8 +252,8 @@ function list(){
   const rank=p=>{const i=NAMES.indexOf(p.id);return i<0?1e3:i};L.sort((a,b)=>q?plain(a.n).localeCompare(plain(b.n)):rank(a)-rank(b)||b.z-a.z);
   const n=L.length,cut=all||q?n:Math.min(n,30);
   $('count').textContent=WORDS?WORDS.count(n,q,k):n?`${n} ${n===1?'summit':'summits'}`:'No match. The list has every summit in view, plus hidden ones that are over 13,000 feet or within 28 miles.';
-  const w2={skyline:'on the skyline',visible:'in view',hidden:'hidden',covered:'behind trees or buildings',off:'trees and buildings are off',uncertain:'uncertain',unknown:'not enough data'};
-  $('list').innerHTML=L.slice(0,cut).map(p=>`<li><button type="button" data-id="${p.id}"><b>${esc(p.n)}</b><span>${p.y&&p.y!=='h'?p.y==='l'?'landmark':'district':feet(height(p))+(METRIC?' m':' ft')}</span><small>${miles(p.d)}, ${w2[land(p)&&!clear(p)?'covered':of(p).k]}${p.c&&D.twins.has(p.n)?`, ${esc(p.c)} County`:''}</small></button></li>`).join('');
+  const w2={walls:'behind the museum’s walls',skyline:'on the skyline',visible:'in view',hidden:'hidden',covered:'behind trees or buildings',off:'trees and buildings are off',uncertain:'uncertain',unknown:'not enough data'};
+  $('list').innerHTML=L.slice(0,cut).map(p=>`<li><button type="button" data-id="${p.id}"><b>${esc(p.n)}</b><span>${p.y&&p.y!=='h'?p.y==='l'?'landmark':'district':feet(height(p))+(METRIC?' m':' ft')}</span><small>${miles(p.d)}, ${w2[land(p)&&!clear(p)?'covered':land(p)&&walled(p)?'walls':of(p).k]}${p.c&&D.twins.has(p.n)?`, ${esc(p.c)} County`:''}</small></button></li>`).join('');
   $('more').hidden=cut>=n;$('more').textContent=`Show all ${n}`;mark();
 }
 const mark=()=>$('list').querySelectorAll('button').forEach(b=>key(b)===S.peak?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
@@ -262,7 +267,9 @@ async function load(v){
     return d})().catch(e=>{delete cache[v];throw e});
 }
 // The print matches the drawing: with the trees and buildings turned off, it's the one of the mountains alone
-const prints=()=>{if(SCENE.print===false)return;const bare=D.front&&!S.town;if($('which')&&SCENE.printed)$('which').textContent=SCENE.printed[S.view]+(bare?' Trees and buildings are left off, like the drawing.':'');document.querySelectorAll('[data-print]').forEach(a=>a[a.src?'src':'href']=`${HERE}prints/${SCENE.prints?.[S.view]||S.view}${bare?'-mountains':''}${a.dataset.print}`);};
+const prints=()=>{if(SCENE.print===false)return;const bare=D.front&&!S.town;if($('which')&&SCENE.printed)$('which').textContent=SCENE.printed[S.view]+(bare?' Trees and buildings are left off, like the drawing.':'');const id=(SCENE.prints?.[S.view]||S.view)+(bare?'-mountains':'');document.querySelectorAll('[data-print]').forEach(a=>a[a.src?'src':'href']=`${HERE}prints/${id}${a.dataset.print}`);
+  // The email says which print it's about. When one goes on sale, its address in SCENE.shop takes the email's place
+  const ask=$('buy'),e=SCENE.editions?.[id];if(ask&&e){const shop=SCENE.shop?.[id];ask.textContent=shop?'Buy the print':'Interested in a print?';ask.href=shop||`mailto:multiplemooseinashoe@gmail.com?subject=${encodeURIComponent(`Print: ${SCENE.name}, ${e}`)}&body=${encodeURIComponent(`I’m interested in the 36 × 12 inch print of ${SCENE.name}, ${e}.`)}`}};
 async function show(v){
   const me=++turn,open=!$('why').hidden;let d;
   try{d=await load(v)}catch{if(me===turn){$('live').textContent='';$('read').textContent='That view didn’t load. Try again.'}return}

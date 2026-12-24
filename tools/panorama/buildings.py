@@ -13,6 +13,26 @@ REGISTER = {(39.74357, 213), (39.74369, 203)}      # Wells Fargo Center, the "ca
 CROWN = [(0, 184), (.4, 189), (1, 193), (2, 196.3), (3, 198.2), (4, 199.6), (5, 200.8), (6, 201.7), (7, 202.4), (8, 203.1), (10, 204.2), (12, 205.1), (14, 205.6), (16, 206), (18.6, 206.1),
          (18.6, 195.4), (21, 195), (23, 194.4), (25, 193.6), (27, 192.5), (29, 190.9), (31, 188.5), (32.5, 185.5), (33.5, 181.5)]
 FLOOR = 3.6      # metres to a floor, when that's all we have
+# The Pinnacle at City Park South. The map gives it three more tall blocks (54.6, 42.7 and 40 metres) between and behind its two towers, where the laser finds roofs at about 18.
+# Its towers step in toward the top, so they are built here from the laser: (x0, y0, x1, y1, bottom, top, rounded cap), in metres from HERE_ and above 1610 m.
+HERE_ = 504026.9, 4399247.74, 1610.
+PINNACLE = {'north': [(-7.6, 8.3, 33.6, 34.2, 0, 80, 0), (-5, 11, 34, 28.5, 80, 88.5, 0), (4, 9.5, 28, 33.5, 80, 94.2, .8)],
+            'south': [(-35.7, -36, 1.5, -9.9, 0, 69, 0), (-34, -30.5, 2.5, -16, 69, 75.8, 0), (-27, -35.5, -5, -10.5, 69, 81.5, .8)]}
+FALSE_BLOCKS = {54.6: 18., 42.7: 18., 40.0: 15.}
+
+
+def correct(B):
+    """The map's outlines, with the Pinnacle's towers as the laser measured them."""
+    x, y, z = HERE_; out = []
+    for b in B:
+        c = np.array(b['g'], float).mean(0) - (x, y); near = np.hypot(*c) < 45 and not b.get('art')
+        if near and b['h'] in FALSE_BLOCKS: b = dict(b, h=FALSE_BLOCKS[b['h']])
+        if near and b['h'] in (91.7, 76.9):                                            # one box each on the map
+            for x0, y0, x1, y1, m, h, cap in PINNACLE['north' if b['h'] > 90 else 'south']:
+                out.append(dict(z=z, h=float(h), m=m, s='round' if cap else None, r=cap or None, d=None, art='pinnacle ' + ('north' if b['h'] > 90 else 'south'), g=[[round(x + u, 2), round(y + w, 2)] for u, w in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))]))
+            continue
+        out.append(b)
+    return out
 
 
 def fetch(kind, extra):
@@ -52,4 +72,4 @@ if __name__ == '__main__':
     if tower:
         x0, _, x1, _ = shapely.unary_union([g for _, g in tower]).bounds; y0 = min(g.bounds[1] for _, g in tower) - 1
         out.append(dict(z=round(tower[0][0], 1), h=max(h for _, h in CROWN), m=0, s='side view', r=None, d=None, side=CROWN, g=[[round(x, 2), round(y, 2)] for x, y in ((x0, y0), (x1, y0), (x1, y0 + CROWN[-1][0]), (x0, y0 + CROWN[-1][0]))]))
-    json.dump(out, open(os.path.join(D, 'buildings.json'), 'w')); print(len(out), 'parts')
+    out = correct(out); json.dump(out, open(os.path.join(D, 'buildings.json'), 'w')); print(len(out), 'parts')

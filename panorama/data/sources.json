@@ -68,7 +68,7 @@
   ],
   "vertical_stretch_drawn": 3
  },
- "viewpoints": "The City Park view is 40 m behind home plate of field 19 in ../diamonds/fields.js, at the top of the seats, not at home plate itself.",
+ "viewpoints": "The City Park view is 26 m behind home plate of field 19 in ../diamonds/fields.js, at the top of the seats, not at home plate itself.",
  "trees": {
   "name": "USGS 3DEP lidar point cloud, project CO_DRCOG_2_2020",
   "url": "https://usgs-lidar-public.s3.amazonaws.com/CO_DRCOG_2_2020/",
