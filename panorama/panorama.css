@@ -175,7 +175,7 @@ main{padding-top:20px}
 .round .bar{grid-template:"nav acts" auto "head head" auto "said park" auto/minmax(0,1fr) 88px;gap:0 12px;padding-bottom:0}
 .round .bar nav,.round .bar .acts{grid-row:1;grid-column:1/-1;align-self:center}
 .round .bar .acts{justify-self:end;gap:0 16px}
-.round .acts .wide{display:none}
+.round .acts .wide,.round .acts .size{display:none}
 .round .bar h1{font-size:clamp(22px,7vw,40px);padding-bottom:4px}
 .round .pano-intro p{font-size:16px;line-height:1.38;margin-bottom:4px}
 .round .park{width:88px;height:auto}
@@ -189,6 +189,11 @@ main{padding-top:20px}
 .name .n{font-size:15px}
 .pick{grid-template-columns:minmax(0,1fr);padding-top:20px}
 .pick h2{font-size:32px}
+}
+@media(max-width:350px){
+.round .bar nav,.round .bar .acts,.round .first .link{font-size:15px}
+.round .bar .acts{gap:0 12px}
+.round .first{gap:0 14px}
 }
 @page{margin:12mm}
 @media(prefers-reduced-motion:reduce){.park .you,.art .city{transition:none}}
