@@ -24,7 +24,7 @@ def rings(EN,NN,node,s1,g1,i1,s2,i2,reg,D,h,k,own,low,edges):
                     j=0
                     while d>edges[j+1]: j+=1
                     if d<3300 and (b or z-g>32): continue          # buildings are drawn one by one; anything else this tall is the edge of one
-                    t=0 if b or z-g>32 else 1; f=np.degrees(np.arctan2(g-h-dr,d))
+                    t=0 if b or z-g>38 else 1; f=np.degrees(np.arctan2(g-h-dr,d))
                     if x>top[t,j,a]: top[t,j,a]=x
                     if f<foot[t,j,a]: foot[t,j,a]=f
     return top,foot

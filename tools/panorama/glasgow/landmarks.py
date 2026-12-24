@@ -418,6 +418,17 @@ def cathedral(items):
 
 B_ = ID_ = R_ = None
 DONE = {}
+def turbine(items):
+    """The Cathkin Braes wind turbine, 125 m to the blade tip (its published height), installed in 2013. The survey caught the tower, the head at about 82 m, and the line the blades sweep, which faces the spire almost square on.
+    Real blades turn; these are stopped with one pointing up. Woods in front hide the foot, so it is painted before them."""
+    c = np.array([261199., 658241.]); m = Model(*c); g, hub, R = 191., 82., 43.; u = np.array([.848, .530]); at = lambda x, z: [*(c + u * x), g + z]
+    F = [[at(-2.1, 0), at(2.1, 0), at(1.4, hub), at(-1.4, hub)]]
+    for t in np.radians((90, 210, 330)):
+        a, n = np.array([np.cos(t), np.sin(t)]), np.array([-np.sin(t), np.cos(t)]); p = lambda r, w: at(*(np.array([0, hub]) + a * r + n * w)); F.append([p(0, -1.2), p(8, -1.9), p(R, -.45), p(R, .45), p(8, 1.4), p(0, 1.2)])
+    # one outline, so that the stretched views lift it whole, with the hill it stands on
+    m.D += 500; s = shapely.unary_union([shapely.Polygon(m.at(f)) for f in F]); m.P.append((f'w{m.i} l', np.array(s.exterior.coords)[:-1])); m.done(items)
+
+
 def draw_all(items, B, M, S):
     """Adds every landmark here to the list, and returns the map outlines they replace."""
     global B_, ID_, R_
@@ -425,4 +436,5 @@ def draw_all(items, B, M, S):
     todo = {'armadillo': armadillo, 'ovo-hydro': hydro, 'glasgow-tower': glasgow_tower, 'finnieston-crane': finnieston, 'university-library': library, 'boyd-orr': boyd_orr, 'riverside-museum': riverside, 'kelvingrove': kelvingrove, 'trinity-college': trinity, 'mitchell-library': mitchell, '177-bothwell-street': bothwell, 'met-tower': met, 'science-centre': science, 'glasgow-cathedral': cathedral}
     for f in todo.values(): f(items)
     for a in CH: church(items, *a)
+    turbine(items)
     return {ID_[k] for k in [*todo, *(a[0] for a in CH)]}
