@@ -4,7 +4,7 @@ import type { Level } from './level.js';
 import { floorAt, solidAt } from './physics.js';
 
 /** Every animal there is. Each needs a matching set of sprites in art.ts and a button in the picker. */
-export const KINDS = ['dog', 'cheetah', 'moose', 'bat'] as const;
+export const KINDS = ['dog', 'cheetah', 'moose', 'bison', 'bat'] as const;
 export type SidekickKind = (typeof KINDS)[number];
 
 const KEY = 'frostbound:v1:sidekick';
@@ -41,7 +41,7 @@ interface Step {
 }
 
 /** How far behind each one likes to be, in pixels along the path. */
-const GAPS: Record<SidekickKind, number> = { dog: 23, cheetah: 27, moose: 26, bat: 23 };
+const GAPS: Record<SidekickKind, number> = { dog: 23, cheetah: 27, moose: 26, bison: 25, bat: 23 };
 /** How high above her feet the bat flies. */
 const HOVER = 17;
 /** A little faster than the princess, so it catches up. */

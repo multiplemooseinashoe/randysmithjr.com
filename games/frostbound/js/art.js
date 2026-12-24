@@ -7,6 +7,8 @@ export const COLORS = {
     M: '#92674b', // moose
     N: '#6b4635',
     U: '#c69d79',
+    J: '#cd8344', // bison calf
+    j: '#985a2e',
     X: '#9a7bbb', // bat
     x: '#62497f',
     w: '#f3f8fa', // snow white
@@ -300,6 +302,26 @@ const MOOSE_LEGS = {
     run1: ['MMN....MMN............', 'MM.N...MM.N...........', 'MM..N...MM.N..........', 'M...N....MM.N.........', 'UU..U....UU.U.........', 'OO..O....OO.O.........'],
     run2: ['.MMN..NMM.............', '..MMNNMM..............', '..MM.NMM..............', '...MMNMM..............', '...UUUUU..............', '...OOOOO..............'],
 };
+// Bison calves are cinnamon colored, with a small hump and a darker, woolly head.
+const BISON_BODY = [
+    '......JJJJJ.........',
+    '....JJJJJJJJJ.......',
+    '..JJJJJJJJJJJc...c..',
+    '.JJJJJJJJJJJjocooc..',
+    '.JJJJJJJJJJjoooooo..',
+    'jJJJJJJJJJqjooowko..',
+    'jJJJJJJJJJjjooowkoo.',
+    'jJJJJJJJJJJjoooozzz.',
+    '.JJJJJJJJJJjooozzzkz',
+    '.jJJJJJJJJJjjoozzzz.',
+    '.jjJJJJJJJJjjOOOO...',
+    '..jjjjjjjjjj..OO....',
+];
+const BISON_LEGS = {
+    stand: ['..JJ.j...JJ.j.......', '..JJ.j...JJ.j.......', '..JJ.j...JJ.j.......', '..OO.O...OO.O.......'],
+    run1: ['.JJj.....JJj........', 'JJ..j.....JJ.j......', 'JJ...j.....JJ.j.....', 'OO...O.....OO.O.....'],
+    run2: ['..JJj...jJJ.........', '...JJj.jJJ..........', '...JJ.jJJ...........', '...OO.OOO...........'],
+};
 const BAT = [
     [
         'X...................X',
@@ -501,6 +523,12 @@ export function buildArt() {
             air: paint(moose('run1')),
             sit: [paint(moose('stand')), paint(moose('stand', 1))],
         },
+        bison: {
+            stand: [paint(bison('stand')), paint(bison('stand', 1))],
+            run: [paint(bison('run1')), paint(bison('run2', -1))],
+            air: paint(bison('run1')),
+            sit: [paint(bison('stand')), paint(bison('stand', 1))],
+        },
         bat: { stand: bats, run: bats, air: bats[0], sit: bats },
         flake: [paint(FLAKE, '#2f6490'), paint(['..w.w..', '.w.w.w.', '..www..', 'w.www.w', '.wwfww.', 'w.www.w', '..www..', '.w.w.w.', '..w.w..'], '#2f6490')],
         heart: paint(HEART),
@@ -518,6 +546,9 @@ export function buildArt() {
     }
     function cheetah(legs, tail, bob = 0) {
         return stamp(26, 14, [CHEETAH_LEGS[legs], 4, 11], [CHEETAH_BODY, 4, 1 + bob], [CHEETAH_TAIL[tail], 1, (tail === 'up' ? 1 : 3) + bob]);
+    }
+    function bison(legs, bob = 0) {
+        return stamp(20, 17, [BISON_LEGS[legs], 0, 13], [BISON_BODY, 0, 1 + bob]);
     }
     function moose(legs, bob = 0) {
         return stamp(22, 21, [MOOSE_LEGS[legs], 0, 15], [MOOSE_BODY, 0, 1 + bob]);

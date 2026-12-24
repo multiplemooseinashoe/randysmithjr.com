@@ -144,6 +144,7 @@ footer{padding-left:5vw;padding-right:5vw}
 #title .row{gap:8px}
 #title .row button{min-width:0}
 .pets{grid-template-columns:repeat(6,minmax(0,1fr))}
+#sidekick p{display:none}
 .pets button{padding:8px 2px}
 .pets .pic{width:62px;height:50px}
 .card:not(.wide){width:min(100%,460px)}

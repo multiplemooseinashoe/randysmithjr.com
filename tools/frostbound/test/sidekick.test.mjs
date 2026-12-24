@@ -26,7 +26,7 @@ for (const kind of KINDS) test(`${kind}: keeps up for a whole run and changes no
   }
 });
 
-for (const kind of ['dog', 'cheetah', 'moose']) test(`${kind}: stays put when she hops on the spot, and lands after a jump`, () => {
+for (const kind of KINDS.filter((k) => k !== 'bat')) test(`${kind}: stays put when she hops on the spot, and lands after a jump`, () => {
   const run = new Run(buildLevel());
   const pet = new Sidekick(kind, run.level);
   pet.place(run.player);
