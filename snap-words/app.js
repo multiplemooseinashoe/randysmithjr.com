@@ -1,5 +1,5 @@
 import * as R from './rules.js';
-import { data, load, save, failed, onOtherTab } from './store.js';
+import { data, load, save, clear, failed, onOtherTab } from './store.js';
 
 const app = document.getElementById('app');
 const $ = (sel, root = app) => root.querySelector(sel);
@@ -7,6 +7,7 @@ const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const bagOf = (bagId) => data.bags.find((b) => b.id === bagId);
 
+const LATE_MS = 15 * 60 * 1000; // when the timer changes color
 const LOCK_MS = 400; // long enough to swallow a double tap, shorter than reading a word
 const SLEEP_MS = 5000; // a gap between ticks longer than this means the device was asleep
 const SAMPLE = { name: 'Sample bag', words: ['the', 'and', 'said', 'you', 'they', 'was', 'have', 'like', 'come', 'here'] };
@@ -16,10 +17,12 @@ function duration(ms) {
   const min = Math.floor(sec / 60);
   return min ? `${min} min ${sec % 60} sec` : `${sec} sec`;
 }
+const clockFace = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+const inWords = (n) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][n];
 const when = (ms) => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 const candy = (on, extra = '') => `<svg class="candy ${on ? 'on' : ''} ${extra}" viewBox="0 0 100 60" aria-hidden="true"><use href="#candy"/></svg>`;
-const candyRow = (count, fresh) => `<div class="candies" role="img" aria-label="${count} of ${R.ROUNDS} candies earned">${Array.from({ length: R.ROUNDS }, (_, i) => candy(i < count, fresh && i === count - 1 ? 'fresh' : '')).join('')}</div>`;
+const candyRow = (s, fresh, count = R.candies(s)) => `<div class="candies" style="--n:${R.roundsOf(s)};--m:${Math.min(R.roundsOf(s), 4)}" role="img" aria-label="${count} of ${R.roundsOf(s)} candies earned">${Array.from({ length: R.roundsOf(s) }, (_, i) => candy(i < count, fresh && i === count - 1 ? 'fresh' : '')).join('')}</div>`;
 
 /* Full screen. iPhone browsers don't offer it to web pages, so there the way in is
    the Home Screen: app.webmanifest makes the page open with no browser bars. */
@@ -47,15 +50,22 @@ new MutationObserver(nameFill).observe(app, { childList: true });
 
 const box = document.getElementById('ask');
 let onYes = null;
-function ask({ title, text, yes, no = 'Cancel' }, then) {
+// typed: the answer only counts once "delete" has been typed out.
+function ask({ title, text, yes, no = 'Cancel', typed = false }, then) {
   $('#ask-title', box).textContent = title;
   $('#ask-text', box).textContent = text;
   $('#ask-yes', box).textContent = yes;
   $('#ask-no', box).textContent = no;
   onYes = then;
+  $('#ask-type', box).hidden = !typed;
+  $('#ask-word', box).value = '';
+  $('#ask-yes', box).disabled = typed;
+  $('#ask-yes', box).classList.toggle('risky', typed);
   box.showModal();
-  $('#ask-no', box).focus();
+  $(typed ? '#ask-word' : '#ask-no', box).focus();
 }
+$('#ask-word', box).addEventListener('input', (e) => { $('#ask-yes', box).disabled = e.target.value.trim().toLowerCase() !== 'delete'; });
+$('#ask-word', box).addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('#ask-yes', box).click(); } });
 $('#ask-no', box).addEventListener('click', () => box.close());
 $('#ask-yes', box).addEventListener('click', () => { const then = onYes; box.close(); then(); });
 
@@ -99,11 +109,16 @@ function home() {
 <p class="quiet">${ready ? (last ? `Last practiced ${when(last.startedAt)}` : 'Not practiced yet') : `${count} of 10 different words. Add the rest to practice.`}</p>
 <div class="row"><button type="button" class="main" data-practice="${bag.id}" ${ready ? '' : 'disabled'} aria-label="Practice ${esc(bag.name)}">Practice</button><button type="button" class="soft" data-edit="${bag.id}" aria-label="Edit ${esc(bag.name)}">Edit</button><button type="button" class="text danger" data-delete="${bag.id}" aria-label="Delete ${esc(bag.name)}">Delete</button></div></li>`;
   }).join('');
-  page(`<header class="hero">${candy(true, 'big')}<div><h1 tabindex="-1">Snap Words</h1><p>A child reads one word aloud. A grown-up taps once to score it. After three passes, they take a candy break together.</p></div></header>
+  page(`<header class="hero">${candy(true, 'big')}<div><h1 tabindex="-1">Snap Words</h1><p>A child reads one word aloud. A grown-up taps once to score it. After each round, they take a candy break together.</p></div></header>
 ${bags ? `<ul class="bags">${bags}</ul>` : '<section class="empty"><h2>Start with a bag of 10 words</h2><p>Give it a name, type or paste the words, and it’s saved here for next time.</p></section>'}
 <div class="row"><button type="button" class="${bags ? 'soft' : 'main'}" data-new>New bag</button>${bags ? '' : '<button type="button" class="soft" data-sample>Try a sample bag</button>'}${data.sessions.length ? '<button type="button" class="soft" data-history>Past results</button>' : ''}${fillButton()}</div>
 ${askHomeScreen ? '<section class="empty"><h2>Full screen on iPhone</h2><p>In Safari, tap Share, then Add to Home Screen, and open Snap Words from its icon. Do this before you make your bags, because the Home Screen version keeps its own and won’t see the ones saved here.</p></section>' : ''}
-<footer><p>Bags and results are saved in this browser, on this device only.</p><p><a href="https://randysmithjr.com/">randysmithjr.com</a></p></footer>`);
+<footer><p>Bags and results are saved in this browser, on this device only.</p><p><a href="https://randysmithjr.com/">randysmithjr.com</a></p>${bags || data.sessions.length ? '<button type="button" class="text danger" data-clear>Clear all data</button>' : ''}</footer>`);
+  on('[data-clear]', () => ask({
+    title: 'Clear all data?',
+    text: `This erases ${plural(data.bags.length, 'bag')} and ${plural(data.sessions.length, 'past result')} from this browser. There’s no way to get them back.`,
+    yes: 'Clear everything', typed: true,
+  }, () => { clear(); go('home', {}, true); }));
   on('[data-practice]', (el) => go('setup', { bagId: el.dataset.practice }));
   on('[data-edit]', (el) => go('edit', { bagId: el.dataset.edit }));
   on('[data-new]', () => go('edit'));
@@ -174,8 +189,10 @@ function edit() {
   }
   function store() {
     const bag = R.makeBag(name.value, read().words, saved?.id);
-    if (saved) data.bags[data.bags.indexOf(saved)] = bag;
-    else data.bags.push(bag);
+    // Looked up again by id, since another tab may have changed the list meanwhile.
+    const at = data.bags.findIndex((b) => b.id === bag.id);
+    if (at < 0) data.bags.push(bag);
+    else data.bags[at] = bag;
     data.draft = null;
     save('bags', 'draft');
     return bag;
@@ -236,11 +253,14 @@ function setup() {
   let picked = new Set(view.picked ?? []);
   let count = 4;
   let drawn = [];
+  const amount = { rounds: R.ROUNDS, passes: R.PASSES, ...data.amount };
+  const most = { rounds: R.MOST_ROUNDS, passes: R.MOST_PASSES };
   const label = pool.length === 10 ? 'All 10' : `All ${pool.length}`;
 
   page(`${back()}<h1 tabindex="-1">${esc(bagName)}</h1>
 <fieldset class="modes"><legend>Today’s words</legend>${[['all', label], ['pick', 'Pick words'], ['draw', 'Pick a number']].map(([v, text]) => `<label><input type="radio" name="mode" value="${v}" ${v === mode ? 'checked' : ''}><span>${text}</span></label>`).join('')}</fieldset>
 <div id="choose"></div>
+<fieldset class="amounts"><legend>How much</legend>${[['rounds', 'Rounds'], ['passes', 'Reads of each word, per round']].map(([k, text]) => `<div role="group" aria-label="${text}"><span>${text}</span><button type="button" class="soft step" data-amount="${k}" data-by="-1" aria-label="Fewer">−</button><output id="${k}" aria-live="polite"></output><button type="button" class="soft step" data-amount="${k}" data-by="1" aria-label="More">+</button></div>`).join('')}</fieldset>
 <section class="preview"><h2>Round 1 order</h2><ol id="order"></ol><p id="total" role="status"></p></section>
 <label class="field limit" for="limit">Time limit in minutes<input id="limit" type="number" inputmode="numeric" min="1" max="180" step="1" placeholder="Off"></label>
 <p class="quiet" id="limit-note">Leave it blank for no limit. Candy breaks don’t count.</p>
@@ -263,9 +283,9 @@ function setup() {
       });
     }
     if (mode === 'draw') {
-      el.innerHTML = `<div class="row draw"><button type="button" class="soft step" data-step="-1" aria-label="One fewer">−</button><output aria-live="polite">${plural(count, 'word')}</output><button type="button" class="soft step" data-step="1" aria-label="One more">+</button><button type="button" class="soft" data-redraw>Draw again</button><button type="button" class="soft" data-tweak>Edit these words</button></div>`;
+      el.innerHTML = `<div class="row draw"><button type="button" class="soft step" data-step="-1" aria-label="One fewer">−</button><output id="count" aria-live="polite">${plural(count, 'word')}</output><button type="button" class="soft step" data-step="1" aria-label="One more">+</button><button type="button" class="soft" data-redraw>Draw again</button><button type="button" class="soft" data-tweak>Edit these words</button></div>`;
       const limits = () => { $('[data-step="-1"]').disabled = count === 1; $('[data-step="1"]').disabled = count === pool.length; };
-      const redraw = () => { drawn = R.draw(pool, count); $('output').textContent = plural(count, 'word'); limits(); preview(); };
+      const redraw = () => { drawn = R.draw(pool, count); $('#count').textContent = plural(count, 'word'); limits(); preview(); };
       on('[data-step]', (b) => { count += Number(b.dataset.step); redraw(); });
       on('[data-redraw]', redraw);
       on('[data-tweak]', () => { picked = new Set(drawn); $('[value=pick]').checked = true; setMode('pick'); });
@@ -275,9 +295,15 @@ function setup() {
   }
   function preview() {
     const words = chosen();
-    const each = words.length * R.PASSES;
+    const { rounds, passes } = amount;
+    const each = words.length * passes;
+    app.querySelectorAll('[data-amount]').forEach((b) => {
+      const next = amount[b.dataset.amount] + Number(b.dataset.by);
+      b.disabled = next < 1 || next > most[b.dataset.amount];
+    });
+    for (const k in amount) $(`#${k}`).textContent = amount[k];
     $('#order').innerHTML = words.map((w) => `<li>${esc(w)}</li>`).join('');
-    $('#total').textContent = words.length ? `${plural(words.length, 'word')}, ${each} reads a round, ${each * R.ROUNDS} reads in all, 4 candies.` : 'Pick at least one word.';
+    $('#total').textContent = words.length ? `${plural(words.length, 'word')}, ${plural(each, 'read')} a round, ${plural(each * rounds, 'read')} in all, ${plural(rounds, 'candy', 'candies')}.` : 'Pick at least one word.';
     ready();
   }
   function ready() {
@@ -292,11 +318,13 @@ function setup() {
   }
 
   on('[name=mode]', (el) => setMode(el.value), 'change');
+  on('[data-amount]', (b) => { amount[b.dataset.amount] += Number(b.dataset.by); preview(); });
   limit.addEventListener('input', ready);
   on('[data-edit]', () => go('edit', { bagId: bag.id }));
   on('[data-begin]', () => {
-    data.current = R.startSession({ bagId: view.bagId, bagName, bagWords: pool, words: chosen(), limitMinutes: Number(limit.value) || null });
-    save('current');
+    data.current = R.startSession({ bagId: view.bagId, bagName, bagWords: pool, words: chosen(), limitMinutes: Number(limit.value) || null, ...amount });
+    data.amount = amount;
+    save('current', 'amount');
     lock();
     render();
   });
@@ -356,9 +384,19 @@ function clock() {
   const s = data.current;
   if (!s || s.phase !== 'play' || s.paused) return;
   if (gap > SLEEP_MS) { R.pause(s); keep(); renderSession(); return; }
-  if (R.tick(s, gap)) { keep(); renderSession(); } else if (now - lastSave > 1000) keep();
+  const full = R.tick(s, gap);
+  showTime(s);
+  if (full) { keep(); renderSession(); } else if (now - lastSave > 1000) keep();
 }
 setInterval(clock, 200);
+
+function showTime(s) {
+  const el = $('.time');
+  if (!el) return;
+  const text = clockFace(s.activeMs);
+  if (el.textContent !== text) el.textContent = text;
+  el.classList.toggle('late', s.activeMs >= LATE_MS);
+}
 
 function leaveTab() {
   const s = data.current;
@@ -378,11 +416,13 @@ function renderSession() {
     lastTick = performance.now();
     ({ card: cardScreen, pause: pauseScreen, limit: pauseScreen, break: breakScreen, done: breakScreen })[screen](s);
     on('[data-do]', (el) => actions[el.dataset.do]());
+    showTime(s);
   }
   if (screen === 'card') deal(s);
 }
 
-const top = (s, round, button = '') => `<header class="bar"><p class="round">Round ${round} of ${R.ROUNDS}</p>${fillButton(true)}${button}</header>${candyRow(R.candies(s))}`;
+const bar = (s, round, button = '') => `<header class="bar"><div class="round"><p>Round ${round} of ${R.roundsOf(s)}</p><p class="time" role="timer" aria-label="Reading time"></p></div>${fillButton(true)}${button}</header>`;
+const top = (s, round, button) => bar(s, round, button) + candyRow(s);
 
 function cardScreen(s) {
   app.innerHTML = `<div class="session"><h1 class="sr">Practice</h1>${top(s, R.card(s).round + 1, '<button type="button" class="soft pill" data-do="pause">Pause</button>')}
@@ -398,7 +438,7 @@ function deal(s) {
   const c = R.card(s);
   const word = $('#word');
   word.textContent = c.text;
-  $('#place').textContent = `Pass ${c.pass + 1} of ${R.PASSES} • Word ${c.place + 1} of ${s.words.length}`;
+  $('#place').textContent = `Pass ${c.pass + 1} of ${R.passesOf(s)} • Word ${c.place + 1} of ${s.words.length}`;
   [...$('.marks').children].forEach((el, i) => el.classList.toggle('on', i < c.place));
   $('[data-do=undo]').disabled = !s.scores.length;
   fit();
@@ -434,8 +474,9 @@ function pauseScreen(s) {
 function breakScreen(s) {
   const count = R.candies(s);
   const done = s.phase === 'done';
-  app.innerHTML = `<div class="session still"><header class="bar"><p class="round">Round ${count} of ${R.ROUNDS}</p>${fillButton(true)}</header>
-<div class="card note">${candyRow(count, true)}<h1 tabindex="-1">${done ? 'All four rounds done!' : `Round ${count} done!`}</h1><p>${done ? 'That’s four candies.' : 'Time for a candy.'}</p></div>
+  const allDone = count === 1 ? 'All done!' : count === 2 ? 'Both rounds done!' : `All ${inWords(count)} rounds done!`;
+  app.innerHTML = `<div class="session still">${bar(s, count)}
+<div class="card note">${candyRow(s, true)}<h1 tabindex="-1">${done ? allDone : `Round ${count} done!`}</h1><p>${done ? `That’s ${inWords(count)} ${count === 1 ? 'candy' : 'candies'}.` : 'Time for a candy.'}</p></div>
 <div class="stack">${done ? '<button type="button" class="main large" data-do="results">View results</button>' : `<button type="button" class="main large" data-do="next">Start round ${count + 1}</button><button type="button" class="soft large" data-do="finish">Finish now</button>`}<button type="button" class="text undo" data-do="undo">Undo last word</button></div></div>`;
   $('h1').focus({ preventScroll: true });
 }
@@ -466,10 +507,10 @@ function results() {
   page(`${back()}<h1 tabindex="-1">Results</h1>
 <p class="quiet">${esc(s.bagName)}, ${when(s.startedAt)}</p>
 ${partial ? `<p class="partial"><b>Partial</b> ${s.scores.length} of ${R.planned(s)} planned reads scored</p>` : ''}
-<dl class="sums"><div class="lead"><dt>Accuracy</dt><dd>${R.accuracy(total.good, total.tries)}</dd></div><div><dt>Good reads</dt><dd>${cell(total)}</dd></div><div><dt>Rounds finished</dt><dd>${R.candies(s)} of ${R.ROUNDS}</dd></div><div><dt>Candies</dt><dd>${R.candies(s)}</dd></div><div><dt>Active time</dt><dd>${duration(s.activeMs)}</dd></div></dl>
+<dl class="sums"><div class="lead"><dt>Accuracy</dt><dd>${R.accuracy(total.good, total.tries)}</dd></div><div><dt>Good reads</dt><dd>${cell(total)}</dd></div><div><dt>Rounds finished</dt><dd>${R.candies(s)} of ${R.roundsOf(s)}</dd></div><div><dt>Candies</dt><dd>${R.candies(s)}</dd></div><div><dt>Active time</dt><dd>${duration(s.activeMs)}</dd></div></dl>
 <div class="row">${missed.length ? '<button type="button" class="main" data-missed>Practice missed</button>' : ''}<button type="button" class="soft" data-history>Past results</button></div>
 <h2>Word by word</h2>
-<table role="table"><thead role="rowgroup"><tr role="row">${['Word', 'R1', 'R2', 'R3', 'R4', 'Good', 'Missed', 'Accuracy'].map((h) => `<th role="columnheader" scope="col">${h}</th>`).join('')}</tr></thead><tbody role="rowgroup">${rows.map((r) => row(r)).join('')}${row(total, true)}</tbody></table>
+<table role="table"><thead role="rowgroup"><tr role="row">${['Word', ...total.rounds.map((_, i) => `R${i + 1}`), 'Good', 'Missed', 'Accuracy'].map((h) => `<th role="columnheader" scope="col">${h}</th>`).join('')}</tr></thead><tbody role="rowgroup">${rows.map((r) => row(r)).join('')}${row(total, true)}</tbody></table>
 <p class="quiet">Each round shows good reads out of tries. The most missed words come first.</p>`);
   wireHome();
   on('[data-history]', () => go('history'));

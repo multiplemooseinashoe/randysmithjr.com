@@ -1,8 +1,11 @@
 // The rules of a Snap Words session. Nothing here touches the page or the browser's storage.
 
 export const BAG_SIZE = 10;
+// What a session starts from, and the most it can be set to.
 export const ROUNDS = 4;
 export const PASSES = 3;
+export const MOST_ROUNDS = 8;
+export const MOST_PASSES = 10;
 export const EXTRA_MS = 2 * 60 * 1000;
 
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -60,15 +63,17 @@ export function reshuffle(order, random = Math.random) {
 export const draw = (words, count, random) => shuffle(words, random).slice(0, count);
 
 /* Sessions
+   rounds  how many rounds, one candy each
+   passes  how many times each word is read in a round
    words   the selected words, in the order of round 1
    orders  one list per round so far, of positions in words
    scores  one [round, pass, word, good] per card, all counted from 0, good being 1 or 0
    phase   'play', 'break' or 'done'
 */
 
-export function startSession({ bagId, bagName, bagWords, words, limitMinutes }, now = Date.now()) {
+export function startSession({ bagId, bagName, bagWords, words, limitMinutes, rounds = ROUNDS, passes = PASSES }, now = Date.now()) {
   return {
-    id: id(), bagId, bagName, bagWords: [...bagWords], words: [...words],
+    id: id(), bagId, bagName, bagWords: [...bagWords], words: [...words], rounds, passes,
     startedAt: now, finishedAt: null,
     orders: [words.map((_, i) => i)], scores: [],
     phase: 'play', paused: false,
@@ -76,8 +81,11 @@ export function startSession({ bagId, bagName, bagWords, words, limitMinutes }, 
   };
 }
 
-export const roundSize = (s) => s.words.length * PASSES;
-export const planned = (s) => roundSize(s) * ROUNDS;
+// Sessions saved before rounds and passes could be changed don't say how many they had.
+export const roundsOf = (s) => s.rounds ?? ROUNDS;
+export const passesOf = (s) => s.passes ?? PASSES;
+export const roundSize = (s) => s.words.length * passesOf(s);
+export const planned = (s) => roundSize(s) * roundsOf(s);
 export const candies = (s) => Math.floor(s.scores.length / roundSize(s));
 export const isPartial = (s) => s.scores.length < planned(s);
 export const overLimit = (s) => s.limitMs !== null && s.activeMs >= s.limitMs;
@@ -158,11 +166,11 @@ export function finish(s, now = Date.now()) {
 
 export const accuracy = (good, tries) => (tries ? `${Math.round((good / tries) * 100)}%` : '–');
 
-const blankRow = (word) => ({ word, good: 0, tries: 0, missed: 0, rounds: Array.from({ length: ROUNDS }, () => ({ good: 0, tries: 0 })) });
+const blankRow = (word, count) => ({ word, good: 0, tries: 0, missed: 0, rounds: Array.from({ length: count }, () => ({ good: 0, tries: 0 })) });
 
 export function results(s) {
-  const rows = s.words.map(blankRow);
-  const total = blankRow('Total');
+  const rows = s.words.map((word) => blankRow(word, roundsOf(s)));
+  const total = blankRow('Total', roundsOf(s));
   for (const [round, , word, good] of s.scores) {
     for (const row of [rows[word], total]) {
       for (const cell of [row, row.rounds[round]]) { cell.good += good; cell.tries += 1; }
