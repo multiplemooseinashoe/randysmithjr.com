@@ -30,6 +30,8 @@ export interface Player extends Body {
   charge: number;
   /** Standing on a frozen creature. */
   perched: boolean;
+  /** Which floating block she's standing on, or -1. */
+  floe: number;
   /** On her sidekick's back. */
   riding: boolean;
   /** Distance walked, for the run cycle. */
@@ -57,6 +59,7 @@ export function createPlayer(x: number, feet: number): Player {
     casting: 0,
     charge: 0,
     perched: false,
+    floe: -1,
     riding: false,
     stride: 0,
   };
@@ -92,6 +95,7 @@ export function stepPlayer(level: Level, p: Player, c: Controls, dt: number): 'j
   if (p.vy >= 0) p.jumping = false;
 
   const wasGrounded = p.grounded;
+  const floating = p.floe >= 0 && event !== 'jump';
   const before = p.x;
   p.vy = Math.min(PLAYER.maxFall, p.vy + PLAYER.gravity * dt);
   moveBody(level, p, dt);
@@ -99,6 +103,9 @@ export function stepPlayer(level: Level, p: Player, c: Controls, dt: number): 'j
     p.onIce = isSlippery(footing(level, p));
     p.stride += Math.abs(p.x - before);
     if (!wasGrounded && event !== 'jump') event = 'land';
-  } else if (wasGrounded) p.coyote = PLAYER.coyote;
+  } else if (wasGrounded) {
+    p.coyote = PLAYER.coyote;
+    if (floating) p.stride += Math.abs(p.x - before);
+  }
   return event;
 }

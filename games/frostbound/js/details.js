@@ -4,6 +4,7 @@ import { canvas } from './art.js';
 import { hash, wave } from './noise.js';
 import { ICE } from './level.js';
 import { isSolid, tileAt } from './physics.js';
+import { beam, CABIN, LIGHT_WINDOWS, SEAL, SEAL_AT } from './sea.js';
 /** The y of the first solid tile at or below row `from`, or null over a gap. */
 export function surface(level, x, from = 6) {
     const col = Math.floor(x / TILE);
@@ -17,25 +18,28 @@ function flat(level, x, r) {
     const y = surface(level, x);
     return y !== null && surface(level, x - r) === y && surface(level, x + r) === y;
 }
-export const LAMPS = [-24, 24];
 /** Every window in the palace, from the bottom up, measured from the foot of the gate. */
 export const WINDOWS = [[-49, -34], [43, -34], [-28, -40], [23, -40], [-49, -62], [43, -62], [-3, -86]];
 /** Column, and which statue. They stand either side of the gate, clear of the last fights. */
 const STATUES = [[278, 3], [288.2, 1]];
 export const BANNERS = [226, 276.1, 286.4];
-/** Big crystals on the grotto wall: column, row of the foot, height, and which colour. */
 const CRYSTALS = [[171, 13.7, 30, 1], [184, 12.6, 28, 0], [194.2, 13.4, 28, 1], [203.9, 12.5, 32, 0]];
 const DRIPS = [171, 179, 194, 206];
+const LOOKS = {
+    trail: { banners: BANNERS, statues: STATUES, crystals: CRYSTALS, drips: DRIPS, lamps: [-24, 24], windows: WINDOWS },
+    sea: { banners: [], statues: [], crystals: [[157.2, 14, 26, 0], [176.3, 13, 24, 0], [194.4, 13, 30, 0]], drips: [159, 171, 186, 192], lamps: [], windows: LIGHT_WINDOWS },
+};
 /** Drawn once, behind the ground tiles. */
 export function behind(g, level, art) {
-    for (const [col, kind] of STATUES) {
+    const { statues, banners } = LOOKS[level.id];
+    for (const [col, kind] of statues) {
         const x = col * TILE + 8;
         const y = surface(level, x);
         if (y === null)
             continue;
         statue(g, art.statues[kind], x, y);
     }
-    for (const col of BANNERS) {
+    for (const col of banners) {
         const x = col * TILE + 8;
         const y = surface(level, x);
         if (y === null)
@@ -70,6 +74,9 @@ function statue(g, s, x, y) {
 }
 /** Drawn once, on top of the ground tiles. */
 export function onGround(g, level) {
+    cracks(g, level, ...(level.id === 'sea' ? [90, 101] : [100, 133]));
+    if (level.id !== 'trail')
+        return;
     const start = (id) => level.sections.find((s) => s.id === id).x;
     /** Nothing grows where a snowflake hangs. */
     const free = (x, y, r) => level.flakes.every((f) => Math.abs(f.x - x) > r || f.y < y - 40);
@@ -105,8 +112,10 @@ export function onGround(g, level) {
             g.fillRect(x + 3, y + 2, 2, 1);
         }
     }
-    // Stream: a few old cracks in the ice.
-    for (let col = 100; col < 133; col++) {
+}
+/** A few old cracks in the ice. */
+function cracks(g, level, from, to) {
+    for (let col = from; col < to; col++) {
         if (tileAt(level, col, surface(level, col * TILE + 8) === null ? 0 : surface(level, col * TILE + 8) / TILE) !== ICE || hash(col, 720) > 0.2)
             continue;
         let x = col * TILE + hash(col, 721) * 14;
@@ -144,8 +153,8 @@ function shrub(g, x, y, r) {
     }
 }
 /** Drawn once: the tall crystals at the back of the cave. */
-export function crystals(g, solid) {
-    for (const [col, row, h, kind] of CRYSTALS) {
+export function crystals(g, level, solid) {
+    for (const [col, row, h, kind] of LOOKS[level.id].crystals) {
         const [dark, mid, light] = kind ? ['#40386f', '#6151a0', '#8675c0'] : ['#29507a', '#3a769b', '#64a5bd'];
         for (const [ox, k, lean] of [[-9, 0.55, -0.25], [9, 0.66, 0.22], [0, 1, 0.05]]) {
             const tall = Math.round(h * k);
@@ -165,7 +174,7 @@ export function crystals(g, solid) {
     }
 }
 const FOX = ['.......................', '..............k...k....', '...kkkkkkk....kJkkJk...', '..kJJJJJJJkkkkkJJJJk...', '.kJJJJJJJJJJJJJJJkJwk..', 'kJJJJJJJJJJJJJJJJJwwwk.', 'kwwJJJJJJJJJJJJjjjjwk..', '.kwwwwjjjjjjjjjjjkkk...', '..kkkkkkkkkkkkkkk......'];
-const FOX_COLORS = { k: '#141d31', J: '#d07a45', j: '#a3563a', w: '#f3f8fa' };
+const NAP_COLORS = { a: '#7f95aa', s: '#a9bccb', k: '#141d31', J: '#d07a45', j: '#a3563a', w: '#f3f8fa' };
 function halo(r, color) {
     const [c, g] = canvas(r * 2, r * 2);
     g.fillStyle = color;
@@ -179,6 +188,32 @@ function halo(r, color) {
         }
     return c;
 }
+/** An animal having a nap: its back rises as it breathes, and a few z's drift up from its head at `head`. */
+function asleep(g, animal, ax, ay, head, t, calm) {
+    const breath = !calm && Math.sin(t * 1.8) > 0.2 ? 1 : 0;
+    const back = (x) => (head > 10 ? x < 13 : x > 8);
+    animal.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++)
+            if (row[x] !== '.') {
+                g.fillStyle = NAP_COLORS[row[x]];
+                g.fillRect(ax + x, ay + y - (y < 5 && back(x) ? breath : 0), 1, 1 + (y === 4 && back(x) ? breath : 0));
+            }
+    });
+    if (!calm)
+        for (let i = 0; i < 2; i++) {
+            const k = (t * 0.32 + i / 2) % 1;
+            if (k > 0.85)
+                continue;
+            const zx = Math.round(ax + head + k * 8 + Math.sin(k * 7) * 2);
+            const zy = Math.round(ay - 2 - k * 18);
+            const s = k > 0.4 ? 4 : 3;
+            g.fillStyle = '#c4e4ef';
+            g.fillRect(zx, zy, s, 1);
+            g.fillRect(zx, zy + s, s, 1);
+            for (let d = 1; d < s; d++)
+                g.fillRect(zx + s - d, zy + d, 1, 1);
+        }
+}
 /** Everything small that moves by itself. */
 export class Details {
     constructor(level) {
@@ -186,6 +221,7 @@ export class Details {
         this.glows = [halo(38, '#5fc3e0'), halo(38, '#9a7fe6')];
         this.warm = halo(20, '#f6c46a');
         this.ice = [];
+        this.look = LOOKS[level.id];
         // Runs of ice at the surface.
         let run = null;
         for (let col = 0; col <= level.w; col++) {
@@ -202,6 +238,20 @@ export class Details {
     /** The surface of the ice she's standing on, if she is. */
     iceAt(x, feet) {
         return this.ice.some(([l, r, y]) => x > l + 6 && x < r - 6 && Math.abs(feet - y) < 1);
+    }
+    /** Firelight in a window of four panes. */
+    fireside(g, x, y, w, h, t, calm) {
+        const f = calm ? 0.5 : hash(Math.floor(t * 9), 3) * 0.5 + hash(Math.floor(t * 3.3), 4) * 0.5;
+        const [pw, ph] = [(w - 1) / 2, (h - 1) / 2];
+        g.globalAlpha = 0.55 + f * 0.45;
+        g.drawImage(this.warm, x + pw - 19, y + ph - 19);
+        g.globalAlpha = 1;
+        g.fillStyle = f > 0.62 ? '#fff3cf' : f > 0.35 ? '#f6dc98' : '#eebd74';
+        for (const [dx, dy] of [[0, 0], [pw + 1, 0], [0, ph + 1], [pw + 1, ph + 1]])
+            g.fillRect(x + dx, y + dy, pw, ph);
+        g.fillStyle = '#e59a4f';
+        const flame = 2 + Math.floor(f * 4);
+        g.fillRect(x + pw + 3, y + h - flame, 5, flame);
     }
     draw(g, X, Y, t, calm) {
         const seen = (x, m) => x > X - m && x < X + VIEW_W + m;
@@ -221,47 +271,19 @@ export class Details {
             }
         }
         const h = this.level.hut;
-        if (seen(h.x + 40, 120)) {
-            // Firelight in the window.
-            const f = calm ? 0.5 : hash(Math.floor(t * 9), 3) * 0.5 + hash(Math.floor(t * 3.3), 4) * 0.5;
-            const wx = h.x + 36 - X;
-            const wy = h.y - 22 - Y;
-            g.globalAlpha = 0.55 + f * 0.45;
-            g.drawImage(this.warm, wx - 10, wy - 13);
-            g.globalAlpha = 1;
-            g.fillStyle = f > 0.62 ? '#fff3cf' : f > 0.35 ? '#f6dc98' : '#eebd74';
-            for (const [dx, dy, w, hh] of [[0, 0, 9, 6], [10, 0, 9, 6], [0, 7, 9, 6], [10, 7, 9, 6]])
-                g.fillRect(wx + dx, wy + dy, w, hh);
-            g.fillStyle = '#e59a4f';
-            const flame = 2 + Math.floor(f * 4);
-            g.fillRect(wx + 12, wy + 13 - flame, 5, flame);
+        if (h && seen(h.x + 40, 120)) {
+            this.fireside(g, h.x + 36 - X, h.y - 22 - Y, 19, 13, t, calm);
             // A fox asleep by the wall.
-            const fx = h.x + 74 - X;
-            const fy = h.y - FOX.length + 1 - Y;
-            const breath = !calm && Math.sin(t * 1.8) > 0.2 ? 1 : 0;
-            FOX.forEach((row, y) => {
-                for (let x = 0; x < row.length; x++)
-                    if (row[x] !== '.') {
-                        g.fillStyle = FOX_COLORS[row[x]];
-                        g.fillRect(fx + x, fy + y - (y < 5 && x < 13 ? breath : 0), 1, 1 + (y === 4 && x < 13 ? breath : 0));
-                    }
-            });
-            if (!calm)
-                for (let i = 0; i < 2; i++) {
-                    const k = (t * 0.32 + i / 2) % 1;
-                    if (k > 0.85)
-                        continue;
-                    const zx = Math.round(fx + 20 + k * 8 + Math.sin(k * 7) * 2);
-                    const zy = Math.round(fy - 2 - k * 18);
-                    const s = k > 0.4 ? 4 : 3;
-                    g.fillStyle = '#c4e4ef';
-                    g.fillRect(zx, zy, s, 1);
-                    g.fillRect(zx, zy + s, s, 1);
-                    for (let d = 1; d < s; d++)
-                        g.fillRect(zx + s - d, zy + d, 1, 1);
-                }
+            asleep(g, FOX, h.x + 74 - X, h.y - FOX.length + 1 - Y, 20, t, calm);
         }
-        CRYSTALS.forEach(([col, row, tall, kind], i) => {
+        if (this.level.id === 'sea') {
+            if (seen(CABIN.x, 80))
+                this.fireside(g, CABIN.x + 25 - X, CABIN.y - 21 - Y, 15, 11, t, calm);
+            // A seal pup asleep on the ice.
+            if (seen(SEAL_AT.x, 60))
+                asleep(g, SEAL, SEAL_AT.x - X, SEAL_AT.y - SEAL.length + 1 - Y, 2, t, calm);
+        }
+        this.look.crystals.forEach(([col, row, tall, kind], i) => {
             const x = col * TILE;
             if (!seen(x, 50))
                 return;
@@ -278,7 +300,7 @@ export class Details {
             }
         });
         if (!calm)
-            for (const [i, col] of DRIPS.entries()) {
+            for (const [i, col] of this.look.drips.entries()) {
                 const x = col * TILE + 4;
                 if (!seen(x, 8))
                     continue;
@@ -304,7 +326,7 @@ export class Details {
                     }
                 }
             }
-        for (const col of BANNERS) {
+        for (const col of this.look.banners) {
             const x = col * TILE + 8;
             const y = surface(this.level, x);
             if (!seen(x, 30) || y === null)
@@ -324,7 +346,7 @@ export class Details {
         }
         const gate = this.level.gate;
         if (seen(gate.x, 120))
-            for (const dx of LAMPS) {
+            for (const dx of this.look.lamps) {
                 g.globalAlpha = 0.65 + Math.sin(still * 5 + dx) * 0.08;
                 g.drawImage(this.warm, gate.x + dx - 20 - X, gate.y - 48 - Y);
                 g.globalAlpha = 1;
@@ -338,11 +360,14 @@ export class Details {
     }
     // ---- The ending. `t` counts from the moment she reaches the gate.
     /** Which window has just lit up at this moment, for its bell, or -1. */
-    static lit(t) {
-        return Math.min(WINDOWS.length, Math.floor((t - ENDING.windows) / 0.38) + 1) - 1;
+    lit(t) {
+        return Math.min(this.look.windows.length, Math.floor((t - ENDING.windows) / 0.38) + 1) - 1;
+    }
+    get windows() {
+        return this.look.windows.length;
     }
     /** The doors swing back and the windows come on, one floor at a time. */
-    palace(g, X, Y, t) {
+    opened(g, X, Y, t, calm) {
         const { x, y } = this.level.gate;
         const open = Math.min(1, Math.max(0, t / 0.9));
         for (let i = 0; i < 40; i++) {
@@ -357,8 +382,8 @@ export class Details {
             const inner = Math.floor(gap * 0.6);
             g.fillRect(x - inner - X, sy, inner * 2, 1);
         }
-        for (let i = 0; i <= Details.lit(t); i++) {
-            const [dx, dy] = WINDOWS[i];
+        for (let i = 0; i <= this.lit(t); i++) {
+            const [dx, dy] = this.look.windows[i];
             const age = t - ENDING.windows - i * 0.38;
             const sx = x + dx - X;
             const sy = y + dy - Y;
@@ -370,6 +395,8 @@ export class Details {
             g.fillStyle = age < 0.25 ? '#ffffff' : '#fff3cf';
             g.fillRect(sx + 1, sy + 1, age < 0.25 ? 3 : 1, 6);
         }
+        if (this.level.id === 'sea')
+            beam(g, x - X, y - Y, t, calm);
     }
     /** Her snowflakes wind up around the tallest tower and into the sky. */
     spiral(g, art, X, Y, t, count, gold) {

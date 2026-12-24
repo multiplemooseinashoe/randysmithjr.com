@@ -24,6 +24,8 @@ export class Run {
         this.player = createPlayer(level.start.x, level.start.y);
         this.enemies = level.enemies.map(createEnemy);
         this.icicles = level.icicles.map((i) => ({ x: i.x, top: i.y, y: i.y, vy: 0, state: 'hanging', timer: 0 }));
+        this.floes = level.floes.map((f) => ({ x: f.x, w: f.w, y: 0, phase: f.start * Math.PI * 2, dip: 0 }));
+        this.stepFloes(0);
     }
     get adventure() {
         return this.mode === 'adventure';
@@ -36,6 +38,7 @@ export class Run {
         this.phaseTime += dt;
         if (this.finished)
             return;
+        this.stepFloes(this.adventure ? dt * ADVENTURE.enemySpeed : dt);
         if (this.phase === 'down') {
             if (this.phaseTime > 1.1)
                 this.phase = 'over';
@@ -74,6 +77,7 @@ export class Run {
             if (wasFrozen && e.frozen <= 0)
                 this.events.push({ type: 'thaw', x: e.x + e.w / 2, y: e.y + e.h / 2 });
         }
+        this.board(feetBefore);
         this.perch(feetBefore);
         this.touchEnemies(feetBefore);
         this.stepBolts(dt);
@@ -85,7 +89,11 @@ export class Run {
             this.checkpoint = i;
             this.events.push({ type: 'checkpoint', x: at.x, y: at.y - 24 });
         });
-        if (p.y > this.level.h * TILE + 8)
+        if (this.level.sea !== null && p.y > this.level.sea) {
+            this.events.push({ type: 'splash', x: p.x + p.w / 2, y: this.level.sea });
+            this.fall();
+        }
+        else if (p.y > this.level.h * TILE + 8)
             this.fall();
         if (this.phase === 'running' && p.grounded && p.x + p.w / 2 > this.level.gate.x - 44)
             this.finish();
@@ -175,6 +183,37 @@ export class Run {
             }
             return true;
         });
+    }
+    /** The blocks rise and sink, and take whoever is on them along. */
+    stepFloes(dt) {
+        const p = this.player;
+        this.floes.forEach((f, i) => {
+            const { y, rise, period } = this.level.floes[i];
+            f.phase += (dt * Math.PI * 2) / period;
+            f.dip += ((p.floe === i ? 3 : 0) - f.dip) * Math.min(1, dt * 8);
+            f.y = y + Math.sin(f.phase) * rise + f.dip;
+            if (p.floe === i)
+                p.y = f.y - p.h;
+        });
+    }
+    /** Lands her on a floating block, or keeps her on it. Like a log, it only stops her from above. */
+    board(feetBefore) {
+        const p = this.player;
+        const was = p.floe;
+        p.floe = -1;
+        if (p.vy < 0 || p.grounded)
+            return;
+        const at = this.floes.findIndex((f, i) => p.x + p.w > f.x && p.x < f.x + f.w && (i === was || (feetBefore <= f.y + 3 && p.y + p.h >= f.y)));
+        if (at < 0)
+            return;
+        if (was < 0)
+            this.emit('land');
+        p.floe = at;
+        p.y = this.floes[at].y - p.h;
+        p.vy = 0;
+        p.grounded = true;
+        // There's snow on top, so she doesn't slide.
+        p.onIce = false;
     }
     /** A frozen creature is a block of ice, so she can stand on it until it thaws. */
     perch(feetBefore) {
@@ -319,7 +358,9 @@ export class Run {
                 const hit = overlaps(p, { x: i.x - 3, y: i.y, w: 6, h: 14 });
                 if (hit)
                     this.hurt(i.x);
-                if (hit || floorAt(this.level, i.x, i.y + 15)) {
+                const floe = this.floes.some((f) => i.x > f.x && i.x < f.x + f.w && i.y + 15 > f.y);
+                const wet = this.level.sea !== null && i.y + 12 > this.level.sea;
+                if (hit || floe || wet || floorAt(this.level, i.x, i.y + 15)) {
                     this.events.push({ type: 'icicle', x: i.x, y: i.y + 12 });
                     i.state = 'gone';
                     i.timer = 4;

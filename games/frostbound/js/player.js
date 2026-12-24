@@ -21,6 +21,7 @@ export function createPlayer(x, feet) {
         casting: 0,
         charge: 0,
         perched: false,
+        floe: -1,
         riding: false,
         stride: 0,
     };
@@ -56,6 +57,7 @@ export function stepPlayer(level, p, c, dt) {
     if (p.vy >= 0)
         p.jumping = false;
     const wasGrounded = p.grounded;
+    const floating = p.floe >= 0 && event !== 'jump';
     const before = p.x;
     p.vy = Math.min(PLAYER.maxFall, p.vy + PLAYER.gravity * dt);
     moveBody(level, p, dt);
@@ -65,7 +67,10 @@ export function stepPlayer(level, p, c, dt) {
         if (!wasGrounded && event !== 'jump')
             event = 'land';
     }
-    else if (wasGrounded)
+    else if (wasGrounded) {
         p.coyote = PLAYER.coyote;
+        if (floating)
+            p.stride += Math.abs(p.x - before);
+    }
     return event;
 }

@@ -1,8 +1,8 @@
 // Looks for a way to collect all 50 snowflakes in one unhurt Classic run, using
 // the real rules, and saves the buttons it pressed. Run it again after changing
-// the level or the physics: node tools/frostbound/test/find-route.mjs
+// a level or the physics: node tools/frostbound/test/find-route.mjs trail (or sea)
 import { writeFileSync } from 'node:fs';
-import { buildLevel } from '../../../games/frostbound/js/level.js';
+import { buildLevel, LEVELS } from '../../../games/frostbound/js/level.js';
 import { TILE } from '../../../games/frostbound/js/config.js';
 import { Run } from '../../../games/frostbound/js/sim.js';
 
@@ -16,6 +16,7 @@ function copy(run) {
   r.enemies = run.enemies.map((e) => ({ ...e }));
   r.bolts = run.bolts.map((b) => ({ ...b }));
   r.icicles = run.icicles.map((i) => ({ ...i }));
+  r.floes = run.floes.map((f) => ({ ...f }));
   r.taken = new Set(run.taken);
   r.events = [];
   return r;
@@ -85,7 +86,9 @@ function search(start, target, done) {
   return null;
 }
 
-const level = buildLevel();
+const id = process.argv[2] ?? 'trail';
+if (!LEVELS.includes(id)) throw new Error(`Pick a level: ${LEVELS.join(' or ')}`);
+const level = buildLevel(id);
 let run = new Run(level);
 let route = [];
 const order = [...level.flakes].sort((a, b) => a.x - b.x);
@@ -102,5 +105,5 @@ for (const [target, done] of goals) {
   route = route.concat(moves);
   run = end.run;
 }
-writeFileSync(new URL('route.json', import.meta.url), JSON.stringify({ chunk: CHUNK, moves: route.map((m) => m.toString(16)).join('') }) + '\n');
+writeFileSync(new URL(id === 'trail' ? 'route.json' : `route-${id}.json`, import.meta.url), JSON.stringify({ chunk: CHUNK, moves: route.map((m) => m.toString(16)).join('') }) + '\n');
 console.log(`${run.taken.size} snowflakes, ${run.player.hearts} hearts, ${run.time.toFixed(1)} s`);

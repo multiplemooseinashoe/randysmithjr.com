@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildLevel } from '../../../games/frostbound/js/level.js';
+import { buildLevel, LEVELS } from '../../../games/frostbound/js/level.js';
 import { createPlayer, stepPlayer } from '../../../games/frostbound/js/player.js';
 import { createEnemy } from '../../../games/frostbound/js/enemies.js';
 import { overlaps, floorAt, isSolid, solidAt, tileAt } from '../../../games/frostbound/js/physics.js';
@@ -20,7 +20,10 @@ test('has 50 snowflakes, 18 enemies of four kinds, and a lantern in every sectio
   assert.ok(level.w >= 240 && level.w <= 300);
 });
 
-test('nothing is buried, and everything that should stand has ground under it', () => {
+for (const id of LEVELS) test(`${id}: nothing is buried, and everything that should stand has ground under it`, () => {
+  const level = buildLevel(id);
+  assert.equal(level.flakes.length, 50);
+  for (const c of level.checkpoints) assert.ok(floorAt(level, c.x, c.y + 2) && !floorAt(level, c.x, c.y - 2), `lantern at ${c.x / TILE}`);
   for (const f of level.flakes) assert.ok(!floorAt(level, f.x, f.y), `flake ${f.id} is inside a tile`);
   for (const e of level.enemies) {
     assert.ok(!solidAt(level, e.x, e.y - 4), `${e.kind} ${e.id} is buried`);
@@ -29,12 +32,13 @@ test('nothing is buried, and everything that should stand has ground under it', 
   for (const i of level.icicles) assert.ok(isSolid(tileAt(level, Math.floor(i.x / TILE), i.y / TILE - 1)), `icicle at ${i.x / TILE}`);
 });
 
-test('no tree, banner or statue stands behind a snowflake, and no tree runs into a ledge', () => {
+for (const id of LEVELS) test(`${id}: no tree or banner stands behind a snowflake, and no tree runs into a ledge`, () => {
+  const level = buildLevel(id);
   const trees = plantTrees(level);
-  assert.ok(trees.length > 15, `${trees.length} trees`);
+  assert.ok(trees.length > (id === 'trail' ? 15 : 8), `${trees.length} trees`);
   for (const f of level.flakes) {
     for (const t of trees) assert.ok(Math.abs(f.x - t.x) > t.h * 0.3 + 7 || f.y < t.y - t.h - 5 || f.y > t.y, `tree at ${t.x / TILE} behind ${f.x / TILE}`);
-    for (const b of BANNERS) assert.ok(f.x < b * TILE - 2 || f.x > b * TILE + 38, `banner at ${b}`);
+    if (id === 'trail') for (const b of BANNERS) assert.ok(f.x < b * TILE - 2 || f.x > b * TILE + 38, `banner at ${b}`);
   }
   for (const t of trees) for (let y = t.y - t.h; y < t.y; y += 4) assert.equal(tileAt(level, Math.floor(t.x / TILE), Math.floor(y / TILE)), 0);
 });

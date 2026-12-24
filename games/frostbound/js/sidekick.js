@@ -54,6 +54,10 @@ export class Sidekick {
         this.launch = null;
         /** Her footsteps, oldest first. Retracing them means it can go anywhere she can. */
         this.trail = [];
+        /** The floating block it's on, or -1, and where they all are now. */
+        this.floe = -1;
+        this.floes = [];
+        this.left = null;
         this.gap = GAPS[kind];
         this.flies = kind === 'bat';
     }
@@ -66,6 +70,7 @@ export class Sidekick {
         this.moving = false;
         this.trail = [];
         this.flip = 0;
+        this.floe = p.floe;
     }
     /** Every second to fourth good jump turns into a backflip. */
     jumped() {
@@ -80,7 +85,8 @@ export class Sidekick {
         if (this.flip >= 1)
             this.flip = 0;
     }
-    update(p, dt) {
+    update(p, dt, floes = []) {
+        this.floes = floes;
         if (p.riding) {
             this.x = p.x + p.w / 2;
             this.feet = p.y + p.h - (this.flies ? 22 : 0);
@@ -91,17 +97,29 @@ export class Sidekick {
             this.idle = 0;
             this.trail = [];
             this.flip = 0;
+            this.floe = p.floe;
             return;
         }
         if (this.flies)
             return this.fly(p, dt);
+        // A floating block takes along whoever is on it, and the footsteps she left there.
+        if (this.floe >= 0)
+            this.feet = floes[this.floe].y;
+        for (const s of this.trail) {
+            if (s.floe >= 0)
+                s.feet = floes[s.floe].y;
+            else if (s.bends.length)
+                s.feet = s.was + s.bends.reduce((sum, b) => sum + (floes[b.floe].y - b.y) * b.share, 0);
+        }
         const GAP = this.gap;
-        const here = { x: p.x + p.w / 2, feet: p.y + p.h, grounded: p.grounded, facing: p.facing };
+        const here = { x: p.x + p.w / 2, feet: p.y + p.h, grounded: p.grounded, facing: p.facing, floe: p.floe, was: p.y + p.h, bends: [] };
         const last = this.trail[this.trail.length - 1];
-        if (!last || last.x !== here.x || last.feet !== here.feet)
+        if (!last || last.x !== here.x || Math.abs(last.feet - here.feet) > 0.01) {
             this.trail.push(here);
+            this.bend(here, last);
+        }
         else
-            last.grounded = here.grounded;
+            [last.grounded, last.floe] = [here.grounded, here.floe];
         const near = Math.abs(here.x - this.x) < GAP;
         const level = Math.abs(here.feet - this.feet) < 1;
         // On the same flat ground it goes straight to her, not back along every loop she made.
@@ -140,6 +158,7 @@ export class Sidekick {
             this.x = next.x;
             this.feet = next.feet;
             this.grounded = next.grounded;
+            this.floe = next.floe;
             this.trail.shift();
             behind -= d;
             budget -= d;
@@ -164,10 +183,35 @@ export class Sidekick {
         this.idle = 0;
         this.stride += Math.abs(moved);
     }
+    /** Notes the block she just left or landed on, so its own jump starts and ends where that block is by then. */
+    bend(here, last) {
+        if (last && last.floe >= 0 && !here.grounded)
+            this.left = { floe: last.floe, y: this.floes[last.floe].y, share: 1 };
+        if (here.grounded) {
+            this.left = null;
+            if (here.floe < 0)
+                return;
+            let n = this.trail.length - 1;
+            while (n > 0 && !this.trail[n - 1].grounded)
+                n--;
+            const jump = this.trail.slice(n, -1);
+            jump.forEach((s, i) => s.bends.push({ floe: here.floe, y: here.feet, share: (i + 1) / (jump.length + 1) }));
+        }
+        else if (this.left && this.left.share > 0) {
+            here.bends.push({ ...this.left });
+            this.left.share -= 0.04;
+        }
+    }
+    /** Something to stand on here at its own height, with nothing in the way. */
+    footing(x) {
+        if (this.floes.some((f) => x > f.x && x < f.x + f.w && Math.abs(f.y - this.feet) < 1.5))
+            return true;
+        return floorAt(this.level, x, this.feet + 2) && !solidAt(this.level, x, this.feet - 4);
+    }
     openGround(to) {
         const dir = to > this.x ? 1 : -1;
         for (let x = this.x; (to - x) * dir > 0; x += dir * 8)
-            if (!floorAt(this.level, x, this.feet + 2) || solidAt(this.level, x, this.feet - 4))
+            if (!this.footing(x))
                 return false;
         return true;
     }
@@ -176,7 +220,7 @@ export class Sidekick {
         const side = dx || -facing;
         for (const dir of side > 0 ? [1, -1] : [-1, 1]) {
             const ahead = this.x + dir * 9;
-            if (!floorAt(this.level, ahead, this.feet + 2) || solidAt(this.level, ahead, this.feet - 4) || ahead < 0)
+            if (!this.footing(ahead) || ahead < 0)
                 continue;
             this.x += dir * 55 * dt;
             this.stride += 55 * dt;

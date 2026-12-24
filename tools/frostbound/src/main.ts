@@ -3,15 +3,15 @@ import { buildArt, type Art } from './art.js';
 import { ACTIONS, Input, type Action, type MenuMove, type Mode, type PadMap } from './input.js';
 import { Cues, type CueId } from './cues.js';
 import { DEMOS, drawDemo, type DemoId } from './demos.js';
-import { buildLevel } from './level.js';
+import { buildLevel, type Level, type LevelId } from './level.js';
 import { loadCrown, saveCrown } from './crown.js';
 import { KINDS, loadSidekick, saveSidekick, Sidekick, type SidekickKind } from './sidekick.js';
 import { Run, type PlayMode } from './sim.js';
 import { Sound } from './sound.js';
-import { SCORE_KEYS, Scores, type HighScore } from './storage.js';
+import { openSecondLevel, SCORE_KEYS, Scores, secondLevelOpen, type HighScore } from './storage.js';
 import { View } from './view.js';
 
-type Panel = 'title' | 'mode' | 'sound' | 'pause' | 'over' | 'won' | 'scores' | 'sidekick' | 'controls' | 'help' | 'setup' | 'confirm';
+type Panel = 'title' | 'level' | 'mode' | 'sound' | 'pause' | 'over' | 'won' | 'scores' | 'sidekick' | 'controls' | 'help' | 'setup' | 'confirm';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -42,6 +42,7 @@ const HELP: Record<DemoId, [string, (m: Mode) => string]> = {
   ride: ['Ride your sidekick', (m) => `Pick one on the title screen, then ${{ keys: 'press C', pad: 'press the top button', touch: 'tap Ride' }[m]} to get on or off. You’ll jump much higher.`],
   hut: ['Lanterns', () => 'Walk past a lantern to light it. If you fall, you’ll come back there.'],
   troll: ['Frost troll', () => 'Slow until you get close. The yellow mark means it’s about to run.'],
+  floe: ['Floating ice', () => 'These blocks go up and down. Jump at the top to reach higher. Don’t fall in, because the water is cold.'],
   ice: ['Slippery ice', () => 'Let go early, because you’ll slide before you stop.'],
   icicle: ['Icicles', () => 'They shake before they drop. Keep moving or wait them out.'],
   sprite: ['Ice sprite', () => 'It flashes white just before it turns around.'],
@@ -57,16 +58,31 @@ const STEP_TEXT: Record<Action, string> = {
   pause: 'Press the button for pause',
 };
 
+/** What the page says about each level. */
+const PLACES: Record<LevelId, { name: string; won: string; reached: string; sum: string }> = {
+  trail: { name: 'The Snowflake Trail', won: 'You reached the palace', reached: 'Reached the palace', sum: 'level 1' },
+  sea: { name: 'The Frozen Sea', won: 'You lit the lighthouse', reached: 'Reached the lighthouse', sum: 'level 2' },
+};
+const other = (id: LevelId): LevelId => (id === 'trail' ? 'sea' : 'trail');
+
 class Game {
   private readonly root = $('game');
   private readonly canvas = $<HTMLCanvasElement>('screen');
-  private readonly level = buildLevel();
+  private readonly levels: Partial<Record<LevelId, Level>> = {};
+  /** The level being played, or picked last. */
+  private level = this.find('trail');
+  /** Finishing the first level opens the second. */
+  private open2 = false;
   private readonly input = new Input(this.root);
-  private readonly boards: Record<PlayMode, Scores> = { classic: new Scores(() => localStorage), adventure: new Scores(() => localStorage, SCORE_KEYS.adventure) };
+  private readonly boards = {
+    trail: this.boardsFor('trail'),
+    sea: this.boardsFor('sea'),
+  };
   private readonly sound = new Sound();
   /** The mode played last, or picked in High Scores. */
   private mode: PlayMode = 'classic';
   private showing: PlayMode = 'classic';
+  private showingLevel: LevelId = 'trail';
   private readonly view: View;
   private run: Run;
   private cues = new Cues();
@@ -88,7 +104,16 @@ class Game {
   private onYes: () => void = () => {};
   private readonly cleanup: (() => void)[] = [];
 
+  private boardsFor(id: LevelId): Record<PlayMode, Scores> {
+    const board = (m: PlayMode) => new Scores(() => localStorage, SCORE_KEYS[id][m]);
+    return { classic: board('classic'), adventure: board('adventure') };
+  }
+  private find(id: LevelId): Level {
+    return (this.levels[id] ??= buildLevel(id));
+  }
+
   constructor(private readonly art: Art) {
+    this.open2 = secondLevelOpen(() => localStorage, Object.values(this.boards.trail));
     this.view = new View(this.canvas, this.level, art);
     this.run = new Run(this.level);
     this.view.reset(this.run);
@@ -117,6 +142,7 @@ class Game {
         this.pickSidekick(kind);
       }
       if (b?.dataset.crown !== undefined) this.wearCrown(b.dataset.crown === 'frost');
+      if (b?.dataset.level) this.goTo(b.dataset.level as LevelId);
       if (b?.dataset.mode) this.mode = b.dataset.mode as PlayMode;
       if (b) this.act(b.dataset.do!);
     }, opt);
@@ -191,12 +217,20 @@ class Game {
 
   // ---- Runs
 
+  private goTo(id: LevelId) {
+    if (this.level.id === id) return;
+    this.level = this.find(id);
+    this.view.show(this.level);
+    this.pickSidekick(this.view.sidekick?.kind ?? null);
+    this.run = new Run(this.level);
+    this.view.reset(this.run);
+  }
   private start() {
     this.run = new Run(this.level, this.mode);
     this.run.pet = !!this.view.sidekick;
     this.cues = new Cues();
     this.silent = 0;
-    this.sound.restart();
+    this.sound.restart(this.level.id);
     this.view.reset(this.run);
     this.saved = false;
     this.resume();
@@ -228,7 +262,7 @@ class Game {
     this.saved = true;
     const r = this.run;
     const won = r.phase === 'won';
-    const scores = this.boards[r.mode];
+    const scores = this.boards[r.level.id][r.mode];
     const before = scores.best;
     const entry: HighScore = { score: r.score, flakes: r.taken.size, seconds: Math.floor(r.time), completed: won, at: new Date().toISOString() };
     const place = scores.add(entry);
@@ -242,7 +276,7 @@ class Game {
       const all = r.taken.size === this.level.flakes.length;
       const rows: [string, number][] = [
         ['Snowflakes and creatures', played],
-        ['Reached the palace', b.palace],
+        [PLACES[r.level.id].reached, b.palace],
         [all ? 'Every snowflake' : `Snowflake bonus: ${r.taken.size} of ${this.level.flakes.length}`, b.flakes],
       ];
       if (!r.adventure) rows.splice(2, 0, [`Hearts left: ${r.player.hearts}`, b.hearts]);
@@ -250,6 +284,23 @@ class Game {
       this.rows($('won-rows'), rows);
       $('won-crown').hidden = !all;
       if (all && loadCrown() === null) this.wearCrown(true);
+      const fresh = !this.open2;
+      if (r.level.id === 'trail') {
+        this.open2 = true;
+        openSecondLevel(() => localStorage);
+      }
+      $('won-name').textContent = PLACES[r.level.id].won;
+      $('won').setAttribute('aria-label', PLACES[r.level.id].won);
+      $('won-new').hidden = !fresh;
+      const next = $('won-other');
+      next.dataset.level = other(r.level.id);
+      next.textContent = `Play ${PLACES[other(r.level.id)].sum}`;
+      // After the first level the next thing to do is the second. After that, it's another go.
+      const onward = r.level.id === 'trail';
+      for (const [b, first] of [[next, onward], [$('won-again'), !onward]] as const) {
+        b.classList.toggle('main', first);
+        b.toggleAttribute('data-first', first);
+      }
     } else $('over-flakes').textContent = `You collected ${r.taken.size} of ${this.level.flakes.length} snowflakes in ${clock(r.time)}.`;
     this.open(id);
   }
@@ -279,10 +330,11 @@ class Game {
     if (panel === 'title') {
       this.run = new Run(this.level);
       this.view.reset(this.run);
-      const best = this.boards[this.mode].best;
-      $('title-best').textContent = best ? `Best ${this.mode === 'classic' ? 'Classic' : 'Adventure'} score: ${points(best)}.` : '';
+      const best = this.boards[this.level.id][this.mode].best;
+      $('title-best').textContent = best ? `Best ${this.mode === 'classic' ? 'Classic' : 'Adventure'} score${this.open2 ? ` on ${PLACES[this.level.id].sum}` : ''}: ${points(best)}.` : '';
     }
     if (panel === 'scores') this.listScores();
+    if (panel === 'level') for (const b of this.root.querySelectorAll<HTMLElement>('#level [data-level]')) b.toggleAttribute('data-first', b.dataset.level === this.level.id);
     if (panel === 'mode') for (const b of this.root.querySelectorAll<HTMLElement>('[data-mode]')) b.toggleAttribute('data-first', b.dataset.mode === this.mode);
     if (panel === 'setup') this.setupController();
     if (panel === 'help') this.showDemo(0);
@@ -302,7 +354,7 @@ class Game {
     this.root.classList.toggle('in-game', inGame);
     this.root.classList.toggle('menu-open', this.panel !== null);
     document.documentElement.classList.toggle('frostbound-playing', inGame);
-    $('store-note').hidden = this.boards.classic.persistent;
+    $('store-note').hidden = this.boards.trail.classic.persistent;
     this.fit();
     this.hud();
   }
@@ -337,6 +389,8 @@ class Game {
     const deeper = this.panel ? [...this.trail, this.panel] : [];
     switch (what) {
       case 'play':
+        return this.open(this.open2 ? 'level' : 'mode', deeper);
+      case 'level':
         return this.open('mode', deeper);
       case 'start':
       case 'retry':
@@ -370,8 +424,13 @@ class Game {
       case 'board-adventure':
         this.showing = what === 'board-classic' ? 'classic' : 'adventure';
         return this.listScores();
+      case 'board-trail':
+      case 'board-sea':
+        this.showingLevel = what === 'board-sea' ? 'sea' : 'trail';
+        return this.listScores();
       case 'scores':
         this.showing = this.mode;
+        this.showingLevel = this.level.id;
         return this.open('scores', deeper);
       case 'sidekick':
         return this.open('sidekick', deeper);
@@ -384,8 +443,8 @@ class Game {
       case 'yes':
         return this.onYes();
       case 'clear':
-        return this.ask(`Clear all of your ${this.showing === 'classic' ? 'Classic' : 'Adventure'} scores?`, 'Clear scores', () => {
-          this.boards[this.showing].clear();
+        return this.ask(`Clear all of your ${this.showing === 'classic' ? 'Classic' : 'Adventure'} scores${this.open2 ? ` for ${PLACES[this.showingLevel].sum}` : ''}?`, 'Clear scores', () => {
+          this.boards[this.showingLevel][this.showing].clear();
           this.back();
         });
       case 'reset-pad': {
@@ -444,9 +503,11 @@ class Game {
     $('help-count').textContent = `${this.demo + 1} of ${DEMOS.length}`;
   }
   private listScores() {
-    const list = this.boards[this.showing].list;
+    const list = this.boards[this.showingLevel][this.showing].list;
     const timed = this.showing === 'classic';
     for (const m of ['classic', 'adventure']) $(`board-${m}`).setAttribute('aria-pressed', String(m === this.showing));
+    for (const l of ['trail', 'sea']) $(`board-${l}`).setAttribute('aria-pressed', String(l === this.showingLevel));
+    $('scores-levels').hidden = !this.open2;
     $('scores-time').hidden = !timed;
     $('scores-none').hidden = list.length > 0;
     $('scores-table').hidden = !list.length;
@@ -530,7 +591,7 @@ class Game {
   private hud() {
     const r = this.run;
     const hint = this.panel === null ? this.cues.now : null;
-    const best = this.boards[r.mode].best;
+    const best = this.boards[r.level.id][r.mode].best;
     const text = [r.mode, r.score, r.taken.size, r.player.hearts, Math.floor(r.time), hint, this.input.mode, best].join();
     if (text === this.hudText) return;
     this.hudText = text;

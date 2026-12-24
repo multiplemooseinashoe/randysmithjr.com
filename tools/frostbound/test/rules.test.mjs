@@ -414,10 +414,10 @@ const entry = (score, completed = true, seconds = 100) => ({ score, flakes: 1, s
 
 test('each mode keeps its own scores, and Classic keeps the old ones', () => {
   const s = store({ 'frostbound:v1:highScores': JSON.stringify([entry(700)]) });
-  const adventure = new Scores(() => s, SCORE_KEYS.adventure);
+  const adventure = new Scores(() => s, SCORE_KEYS.trail.adventure);
   adventure.add(entry(900));
   assert.equal(new Scores(() => s).best, 700);
-  assert.equal(new Scores(() => s, SCORE_KEYS.adventure).best, 900);
+  assert.equal(new Scores(() => s, SCORE_KEYS.trail.adventure).best, 900);
   adventure.clear();
   assert.equal(new Scores(() => s).best, 700);
 });

@@ -7,34 +7,54 @@ export const ICE = 2; // solid and slippery
 export const ROCK = 3; // solid cave rock
 export const LOG = 4; // one-way platform
 export const SHELF = 5; // one-way platform, slippery
+export const HULL = 6; // solid ship's timber
 
 export type EnemyKind = 'penguin' | 'troll' | 'bear' | 'sprite';
-export type SectionId = 'meadow' | 'woods' | 'stream' | 'hut' | 'grotto' | 'palace';
+export type SectionId = 'meadow' | 'woods' | 'stream' | 'hut' | 'grotto' | 'palace' | 'shore' | 'floes' | 'ship' | 'berg' | 'light';
+/** In the order they're played. Finishing the first opens the second. */
+export const LEVELS = ['trail', 'sea'] as const;
+export type LevelId = (typeof LEVELS)[number];
+
+/** A block of ice that floats up and down. `y` is the middle of its travel and `rise` how far it goes each way. */
+export interface FloeSpec {
+  x: number;
+  w: number;
+  y: number;
+  rise: number;
+  /** Seconds to go down and up again, and where in that it starts, from 0 to 1. */
+  period: number;
+  start: number;
+}
 
 export interface Level {
+  id: LevelId;
   w: number;
   h: number;
   tiles: Uint8Array;
   start: { x: number; y: number };
-  /** One lantern per section. Classic lights only the one at the hut. */
+  /** One lantern per section. Classic lights only one, about halfway. */
   checkpoints: { x: number; y: number; classic: boolean }[];
   gate: { x: number; y: number };
-  hut: { x: number; y: number };
+  hut: { x: number; y: number } | null;
   flakes: { id: number; x: number; y: number }[];
   enemies: { id: number; kind: EnemyKind; x: number; y: number; range: number; returns: boolean }[];
   icicles: { x: number; y: number }[];
   /** What the first prompts point at: the first step up, a penguin to climb, its snowflake and an icicle. */
-  lessons: { step: { x: number; y: number }; penguin: number; flake: number; icicle: number; ride: { from: number; to: number } };
+  lessons?: { step: { x: number; y: number }; penguin: number; flake: number; icicle: number; ride: { from: number; to: number } };
   trees: { x: number; y: number; h: number }[];
   sections: { id: SectionId; name: string; x: number }[];
   water: { x: number; w: number }[];
   cave: { x: number; w: number };
+  /** Blocks floating in the water, if there's water deep enough. */
+  floes: FloeSpec[];
+  /** The y of deep water's surface. Going under it counts as a fall. */
+  sea: number | null;
+  /** Where the paved road to the gate begins. */
+  paved: number;
 }
 
-const W = 290;
-const H = 18;
-
-export function buildLevel(): Level {
+/** An empty level, and the tools to fill it in. Everything is given in tiles. */
+function sketch(W: number, H: number) {
   const tiles = new Uint8Array(W * H);
   const fill = (x0: number, x1: number, y0: number, y1: number, kind: number) => {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) tiles[y * W + x] = kind;
@@ -62,6 +82,20 @@ export function buildLevel(): Level {
   const tree = (top: number, ...at: [number, number][]) => {
     for (const [x, h] of at) trees.push({ x: x * TILE + 8, y: top * TILE, h });
   };
+  const floes: FloeSpec[] = [];
+  /** `y` and `rise` are in pixels, because they're about how far she can jump. */
+  const floe = (x: number, w: number, y: number, rise: number, period: number, start = 0) => floes.push({ x: x * TILE, w: w * TILE, y, rise, period, start });
+  const icicle = (x: number, y: number) => icicles.push({ x: x * TILE + 8, y: y * TILE });
+  return { fill, ground, platform, flake, enemy, checkpoint, icicle, tree, floe, done: { w: W, h: H, tiles, flakes, enemies, checkpoints, icicles, trees, floes } };
+}
+
+export const buildLevel = (id: LevelId = 'trail'): Level => (id === 'sea' ? buildSea() : buildTrail());
+
+/** Level 1, The Snowflake Trail: from the meadow to the palace. */
+function buildTrail(): Level {
+  const W = 290;
+  const { fill, ground, platform, flake, enemy, checkpoint, icicle, tree, done } = sketch(W, 18);
+  const { flakes, enemies } = done;
 
   // 1. Snowy Meadow: walk, hop, meet a penguin, cross a dip that can't hurt you.
   ground(0, 13, 14);
@@ -147,7 +181,7 @@ export function buildLevel(): Level {
   fill(196, 201, 5, 5, ROCK);
   fill(208, 212, 5, 7, ROCK);
   checkpoint(159, 14);
-  icicles.push({ x: 166, y: 9 });
+  icicle(166, 9);
   flake([166, 13]);
   enemy('sprite', 174, 13, 1.6);
   platform(167, 12, 3, SHELF);
@@ -155,24 +189,24 @@ export function buildLevel(): Level {
   flake([172, 9]);
   flake([177, 11]);
   ground(179, 184, 13, ICE);
-  icicles.push({ x: 182, y: 6 });
+  icicle(182, 6);
   platform(180, 11, 2, SHELF);
   platform(183, 9, 3, SHELF);
   flake([184, 8]);
   flake([185, 10], [186, 10]);
   ground(187, 194, 14, ICE);
   enemy('sprite', 191, 13, 1.6);
-  icicles.push({ x: 188, y: 5 });
+  icicle(188, 5);
   platform(188, 9, 3, SHELF);
   platform(192, 8, 3, SHELF);
   flake([193, 7]);
   enemy('sprite', 198, 11, 1.4);
   ground(195, 196, 13, ROCK);
   ground(197, 200, 12, ROCK);
-  icicles.push({ x: 199, y: 6 });
+  icicle(199, 6);
   flake([201, 9], [202, 9]);
   ground(203, 212, 13, ROCK);
-  icicles.push({ x: 210, y: 8 });
+  icicle(210, 8);
   // The high shelf needs a frozen sprite to climb from.
   enemy('sprite', 208, 12, 1.4, true);
   platform(205, 9, 2, SHELF);
@@ -206,18 +240,14 @@ export function buildLevel(): Level {
   tree(12, [227, 52], [232, 76], [240, 60], [267, 70], [272, 56]);
 
   return {
-    w: W,
-    h: H,
-    tiles,
+    ...done,
+    id: 'trail',
+    sea: null,
+    paved: 263 * TILE,
     start: { x: 3 * TILE, y: 14 * TILE },
-    checkpoints,
     hut: { x: 148 * TILE, y: 13 * TILE },
     gate: { x: 283 * TILE, y: 12 * TILE },
-    flakes,
-    enemies,
-    icicles: icicles.map((i) => ({ x: i.x * TILE + 8, y: i.y * TILE })),
     lessons,
-    trees,
     sections: [
       { id: 'meadow', name: 'Snowy Meadow', x: 0 },
       { id: 'woods', name: 'Evergreen Woods', x: 47 * TILE },
@@ -228,5 +258,164 @@ export function buildLevel(): Level {
     ],
     water: [{ x: 100 * TILE, w: 33 * TILE }],
     cave: { x: 160 * TILE, w: 53 * TILE },
+  };
+}
+
+/** Level 2, The Frozen Sea: from a night shore, over floating ice and past a stuck ship, to a lighthouse at sunrise. */
+function buildSea(): Level {
+  const W = 278;
+  const { fill, ground, platform, flake, enemy, checkpoint, icicle, tree, floe, done } = sketch(W, 18);
+
+  // 1. Moonlit Shore: the first two floating blocks are in water too shallow to hurt.
+  ground(0, 12, 14);
+  ground(13, 17, 13);
+  ground(18, 22, 14);
+  ground(23, 32, 16);
+  ground(33, 47, 14);
+  flake([7, 13], [8, 13]);
+  flake([15, 10]);
+  flake([20, 13]);
+  floe(24, 3, 216, 16, 4.4);
+  floe(28.7, 3, 216, 16, 4.4, 0.5);
+  // From the ground this one is out of reach. From the block, wait for the top.
+  flake([25, 8]);
+  flake([30, 10]);
+  enemy('penguin', 38, 14, 3);
+  flake([36, 13]);
+  platform(41, 12, 3);
+  flake([42, 11]);
+  platform(45, 10, 3);
+  flake([46, 9]);
+  tree(14, [2, 60], [35, 54], [39, 70]);
+
+  // 2. Floating Ice: deep water. Small rises first, then a lift up onto the big berg.
+  checkpoint(46, 14);
+  floe(49.5, 3, 222, 8, 4);
+  flake([53, 11]);
+  floe(55, 3, 218, 12, 4.4, 0.3);
+  flake([56, 10]);
+  floe(60, 3, 222, 10, 4, 0.6);
+  flake([64, 11]);
+  floe(65, 3, 214, 16, 4.6, 0.1);
+  flake([66, 8]);
+  ground(70, 77, 13);
+  enemy('troll', 74, 13, 2.4);
+  platform(74, 10, 3);
+  flake([75, 9]);
+  floe(79.5, 3, 216, 14, 4.4, 0.2);
+  flake([82, 10]);
+  floe(84.5, 3, 212, 18, 5, 0.7);
+  flake([86, 8]);
+  ground(90, 97, 11, ICE);
+  enemy('penguin', 94, 11, 1.6);
+  flake([91, 10]);
+  platform(94, 9, 3, SHELF);
+  flake([95, 8]);
+  ground(98, 100, 13, ICE);
+  flake([99, 10]);
+  tree(13, [71, 50]);
+
+  // 3. Stuck Ship: over the stern, along the deck and up the rigging.
+  ground(101, 151, 14);
+  checkpoint(102, 14);
+  enemy('penguin', 106, 14, 1.6);
+  ground(109, 112, 12);
+  flake([111, 9]);
+  fill(113, 118, 10, 13, HULL);
+  fill(119, 133, 11, 13, HULL);
+  fill(134, 137, 10, 13, HULL);
+  checkpoint(118, 10, true);
+  platform(120, 9, 2);
+  platform(123, 7, 3);
+  platform(120, 5, 3);
+  flake([124, 6], [121, 4]);
+  enemy('troll', 127, 11, 3);
+  platform(129, 9, 2);
+  platform(131, 7, 3);
+  flake([129, 8], [132, 6]);
+  flake([136, 9]);
+  flake([141, 13]);
+  enemy('bear', 146, 14, 2);
+  flake([148, 12]);
+  tree(14, [103, 44], [144, 62], [150, 48]);
+
+  // 4. Blue Cave: inside an iceberg, with the sea underneath.
+  fill(152, 200, 0, 4, ROCK);
+  fill(152, 156, 5, 7, ROCK);
+  ground(152, 160, 14, ROCK);
+  checkpoint(152, 14);
+  flake([155, 13]);
+  flake([158, 11]);
+  floe(162.5, 3, 218, 12, 4.4);
+  icicle(163, 5);
+  flake([164, 9]);
+  flake([166, 10]);
+  floe(167.5, 3, 216, 14, 4.6, 0.5);
+  flake([169, 8]);
+  ground(172, 177, 13, ROCK);
+  enemy('sprite', 175, 12, 1.6);
+  platform(173, 10, 3, SHELF);
+  flake([174, 9]);
+  icicle(177, 5);
+  floe(179, 3, 216, 14, 4.4, 0.25);
+  flake([182, 10]);
+  floe(183.5, 3, 212, 18, 5, 0.75);
+  flake([185, 8]);
+  // The shelf is over the next block, so a high ride on this one is the way up.
+  platform(187, 10, 3, SHELF);
+  flake([188, 9], [189, 9]);
+  floe(188.5, 3, 222, 8, 4, 0.4);
+  ground(193, 200, 13, ROCK);
+  enemy('sprite', 196, 12, 1.6);
+  fill(197, 200, 5, 7, ROCK);
+  icicle(198, 8);
+  flake([198, 12]);
+
+  // 5. Lighthouse Point: smaller blocks, one last lift, and the pier.
+  ground(201, 210, 13);
+  checkpoint(202, 13);
+  enemy('bear', 207, 13, 2);
+  flake([209, 10]);
+  floe(212.5, 3, 216, 12, 4.4);
+  flake([216, 10]);
+  floe(217.5, 2, 214, 14, 4.4, 0.4);
+  flake([218, 9]);
+  floe(221.5, 3, 212, 18, 5, 0.8);
+  flake([223, 8]);
+  floe(226.5, 2.5, 214, 14, 4.4, 0.2);
+  flake([229, 10]);
+  ground(231, 240, 12);
+  enemy('penguin', 236, 12, 3);
+  flake([234, 11]);
+  flake([241, 9], [242, 9]);
+  ground(243, 250, 11);
+  enemy('troll', 247, 11, 2.4);
+  platform(246, 8, 3);
+  flake([247, 7]);
+  flake([251, 8]);
+  ground(253, W - 1, 12);
+  enemy('troll', 259, 12, 3);
+  flake([256, 11], [263, 11]);
+  tree(13, [204, 58]);
+  tree(12, [232, 62], [239, 46]);
+  tree(11, [244, 54]);
+
+  return {
+    ...done,
+    id: 'sea',
+    sea: 15 * TILE + 6,
+    paved: 253 * TILE,
+    start: { x: 3 * TILE, y: 14 * TILE },
+    hut: null,
+    gate: { x: 268 * TILE, y: 12 * TILE },
+    sections: [
+      { id: 'shore', name: 'Moonlit Shore', x: 0 },
+      { id: 'floes', name: 'Floating Ice', x: 46 * TILE },
+      { id: 'ship', name: 'Stuck Ship', x: 100 * TILE },
+      { id: 'berg', name: 'Blue Cave', x: 152 * TILE },
+      { id: 'light', name: 'Lighthouse Point', x: 201 * TILE },
+    ],
+    water: [[23, 10], [48, 22], [78, 12], [161, 11], [178, 15], [211, 20], [241, 2], [251, 2]].map(([x, w]) => ({ x: x * TILE, w: w * TILE })),
+    cave: { x: 152 * TILE, w: 49 * TILE },
   };
 }

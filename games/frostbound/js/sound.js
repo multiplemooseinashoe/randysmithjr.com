@@ -15,6 +15,8 @@ export class Sound {
         this.playing = false;
         this.beat = 0;
         this.nextBeat = 0;
+        this.shift = 0;
+        this.pace = BEAT;
         this.streak = 0;
         this.lastFlake = 0;
         try {
@@ -107,7 +109,9 @@ export class Sound {
         this.playing = on;
         this.level();
     }
-    restart() {
+    /** The second level plays the same tune, lower and slower. */
+    restart(level = 'trail') {
+        [this.shift, this.pace] = level === 'sea' ? [-5, BEAT * 1.22] : [0, BEAT];
         this.beat = 0;
         this.streak = 0;
     }
@@ -129,14 +133,14 @@ export class Sound {
             const t = this.nextBeat;
             const note = TUNE[this.beat % TUNE.length];
             if (note !== '.') {
-                this.tone(hertz(NOTE[note]), t, 1.1, 'triangle', 0.5, undefined, this.music);
-                this.tone(hertz(NOTE[note] + 12), t, 0.5, 'sine', 0.16, undefined, this.music);
+                this.tone(hertz(NOTE[note] + this.shift), t, 1.1, 'triangle', 0.5, undefined, this.music);
+                this.tone(hertz(NOTE[note] + 12 + this.shift), t, 0.5, 'sine', 0.16, undefined, this.music);
             }
             const chord = CHORD[CHORDS[Math.floor(this.beat / 3) % CHORDS.length]];
             const n = this.beat % 3;
-            this.tone(hertz(chord[n] - (n ? 0 : 12)), t, n ? 0.45 : 1.2, 'sine', n ? 0.22 : 0.5, undefined, this.music);
+            this.tone(hertz(chord[n] - (n ? 0 : 12) + this.shift), t, n ? 0.45 : 1.2, 'sine', n ? 0.22 : 0.5, undefined, this.music);
             this.beat++;
-            this.nextBeat += BEAT;
+            this.nextBeat += this.pace;
         }
     }
     tone(freq, at, length, type, loud, to, out = this.effects) {
@@ -219,6 +223,9 @@ export class Sound {
                 return this.tone(700, t, 0.18, 'sine', 0.12, 380);
             case 'return':
                 return this.tone(300, t, 0.2, 'sine', 0.1, 520);
+            case 'splash':
+                this.noise(t, 0.45, 1500, 0.4, 420);
+                return this.tone(240, t, 0.25, 'sine', 0.2, 90);
             case 'icicle':
                 return this.noise(t, 0.2, 4200, 0.25, 1800);
             case 'defeat':

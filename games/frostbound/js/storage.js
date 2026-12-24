@@ -1,5 +1,8 @@
-/** Classic keeps the original key, so nobody's scores are lost. */
-export const SCORE_KEYS = { classic: 'frostbound:v1:highScores', adventure: 'frostbound:v1:adventureScores' };
+/** A board for each level and mode. The first level keeps the original keys, so nobody's scores are lost. */
+export const SCORE_KEYS = {
+    trail: { classic: 'frostbound:v1:highScores', adventure: 'frostbound:v1:adventureScores' },
+    sea: { classic: 'frostbound:v1:seaScores', adventure: 'frostbound:v1:seaAdventureScores' },
+};
 const LIMIT = 10;
 export function rank(a, b) {
     return b.score - a.score || Number(b.completed) - Number(a.completed) || a.seconds - b.seconds;
@@ -11,9 +14,30 @@ function valid(v) {
     const s = v;
     return whole(s.score, 1e6) && whole(s.flakes, 1000) && whole(s.seconds, 1e7) && typeof s.completed === 'boolean' && typeof s.at === 'string' && !Number.isNaN(Date.parse(s.at));
 }
+const OPEN_KEY = 'frostbound:v1:secondLevel';
+/** Whether the second level is open. Anyone who had finished the first one before there was a second gets it too. */
+export function secondLevelOpen(getStore, firstBoards) {
+    if (firstBoards.some((b) => b.list.some((s) => s.completed)))
+        return true;
+    try {
+        return getStore().getItem(OPEN_KEY) === '1';
+    }
+    catch {
+        return false;
+    }
+}
+/** Kept apart from the scores, so clearing those doesn't close it again. */
+export function openSecondLevel(getStore) {
+    try {
+        getStore().setItem(OPEN_KEY, '1');
+    }
+    catch {
+        // It stays open until the page closes.
+    }
+}
 /** The top ten runs. Falls back to this visit only when the browser won't store them. */
 export class Scores {
-    constructor(getStore, key = SCORE_KEYS.classic) {
+    constructor(getStore, key = SCORE_KEYS.trail.classic) {
         this.getStore = getStore;
         this.key = key;
         this.list = [];

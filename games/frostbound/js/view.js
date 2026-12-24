@@ -1,11 +1,12 @@
 import { BLAST, ENDING, TILE, VIEW_H, VIEW_W } from './config.js';
 import { canvas } from './art.js';
 import { isThawing, spriteTurning } from './enemies.js';
-import { aurora, Details, WINDOWS } from './details.js';
+import { aurora, Details } from './details.js';
 import { hash } from './noise.js';
 import { buildGround, dither, Sky } from './scenery.js';
 import { drawCue } from './cues.js';
 import { charging, mark } from './demos.js';
+import { drawFloe, frontWater, daybreak } from './sea.js';
 import { SEAT } from './sidekick.js';
 // 3 by 5 numerals for points, one octal digit per row.
 const DIGITS = { '0': '75557', '1': '26227', '2': '71747', '3': '71317', '4': '55711', '5': '74717', '6': '74757', '7': '71122', '8': '75757', '9': '75717', '+': '02720' };
@@ -23,17 +24,18 @@ export class View {
         this.clock = 0;
         this.lookX = 0;
         this.iris = 0;
+        this.drawn = new Map();
         this.calm = false;
         this.sidekick = null;
         /** Which buttons the prompts show. */
         this.mode = 'keys';
         /** Wearing the crown for finding every snowflake. */
         this.frostCrown = false;
-        /** Seconds since she reached the palace, or -1. */
+        /** Seconds since she reached the gate, or -1. */
         this.ending = -1;
         /** The prompt to show, if any. */
         this.cue = null;
-        /** Called as each palace window lights up. */
+        /** Called as each window at the end lights up. */
         this.onWindow = () => { };
         this.x = 0;
         this.y = 0;
@@ -43,9 +45,13 @@ export class View {
         if (!g)
             throw new Error('This browser can’t draw the game.');
         this.g = g;
-        this.sky = new Sky(level);
-        this.ground = buildGround(level, art);
-        this.details = new Details(level);
+        this.show(level);
+    }
+    /** Changes level. Follow it with a reset. */
+    show(level) {
+        this.level = level;
+        this.here = this.drawn.get(level.id) ?? { sky: new Sky(level), ground: buildGround(level, this.art), details: new Details(level) };
+        this.drawn.set(level.id, this.here);
     }
     /** Jump the camera straight to the player, for a new run or a respawn. */
     snap(run) {
@@ -65,7 +71,7 @@ export class View {
     }
     target(run) {
         const p = run.player;
-        // The ending looks up at the whole palace.
+        // The ending looks up at the whole building.
         if (run.phase === 'entering' || run.phase === 'won')
             return [Math.min(this.level.w * TILE - VIEW_W, this.level.gate.x - VIEW_W / 2), this.level.gate.y - VIEW_H + 24];
         const x = p.x + p.w / 2 - VIEW_W * 0.42 + this.lookX;
@@ -76,13 +82,13 @@ export class View {
         this.clock += dt;
         const p = run.player;
         if (run.phase === 'entering' || run.phase === 'won') {
-            const lit = Details.lit(this.ending);
+            const lit = this.here.details.lit(this.ending);
             this.ending = Math.max(0, this.ending) + dt;
-            const now = Details.lit(this.ending);
-            if (now !== lit && now >= 0 && now < WINDOWS.length)
+            const now = this.here.details.lit(this.ending);
+            if (now !== lit && now >= 0 && now < this.here.details.windows)
                 this.onWindow(now);
         }
-        this.sidekick?.update(p, dt);
+        this.sidekick?.update(p, dt, run.floes);
         this.lookX += ((p.facing > 0 ? 0 : -44) - this.lookX) * Math.min(1, dt * 2);
         const [tx, ty] = this.target(run);
         const glide = this.ending >= 0 ? 1.8 : 9;
@@ -177,6 +183,9 @@ export class View {
             case 'checkpoint':
                 this.burst(24, e.x, e.y, 70, ['#fff3cf', '#e3cd92', '#f3f8fa'], 0.8, 40);
                 break;
+            case 'splash':
+                this.burst(26, e.x, e.y, 110, ['#ffffff', '#c4ebf5', '#4b93bf'], 0.6, 300, 2);
+                break;
             case 'respawn':
                 this.snap(run);
                 this.iris = 1;
@@ -193,16 +202,23 @@ export class View {
         const t = this.clock;
         const X = (this.x = Math.round(this.camX));
         const Y = (this.y = Math.round(this.camY));
-        this.sky.draw(g, X, Y);
+        const { sky, ground, details } = this.here;
+        const sea = this.level.id === 'sea';
+        sky.draw(g, X, Y);
         const gold = run.taken.size === this.level.flakes.length;
-        if (this.ending >= 0)
+        if (this.ending >= 0 && sea)
+            daybreak(g, this.calm ? 3 : t, gold && this.ending > ENDING.spiral);
+        if (this.ending >= 0 && !sea)
             aurora(g, this.calm ? 1 : t, Math.min(1, Math.max(0, (this.ending - ENDING.spiral) / 2.6)), gold);
         if (!this.calm)
             this.snowfall(X, Y, 0.45, 17, 20, '#c4e4ef', 1);
         this.water(X, Y);
-        g.drawImage(this.ground, X, Y, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
+        g.drawImage(ground, X, Y, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
         this.smoke(X, Y);
-        this.details.draw(g, X, Y, t, this.calm);
+        details.draw(g, X, Y, t, this.calm);
+        for (const f of run.floes)
+            if (f.x < X + VIEW_W && f.x + f.w > X)
+                drawFloe(g, f, X, Y);
         const inView = (x, m = 40) => x > X - m && x < X + VIEW_W + m;
         this.level.checkpoints.forEach((c, i) => {
             if ((c.classic || run.adventure) && inView(c.x))
@@ -210,7 +226,7 @@ export class View {
         });
         const gate = this.level.gate;
         if (this.ending >= 0)
-            this.details.palace(g, X, Y, this.ending);
+            details.opened(g, X, Y, this.ending, this.calm);
         if (inView(gate.x, 80))
             for (let i = 0; i < 5; i++) {
                 const a = t * 0.7 + i * 1.3;
@@ -249,8 +265,9 @@ export class View {
         if (this.sidekick && p.riding)
             this.companion(this.sidekick);
         g.restore();
+        frontWater(g, this.level, run.floes, X, Y, this.calm ? 0 : t);
         if (this.ending >= 0)
-            this.details.spiral(g, this.art, X, Y, this.ending, run.taken.size, gold);
+            details.spiral(g, this.art, X, Y, this.ending, run.taken.size, gold);
         if (p.charge > 0.08)
             charging(g, Math.round(p.x + p.w / 2 + p.facing * 13 - X), Math.round(p.y + 8 - Y), p.charge / BLAST.charge, this.calm ? 0 : t);
         for (const b of run.bolts) {
@@ -342,7 +359,7 @@ export class View {
     }
     smoke(X, Y) {
         const h = this.level.hut;
-        if (h.x < X - 100 || h.x > X + VIEW_W + 40)
+        if (!h || h.x < X - 100 || h.x > X + VIEW_W + 40)
             return;
         for (let i = 0; i < 5; i++) {
             const life = (this.clock * 0.35 + i / 5) % 1;
@@ -443,7 +460,7 @@ export class View {
         const p = run.player;
         const a = this.frostCrown ? this.art.princessFrost : this.art.princess;
         // A faint reflection when she's on the ice.
-        if (p.grounded && !p.perched && this.details.iceAt(p.x + p.w / 2, p.y + p.h))
+        if (p.grounded && !p.perched && p.floe < 0 && this.here.details.iceAt(p.x + p.w / 2, p.y + p.h))
             this.reflect(a.idle[0], p.facing, p.x + p.w / 2 + p.facing * 3, p.y + p.h);
         if (p.invulnerable > 0 && run.phase === 'running' && Math.floor(p.invulnerable * 14) % 2)
             return;

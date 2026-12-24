@@ -33,6 +33,8 @@ interface Leader {
   grounded: boolean;
   facing: 1 | -1;
   riding: boolean;
+  /** The floating block she's on, or -1. */
+  floe: number;
   vx: number;
   stride: number;
 }
@@ -41,7 +43,12 @@ interface Step {
   feet: number;
   grounded: boolean;
   facing: 1 | -1;
+  floe: number;
+  /** Where her feet were, and the blocks this part of her jump bends toward, since they'll have moved by the time it's retraced. */
+  was: number;
+  bends: { floe: number; y: number; share: number }[];
 }
+type Block = { x: number; y: number; w: number };
 
 /** How far behind each one likes to be, in pixels along the path. */
 const GAPS: Record<SidekickKind, number> = { dog: 23, cheetah: 27, moose: 26, bison: 25, bat: 23 };
@@ -73,6 +80,11 @@ export class Sidekick {
   /** Her footsteps, oldest first. Retracing them means it can go anywhere she can. */
   private trail: Step[] = [];
 
+  /** The floating block it's on, or -1, and where they all are now. */
+  private floe = -1;
+  private floes: readonly Block[] = [];
+  private left: Step['bends'][number] | null = null;
+
   private readonly gap: number;
   readonly flies: boolean;
 
@@ -90,6 +102,7 @@ export class Sidekick {
     this.moving = false;
     this.trail = [];
     this.flip = 0;
+    this.floe = p.floe;
   }
 
   /** Every second to fourth good jump turns into a backflip. */
@@ -103,7 +116,8 @@ export class Sidekick {
     if (this.flip >= 1) this.flip = 0;
   }
 
-  update(p: Leader, dt: number) {
+  update(p: Leader, dt: number, floes: readonly Block[] = []) {
+    this.floes = floes;
     if (p.riding) {
       this.x = p.x + p.w / 2;
       this.feet = p.y + p.h - (this.flies ? 22 : 0);
@@ -114,14 +128,24 @@ export class Sidekick {
       this.idle = 0;
       this.trail = [];
       this.flip = 0;
+      this.floe = p.floe;
       return;
     }
     if (this.flies) return this.fly(p, dt);
+    // A floating block takes along whoever is on it, and the footsteps she left there.
+    if (this.floe >= 0) this.feet = floes[this.floe].y;
+    for (const s of this.trail) {
+      if (s.floe >= 0) s.feet = floes[s.floe].y;
+      else if (s.bends.length) s.feet = s.was + s.bends.reduce((sum, b) => sum + (floes[b.floe].y - b.y) * b.share, 0);
+    }
     const GAP = this.gap;
-    const here: Step = { x: p.x + p.w / 2, feet: p.y + p.h, grounded: p.grounded, facing: p.facing };
+    const here: Step = { x: p.x + p.w / 2, feet: p.y + p.h, grounded: p.grounded, facing: p.facing, floe: p.floe, was: p.y + p.h, bends: [] };
     const last = this.trail[this.trail.length - 1];
-    if (!last || last.x !== here.x || last.feet !== here.feet) this.trail.push(here);
-    else last.grounded = here.grounded;
+    if (!last || last.x !== here.x || Math.abs(last.feet - here.feet) > 0.01) {
+      this.trail.push(here);
+      this.bend(here, last);
+    }
+    else [last.grounded, last.floe] = [here.grounded, here.floe];
 
     const near = Math.abs(here.x - this.x) < GAP;
     const level = Math.abs(here.feet - this.feet) < 1;
@@ -158,6 +182,7 @@ export class Sidekick {
       this.x = next.x;
       this.feet = next.feet;
       this.grounded = next.grounded;
+      this.floe = next.floe;
       this.trail.shift();
       behind -= d;
       budget -= d;
@@ -180,9 +205,31 @@ export class Sidekick {
     this.stride += Math.abs(moved);
   }
 
+  /** Notes the block she just left or landed on, so its own jump starts and ends where that block is by then. */
+  private bend(here: Step, last?: Step) {
+    if (last && last.floe >= 0 && !here.grounded) this.left = { floe: last.floe, y: this.floes[last.floe].y, share: 1 };
+    if (here.grounded) {
+      this.left = null;
+      if (here.floe < 0) return;
+      let n = this.trail.length - 1;
+      while (n > 0 && !this.trail[n - 1].grounded) n--;
+      const jump = this.trail.slice(n, -1);
+      jump.forEach((s, i) => s.bends.push({ floe: here.floe, y: here.feet, share: (i + 1) / (jump.length + 1) }));
+    } else if (this.left && this.left.share > 0) {
+      here.bends.push({ ...this.left });
+      this.left.share -= 0.04;
+    }
+  }
+
+  /** Something to stand on here at its own height, with nothing in the way. */
+  private footing(x: number): boolean {
+    if (this.floes.some((f) => x > f.x && x < f.x + f.w && Math.abs(f.y - this.feet) < 1.5)) return true;
+    return floorAt(this.level, x, this.feet + 2) && !solidAt(this.level, x, this.feet - 4);
+  }
+
   private openGround(to: number): boolean {
     const dir = to > this.x ? 1 : -1;
-    for (let x = this.x; (to - x) * dir > 0; x += dir * 8) if (!floorAt(this.level, x, this.feet + 2) || solidAt(this.level, x, this.feet - 4)) return false;
+    for (let x = this.x; (to - x) * dir > 0; x += dir * 8) if (!this.footing(x)) return false;
     return true;
   }
 
@@ -191,7 +238,7 @@ export class Sidekick {
     const side = dx || -facing;
     for (const dir of side > 0 ? ([1, -1] as const) : ([-1, 1] as const)) {
       const ahead = this.x + dir * 9;
-      if (!floorAt(this.level, ahead, this.feet + 2) || solidAt(this.level, ahead, this.feet - 4) || ahead < 0) continue;
+      if (!this.footing(ahead) || ahead < 0) continue;
       this.x += dir * 55 * dt;
       this.stride += 55 * dt;
       this.moving = true;

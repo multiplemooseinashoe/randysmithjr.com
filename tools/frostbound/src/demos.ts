@@ -3,8 +3,8 @@
 import type { Art, Sprite } from './art.js';
 import type { Mode } from './input.js';
 
-export type DemoId = 'move' | 'jump' | 'wand' | 'perch' | 'blast' | 'ride' | 'troll' | 'ice' | 'hut' | 'icicle' | 'sprite' | 'bear';
-export const DEMOS: DemoId[] = ['move', 'jump', 'wand', 'perch', 'blast', 'ride', 'hut', 'troll', 'ice', 'icicle', 'sprite', 'bear'];
+export type DemoId = 'move' | 'jump' | 'wand' | 'perch' | 'blast' | 'ride' | 'troll' | 'floe' | 'ice' | 'hut' | 'icicle' | 'sprite' | 'bear';
+export const DEMOS: DemoId[] = ['move', 'jump', 'wand', 'perch', 'blast', 'ride', 'hut', 'troll', 'ice', 'floe', 'icicle', 'sprite', 'bear'];
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -20,6 +20,7 @@ const BOARDS: Record<DemoId, { h: number; loop: number; still: number }> = {
   ride: { h: 58, loop: 3.4, still: 1 },
   troll: { h: 34, loop: 2.8, still: 1.2 },
   ice: { h: 40, loop: 2.8, still: 1.6 },
+  floe: { h: 58, loop: 3.6, still: 0.9 },
   hut: { h: 40, loop: 3, still: 2 },
   icicle: { h: 40, loop: 2.8, still: 1 },
   sprite: { h: 40, loop: 3, still: 0.75 },
@@ -218,6 +219,29 @@ function scene(g: Ctx, art: Art, demo: DemoId, t: number, mode: Mode) {
       }
       if (k < 0.35) run(x, 30);
       else put(g, k < 1 ? p.fall : p.idle[0], x, 30);
+      return;
+    }
+    case 'floe': {
+      const top = (at: number) => 41 - Math.sin((at / 3.6) * Math.PI * 2) * 6;
+      const y = Math.round(top(t));
+      g.fillStyle = '#8fd3e8';
+      g.fillRect(14, y, 30, 30);
+      g.fillStyle = '#5fb0d2';
+      g.fillRect(41, y, 3, 30);
+      g.fillStyle = '#f3f8fa';
+      g.fillRect(14, y, 30, 4);
+      const k = (t - 0.8) / 0.75;
+      const air = k > 0 && k < 1;
+      const feet = air ? top(0.8) + (top(1.55) - top(0.8)) * k - Math.sin(k * Math.PI) * 8 : y;
+      if (t < 1.15) put(g, art.flake[0], 41, 13);
+      else if (t < 1.7) shards(g, 41, 8, (t - 1.15) * 0.6);
+      put(g, air ? (k < 0.5 ? p.jump : p.fall) : p.idle[Math.floor(t * 2) % 2], 28, feet + 1);
+      g.globalAlpha = 0.8;
+      g.fillStyle = '#23507c';
+      g.fillRect(0, 51, W, 7);
+      g.globalAlpha = 1;
+      g.fillStyle = '#c4ebf5';
+      for (let x = 0; x < W; x++) g.fillRect(x, 50 + Math.round(Math.sin(x / 4 + t * 3.5)), 1, 1);
       return;
     }
     case 'hut': {

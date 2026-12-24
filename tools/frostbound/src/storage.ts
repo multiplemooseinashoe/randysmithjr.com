@@ -6,8 +6,11 @@ export interface HighScore {
   at: string;
 }
 
-/** Classic keeps the original key, so nobody's scores are lost. */
-export const SCORE_KEYS = { classic: 'frostbound:v1:highScores', adventure: 'frostbound:v1:adventureScores' };
+/** A board for each level and mode. The first level keeps the original keys, so nobody's scores are lost. */
+export const SCORE_KEYS = {
+  trail: { classic: 'frostbound:v1:highScores', adventure: 'frostbound:v1:adventureScores' },
+  sea: { classic: 'frostbound:v1:seaScores', adventure: 'frostbound:v1:seaAdventureScores' },
+};
 const LIMIT = 10;
 
 export function rank(a: HighScore, b: HighScore): number {
@@ -22,6 +25,25 @@ function valid(v: unknown): v is HighScore {
   return whole(s.score, 1e6) && whole(s.flakes, 1000) && whole(s.seconds, 1e7) && typeof s.completed === 'boolean' && typeof s.at === 'string' && !Number.isNaN(Date.parse(s.at));
 }
 
+const OPEN_KEY = 'frostbound:v1:secondLevel';
+/** Whether the second level is open. Anyone who had finished the first one before there was a second gets it too. */
+export function secondLevelOpen(getStore: () => Store, firstBoards: Scores[]): boolean {
+  if (firstBoards.some((b) => b.list.some((s) => s.completed))) return true;
+  try {
+    return getStore().getItem(OPEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+/** Kept apart from the scores, so clearing those doesn't close it again. */
+export function openSecondLevel(getStore: () => Store) {
+  try {
+    getStore().setItem(OPEN_KEY, '1');
+  } catch {
+    // It stays open until the page closes.
+  }
+}
+
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /** The top ten runs. Falls back to this visit only when the browser won't store them. */
@@ -29,7 +51,7 @@ export class Scores {
   list: HighScore[] = [];
   persistent = true;
 
-  constructor(private readonly getStore: () => Store, private readonly key: string = SCORE_KEYS.classic) {
+  constructor(private readonly getStore: () => Store, private readonly key: string = SCORE_KEYS.trail.classic) {
     try {
       const raw = getStore().getItem(this.key);
       // Touch the store with a write too: private windows can allow reads only.

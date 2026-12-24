@@ -19,6 +19,8 @@ export class Cues {
   /** Call after every step, before the run's events are cleared. */
   update(run: Run): void {
     const { level, player: p } = run;
+    // Only the first level teaches.
+    if (!level.lessons) return;
     const { step, penguin, flake, icicle, ride } = level.lessons;
     const x = centre(p);
     const feet = p.y + p.h;
@@ -37,7 +39,7 @@ export class Cues {
 
   private pick(run: Run, x: number, feet: number, penguin: Enemy, iceX: number): CueId | null {
     const has = (c: CueId) => this.done.has(c);
-    const { step, ride } = run.level.lessons;
+    const { step, ride } = run.level.lessons!;
     const p = run.player;
     if (!has('move')) return 'move';
     if (!has('jump') && x > step.x - 60 && x < step.x + 4) return 'jump';
@@ -74,6 +76,7 @@ function hop(g: Ctx, X: number, Y: number, from: [number, number], to: [number, 
 /** Draws the prompt over her head, and the path to jump when there is one. */
 export function drawCue(g: Ctx, art: Art, cue: CueId, run: Run, X: number, Y: number, t: number, mode: Mode, calm: boolean) {
   const p = run.player;
+  if (!run.level.lessons) return;
   const { step, penguin, flake } = run.level.lessons;
   if (cue === 'jump') hop(g, X, Y, [step.x - 20, step.y + TILE - 9], [step.x + 12, step.y - 9], 20, t, calm);
   if (cue === 'climb') {
