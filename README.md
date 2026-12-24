@@ -28,6 +28,7 @@ Push to `main`. GitHub Pages serves the repo root (Settings > Pages > Deploy fro
 - `places/` is Everywhere I've Lived: nine SVG maps in `places/maps/`, each 2 km square, 1000 units wide, north up. Entries 05 and 07 share `glover-park.svg`. Frames are centered on public place labels. Never add dates, addresses or the current neighborhood. The home page shows three unlabeled crops, `img/places-*.svg`.
 - `panorama/` is The Front Range from City Park. `panorama.js` draws the labels, compass and cross-sections over the terrain drawing.
   - `museum/` is The Front Range from the Museum, from the west side of the Denver Museum of Nature & Science. It uses the same script, styles and data folder, and adds the trees and buildings in front of the range.
+  - `glasgow/` is Glasgow from the University Tower, a full circle. It uses the same script with its own settings (`<script id="scene">` in each page) and its own sentences in `glasgow/words.js`. The drawing is in 30 degree pieces in `data/glasgow-tower/`, with one file per sightline in `lines/`. `data/glasgow-sources.json` has the datasets, dates and checks.
   - `data/` has one `.json` (skyline, summits, sightlines, outlines of hidden ranges) and one `.svg` (the drawing) per viewpoint. `prints/` has low-resolution watermarked previews only, as PDFs and framed mockups. The prints are for sale: never commit the clean files or the script that makes them. `index.html`, `data/` and `prints/` are generated, so change `tools/panorama/` instead.
   - `data/sources.json` lists the datasets, dates and settings. The numbers in it are typed by hand; update it after a rebuild.
 - `tools/panorama/` makes the panorama. It needs Python with numpy, numba, pyproj, rasterio, shapely and pillow. The terrain is about 4 GB and stays out of the repo.
@@ -36,6 +37,7 @@ Push to `main`. GitHub Pages serves the repo root (Settings > Pages > Deploy fro
   3. `python3 surface.py DEM_FOLDER` saves the laser points for the museum views, `python3 buildings.py DEM_FOLDER` gets the building outlines, and `surface.py` again draws both (these also need laspy, lazrs and pyarrow).
   4. `python3 build.py DEM_FOLDER NAMES_FILE` writes `panorama/data/`, then `python3 make_page.py` writes both pages.
   - `viewpoints.json` sets where each view stands: `back` is how far behind home plate. `labels.json` lists the peaks that get a permanent label.
+- `tools/panorama/glasgow/` makes the Glasgow data and page. `glasgow.py` holds the eye position and the sightline math. Run in this order: `region`, `cop`, `os50`, `city`, `mid`, `names`, `infra`, `ids`, `vis`, `solids`, `land`, `marks`, `draw`, `city_draw`, `targets`, `scene`, then `page.py` and `pictures.py`. Intermediate files are several GB and land in the folder you run from. `second.py` compares the skyline with the radar survey. To change wording or label lists, only `page.py` is needed.
 - `404.html` is shown for any missing page.
 - `CNAME` holds the custom domain. Keep it.
 

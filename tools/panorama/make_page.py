@@ -28,17 +28,21 @@ def diamond():
 
 
 t = open(f'{HERE}/page.html').read()
+# What kind of view this is. panorama.js reads it; the Glasgow page has its own.
+SCENE = {'from': 180, 'to': 360, 'wrap': False, 'units': 'feet', 'high': 2.6, 'low': -.6, 'unit': [100, 300], 'spans': [180, 90, 60, 30], 'least': 20, 'relief': True, 'start': {'bearing': [271, 256], 'span': [60, 30]},
+         'whole': 'Whole range', 'ask': {'id': 205084, 'name': 'Grays Peak'}, 'also': {'204716': 'mount evans mt blue sky mt evans'}}
 n = {k: str(len(seen(k))) for k in V}; about = lambda k: f'about {round(int(n[k]), -1)}'     # what a tree covers is only roughly known
 PAGES = [dict(
-    views=['city-park', 'city-park-home-plate'], PATH='', SITE='../', HERE='', PLACE='diamond', TITLE='The Front Range from City Park', ABOUT='A labeled drawing of the mountains you can see from City Park in Denver, and why you can’t see the others.',
-    SOCIAL='panorama-social.png', SOCIALALT='Drawing of the Front Range with Mount Blue Sky and its neighbors labeled', OTHERHREF='museum/', OTHER='From the museum', INSET=diamond(), TOWN='', PRINTALT='The City Park panorama',
+    views=['city-park', 'city-park-home-plate'], scene={'inset': 'The diamond from above', 'also_try': {'peak': 204979, 'view': 'city-park-home-plate', 'button': 'Show me from home plate',
+        'text': 'You can see Longs Peak from the top of the seats. Walk 85 feet down to home plate and it’s gone.'}}, PATH='', SITE='../', HERE='', TITLE='The Front Range from City Park', ABOUT='A labeled drawing of the mountains you can see from City Park in Denver, and why you can’t see the others.',
+    SOCIAL='panorama-social.png', SOCIALALT='Drawing of the Front Range with Mount Blue Sky and its neighbors labeled', OTHERS='<a href="museum/">From the museum</a><a href="glasgow/">Glasgow</a>', INSET=diamond(), TOWN='', PRINTALT='The City Park panorama',
     DISCLOSE='This drawing models the terrain. Buildings, trees, weather and haze can change what you see.', CHECK='''<p>I checked the skyline against a second survey, made by radar satellite. Beyond the first three miles, the two agree to about a hundredth of a degree across most of the view.</p>''', SUBJECT='Front%20Range%20print',
     INTRO=f'<p>From the top of the seats at City Park, the terrain model puts {n["city-park"]} summits in view. Walk 85 feet down to home plate and only {n["city-park-home-plate"]} remain.</p><p>I wanted to know where the other mountains went.</p>', FOOT='',
     SPOT='''<p>The view is from the top of the seats behind home plate at the City Park diamond, about 85 feet back from the plate and 9 feet above it. The bank that holds the seats is what blocks Longs Peak and most of the mountains north of west when you stand at the plate. It’s the same field that’s in <a href="{{SITE}}diamonds/?field=city-park">Baseball in Denver</a>.</p>''',
     NEAR='''<p>The nearest 1,000 feet come from a finer laser survey, with a height every 3 feet. The bank is small enough that the coarser terrain blurs it. In the finer survey its top reaches 2.6° above level toward Longs Peak, and Longs Peak only reaches 1.6°.</p>'''),
   dict(
-    views=['museum-terrace', 'museum-ground'], PATH='museum/', SITE='../../', HERE='../', PLACE='museum', TITLE='The Front Range from the Museum', ABOUT='A labeled drawing of the mountains from the west side of the Denver Museum of Nature & Science, with the trees and downtown buildings in front of them.',
-    SOCIAL='panorama-museum-social.png', SOCIALALT='Drawing of the Front Range behind the downtown Denver skyline, with the peaks labeled', OTHERHREF='../', OTHER='From the ballfield', INSET=section(), TOWN='<label><input type="checkbox" id="town" checked>Trees and buildings</label>', PRINTALT='The museum panorama',
+    views=['museum-terrace', 'museum-ground'], scene={'inset': 'The museum from the side'}, PATH='museum/', SITE='../../', HERE='../', TITLE='The Front Range from the Museum', ABOUT='A labeled drawing of the mountains from the west side of the Denver Museum of Nature & Science, with the trees and downtown buildings in front of them.',
+    SOCIAL='panorama-museum-social.png', SOCIALALT='Drawing of the Front Range behind the downtown Denver skyline, with the peaks labeled', OTHERS='<a href="../">From the ballfield</a><a href="../glasgow/">Glasgow</a>', INSET=section(), TOWN='<label><input type="checkbox" id="town" checked>Trees and buildings</label>', PRINTALT='The museum panorama',
     DISCLOSE='The trees are as they stood in 2020. Weather and haze can change what you see.', CHECK='''<p>I checked the version of this skyline from the City Park ballfield, about 1,100 feet away, against a second survey, made by radar satellite. Beyond the first three miles, the two agree to about a hundredth of a degree across most of the view.</p>''', SUBJECT='Front%20Range%20museum%20print',
     INTRO=f'<p>From the fourth-floor terrace of the museum in City Park, {about("museum-terrace")} summits clear the trees and the downtown skyline. Take the elevator down to ground level and {about("museum-ground")} do.</p>',
     FOOT='<p>Buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, by way of Overture Maps, downloaded December 23, 2026.</p>\n<p>This is my own project. The Denver Museum of Nature &amp; Science isn’t involved in it.</p>\n',
@@ -55,7 +59,7 @@ for g in PAGES:
     ids = [p['id'] for p in peaks]; ids += [p['id'] for x in order for p in json.load(open(f'{P}/data/{v}.json'))['peaks'] if (p['n'], ) == (x.partition('|')[0], ) and x.partition('|')[2] in p['c'] and p['k'] in ('skyline', 'visible') and p['id'] not in ids and 't' in p]
     opts = ''.join(f'<button type="button" data-view="{k}" aria-pressed="{str(not i).lower()}">{escape(V[k]["short"])}</button>' for i, k in enumerate(g['views']))
     h = t
-    for k, x in (dict(g, ROWS=rows, OPTIONS=opts, NAMES=json.dumps(ids), VIEW=v) | dict(SITE=g['SITE'])).items():
-        if k not in ('views', 'SITE', 'HERE'): h = h.replace('{{' + k + '}}', escape(x) if k == 'ABOUT' else x)
+    for k, x in (dict(g, ROWS=rows, OPTIONS=opts, NAMES=json.dumps(ids), SCENE=json.dumps(SCENE | {'views': g['views']} | g['scene'], ensure_ascii=False), VIEW=v) | dict(SITE=g['SITE'])).items():
+        if k not in ('views', 'scene', 'SITE', 'HERE'): h = h.replace('{{' + k + '}}', escape(x) if k == 'ABOUT' else x)
     h = h.replace('{{SITE}}', g['SITE']).replace('{{HERE}}', g['HERE']); assert '{{' not in h
     os.makedirs(f'{P}/{g["PATH"]}', exist_ok=True); open(f'{P}/{g["PATH"]}index.html', 'w').write(h)

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glasgow from the University Tower</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A labeled drawing of everything you could see from the tip of the University of Glasgow’s tower, from the tenements below it to the hills around the city.">
+<link rel="canonical" href="https://randysmithjr.com/panorama/glasgow/">
+<meta property="og:title" content="Glasgow from the University Tower">
+<meta property="og:description" content="Can you see Ben Lomond from the top of the University of Glasgow?">
+<meta property="og:url" content="https://randysmithjr.com/panorama/glasgow/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://randysmithjr.com/img/panorama-glasgow-social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Drawing of the hills north of Glasgow over the roofs of the West End, with Ben Lomond labeled">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&amp;family=Overpass+Mono:wght@400;600&amp;family=Source+Serif+4:ital,wght@0,600;1,400&amp;display=swap">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../panorama.css">
+</head>
+<body data-here="../" class="round">
+<header class="bar">
+<nav aria-label="Main"><a href="../../">Randy Smith</a></nav>
+<div class="acts"><a href="#print">The 36 × 12 print</a><a href="#method">How this works</a><a href="../">City Park</a><a href="../museum/">Denver museum</a></div>
+<h1>Glasgow from the University Tower</h1>
+<div class="pano-intro"><p>I used to live in Kelvinbridge and Kelvindale. I wanted to know how much of Scotland you could see from the top of the university tower.</p>
+<p>Can you see Ben Lomond from the top of the University of Glasgow?</p>
+<p class="js first" hidden><button type="button" class="link" data-go="ben-lomond">Find Ben Lomond</button><button type="button" class="link" data-face="190" data-phone="196">Turn towards the Clyde</button></p></div>
+<figure class="park tower"><svg viewBox="-38 -6 98 97" role="img" aria-label="The University of Glasgow’s bell tower from the side. A dot marks the eye of this drawing, at the tip of the spire."><path d="M-34 84.7V69.7L-31 61.7H-7M34 84.7V69.7L31 61.7H7M-34 69.7H-7M34 69.7H7M-30 80.7v-6h2v6zM-30 68.7v-3l1 -1.6l1 1.6v3M-24 80.7v-6h2v6zM-24 68.7v-3l1 -1.6l1 1.6v3M-18 80.7v-6h2v6zM-18 68.7v-3l1 -1.6l1 1.6v3M-12 80.7v-6h2v6zM-12 68.7v-3l1 -1.6l1 1.6v3M10 80.7v-6h2v6zM10 68.7v-3l1 -1.6l1 1.6v3M16 80.7v-6h2v6zM16 68.7v-3l1 -1.6l1 1.6v3M22 80.7v-6h2v6zM22 68.7v-3l1 -1.6l1 1.6v3M28 80.7v-6h2v6zM28 68.7v-3l1 -1.6l1 1.6v3"/><path d="M-7 84.7V32.7H7V84.7M-7 50.7H7M-7 66.7H7M-7 34.7H7"/><path d="M-4.2 47.7V37.7q1 -2.4 2 0V47.7zM-1 47.7V37.7q1 -2.4 2 0V47.7zM2.2 47.7V37.7q1 -2.4 2 0V47.7zM-2.9000000000000004 62.7V55.7q.7 -1.6 1.4 0V62.7zM1.5000000000000002 62.7V55.7q.7 -1.6 1.4 0V62.7z"/><path d="M-7.4 33.7V24.7L-6.3 17.7L-5.199999999999999 24.7V33.7M5.199999999999999 33.7V24.7L6.3 17.7L7.4 24.7V33.7"/><path d="M-4.6 32.7L-3 13.7L-1.2 9.7L0 0.0L1.2 9.7L3 13.7L4.6 32.7M-3 13.7H3M0 32.7V9.7"/><path class="tick" d="M-38 84.7H46M40 84.7V0.0M37.5 0.0h5M37.5 84.7h5"/><circle class="you" cy="0.0" r="2.6"/><text x="43" y="43.7">84.7 m</text></svg><figcaption>Virtual view from the spire tip</figcaption></figure>
+</header>
+<div class="stage" id="stage" tabindex="0" role="region" aria-label="Panorama of Glasgow and the hills around it, all the way round. Use the left and right arrow keys to look around." aria-describedby="sum">
+<div class="range" id="range">
+<div class="art" id="art"><img src="../data/glasgow-tower.svg" alt="The view north over the roofs of the West End, with Duncolm, Ben Lomond, Dumgoyne and Earl’s Seat on the skyline"></div>
+<div class="ground"></div>
+<svg id="over"></svg>
+</div>
+</div>
+<p id="sum" class="quiet"></p>
+<div class="under js" hidden><p class="read" id="read"></p><p class="dashes" id="dashes" hidden><svg width="44" height="16" aria-hidden="true"><path d="M0 0H44V16H0Z" fill="#37594d"/><path d="M3 10l6-4 6 3 8-5 7 6 5-3 6 3" fill="none" stroke="#f5f2e8" stroke-width="1.3" stroke-dasharray="4 3"/></svg>Dashed lines are ranges hidden behind closer ground.</p>
+<div class="sets jumps" role="group" aria-label="Turn towards"><button type="button" class="link" data-face="340">Towards the Highlands</button><button type="button" class="link" data-face="55">West End</button><button type="button" class="link" data-face="110">City centre</button><button type="button" class="link" data-face="190" data-phone="196">Along the Clyde</button><button type="button" class="link" data-face="245">Downriver</button></div>
+<div class="sets">
+<div role="group" aria-label="Look around"><button type="button" class="link sign" data-span="out" aria-label="Zoom out">−</button><button type="button" class="link sign" data-span="in" aria-label="Zoom in">+</button><button type="button" class="link" id="whole">Full circle</button></div>
+<div role="group" aria-label="Appearance"><label><input type="checkbox" id="town" checked>Trees and buildings</label><label><input type="checkbox" id="true" checked>True proportions</label><label><input type="checkbox" id="ghost">Hidden terrain</label><label><input type="checkbox" id="labels" checked>Names</label></div>
+<div role="group" aria-label="Share"><button type="button" class="link" id="copy">Copy link</button><button type="button" class="link" id="reset">Reset</button></div>
+</div></div>
+<main>
+<div class="pick js" id="pick" hidden><div id="peak"></div><div id="say"></div><div id="why" hidden></div></div>
+<p id="live" class="quiet" role="status"></p>
+<p class="model">A virtual view from the spire tip, 127 metres above sea level. It’s a model, not a place you can stand. The trees and buildings are as they stood in April 2021. Weather, haze and anything built since can change what you’d see. Elevations and sightlines are approximate. <span id="scale">Heights and widths are at the same scale.</span></p>
+<section id="peaks">
+<h2>Find a hill or landmark</h2>
+<div class="find js" hidden><label>Name <input type="search" id="q" autocomplete="off" spellcheck="false"></label><label>Show <select id="kind"><option value="all">All of them</option><option value="seen">Visible from here</option><option value="frame">In this frame</option><option value="not">Hidden or uncertain</option></select></label><p id="count"></p></div>
+<p class="seen js" id="seen" hidden></p>
+<ol class="list" id="list">
+<li><div class="row"><b>Ben Lomond</b><span>974 m</span><small>25.8 miles, 329.0°</small></div></li>
+<li><div class="row"><b>Dumgoyne</b><span>435 m</span><small>10.2 miles, 348.5°</small></div></li>
+<li><div class="row"><b>Earl’s Seat</b><span>578 m</span><small>10.7 miles, 358.4°</small></div></li>
+<li><div class="row"><b>Glasgow Tower</b><span>landmark</span><small>0.9 miles, 199.3°</small></div></li>
+<li><div class="row"><b>OVO Hydro</b><span>landmark</span><small>0.8 miles, 170.2°</small></div></li>
+<li><div class="row"><b>Glasgow Cathedral</b><span>landmark</span><small>2.2 miles, 104.9°</small></div></li>
+<li><div class="row"><b>Tinto</b><span>711 m</span><small>31.2 miles, 128.1°</small></div></li>
+<li><div class="row"><b>Goat Fell</b><span>874 m</span><small>39.1 miles, 244.7°</small></div></li>
+<li><div class="row"><b>University Library</b><span>landmark</span><small>250 metres, 359.1°</small></div></li>
+<li><div class="row"><b>Kelvinbridge</b><span>district</span><small>690 metres, 56.7°</small></div></li>
+<li><div class="row"><b>Kelvindale</b><span>district</span><small>1.4 miles, 329.6°</small></div></li>
+<li><div class="row"><b>Ben More</b><span>1,174 m</span><small>36.9 miles, 344.9°</small></div></li>
+<li><div class="row"><b>An Caisteal</b><span>995 m</span><small>34.9 miles, 338.3°</small></div></li>
+<li><div class="row"><b>Duncolm</b><span>401 m</span><small>9.1 miles, 316.1°</small></div></li>
+<li><div class="row"><b>Holehead</b><span>550 m</span><small>10.4 miles, 15.0°</small></div></li>
+<li><div class="row"><b>Finnieston Crane</b><span>landmark</span><small>0.9 miles, 170.4°</small></div></li>
+<li><div class="row"><b>SEC Armadillo</b><span>landmark</span><small>0.8 miles, 177.6°</small></div></li>
+<li><div class="row"><b>Kelvingrove Art Gallery and Museum</b><span>landmark</span><small>280 metres, 202.7°</small></div></li>
+<li><div class="row"><b>Kelvin Hall</b><span>landmark</span><small>370 metres, 228.2°</small></div></li>
+<li><div class="row"><b>City Chambers</b><span>landmark</span><small>1.7 miles, 114.2°</small></div></li>
+<li><div class="row"><b>177 Bothwell Street</b><span>landmark</span><small>1.1 miles, 126.6°</small></div></li>
+<li><div class="row"><b>Met Tower</b><span>landmark</span><small>1.7 miles, 111.0°</small></div></li>
+<li><div class="row"><b>Riverside Museum</b><span>landmark</span><small>0.9 miles, 239.7°</small></div></li>
+<li><div class="row"><b>Queen Elizabeth University Hospital</b><span>landmark</span><small>2.2 miles, 252.9°</small></div></li>
+<li><div class="row"><b>Titan Crane</b><span>landmark</span><small>5.0 miles, 291.3°</small></div></li>
+<li><div class="row"><b>Ibrox Stadium</b><span>landmark</span><small>1.5 miles, 213.0°</small></div></li>
+<li><div class="row"><b>Trinity College towers</b><span>landmark</span><small>830 metres, 114.0°</small></div></li>
+<li><div class="row"><b>Mitchell Library</b><span>landmark</span><small>0.7 miles, 123.3°</small></div></li>
+<li><div class="row"><b>Hill of Stake</b><span>522 m</span><small>18.5 miles, 261.2°</small></div></li>
+<li><div class="row"><b>Misty Law</b><span>510 m</span><small>17.2 miles, 258.5°</small></div></li>
+</ol>
+<button type="button" class="link" id="more" hidden></button>
+</section>
+<section id="print">
+<h2>The 36 × 12 print</h2>
+<figure><img src="../prints/glasgow-tower-framed.webp" width="1600" height="780" loading="lazy" alt="The Glasgow panorama as two long bands, one looking north and one looking south, in a thin dark frame with a cream mat"><figcaption class="caption">A mockup, not a photograph. The watermark isn’t on the finished print. The top band looks north and the bottom band looks south.</figcaption></figure>
+<p class="buy"><a href="mailto:multiplemooseinashoe@gmail.com?subject=Glasgow%20panorama%20print">Interested in a print?</a><a href="../prints/glasgow-tower.pdf">See the whole sheet (PDF)</a></p>
+</section>
+<section id="method" class="split">
+<h2>How this works</h2>
+<div><p>The university gives the tower’s height as 84.7 metres. The ground at its foot is 42 metres above sea level, so the tip is at 126.7. That’s the height of the eye in this drawing, with nothing added for a person standing there. The laser survey of the city caught the tip at 127.1 metres, which agrees to within half a metre.</p>
+<p>This is the gothic bell tower on Gilmorehill. The Glasgow Tower, by the river at the Science Centre, is a different one, and you can see it from here.</p>
+<p>For every fiftieth of a degree around the full circle, the model walks 75 miles across the ground and keeps the highest angle it finds. The calculation includes the curve of the earth and the way air normally bends light. In no direction does the horizon run past the edge of the model.</p>
+<p>Within two miles, the roofs, chimneys and trees are drawn from a laser survey with a height every half metre, flown from 5 to 9 April 2021, on building outlines from OpenStreetMap. Out to nine miles, trees and buildings still count when I work out what’s hidden. I left out the tower’s own spire, and nothing else. Trees have grown since, and in April most of them were bare.</p>
+<p>I also moved the eye up and down by two metres, moved each summit by one step of the terrain grid and left out the bending of light. If any of those changes an answer, I call it uncertain.</p>
+<p>Ben Lomond passed all of them. The line to its top clears the Kilpatrick Hills by about 15 metres, 7 miles from the tower. The Cobbler failed all of them. It’s about 95 metres too low to see over the same hills.</p>
+<p>I checked the skyline against a second survey, made by radar satellite. Beyond the first three miles, the two agree to about two hundredths of a degree across most of the view.</p>
+<p>A district is marked where its middle is. It counts as visible when enough of its roofs and trees show to pick it out. The names of the churches are the ones on the map now.</p></div>
+</section>
+</main>
+<footer>
+<p>Contains OS data © Crown copyright and database right 2026. <a href="https://www.ordnancesurvey.co.uk/products/os-terrain-50">OS Terrain 50</a> and <a href="https://www.ordnancesurvey.co.uk/products/os-open-names">OS Open Names</a>, downloaded December 24, 2026.</p>
+<p>Laser surveys: © Crown copyright <a href="https://remotesensingdata.gov.scot/">Scottish Government</a>, SEPA, Fugro and Scottish Water, by way of the <a href="https://registry.opendata.aws/scottish-lidar/">Registry of Open Data on AWS</a>. OS data and laser surveys are used under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>
+<p>Building outlines and some names: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, by way of Overture Maps. Second survey: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under Copernicus by the European Union and ESA; all rights reserved.</p>
+<p>This is my own project. The University of Glasgow isn’t involved in it.</p>
+<p><a href="../data/glasgow-sources.json">Sources and settings</a></p>
+</footer>
+<script type="application/json" id="scene">{"views": ["glasgow-tower"], "from": 0, "to": 180, "wrap": true, "units": "metres", "high": 2.0, "low": -18.0, "unit": [200, 200], "tiles": 30, "reach": 20.0, "spans": [360, 180, 120, 90, 60, 30, 15], "least": 15, "relief": false, "start": {"bearing": [340, 340], "span": [60, 30]}, "names": 1.9, "more": {"from": 25, "names": ["boyd-orr-building", "bbc-scotland", "glasgow-science-centre", "stob-binnein", "stob-coire-an-lochain", "cruach-ardrain", "meall-na-dige", "beinn-tulaichean", "beinn-a-chroin", "beinn-chabhair", "stob-creagach", "stob-a-choin", "caisteal-abhail", "cramalt-craig", "north-goatfell", "cir-mhor", "meall-mor", "glenrath-heights", "broom-hill", "the-scrape", "an-garadh", "beinn-chochan", "beinn-bhreac-2", "chapelgill-hill", "beinn-bhreac-3", "maol-mor", "cardon-hill", "creachan-mor", "clach-bheinn", "hunt-law", "cruach-neuran", "sgorach-mor", "scaut-hill", "an-creachan", "scawdmans-hill", "carn-ban", "pyked-stane-hill", "tewsgill-hill", "sligrachan-hill", "creachan-beag", "lecket-hill", "mount-maw", "nutberry-hill", "hillhead", "partick", "govan", "finnieston", "maryhill", "hyndland", "anniesland", "clydebank", "bearsden", "milngavie", "dowanhill", "kelvinside", "woodlands", "anderston", "cowcaddens", "garnethill", "ruchill", "yorkhill", "ibrox", "pollokshields", "jordanhill", "knightswood", "whiteinch", "broomhill", "renfrew", "rutherglen", "bishopbriggs", "black-craig", "creag-innich", "hart-hill", "east-girt-hill", "little-earl", "bishops-seat", "slackdhu", "priesthill-height", "sandy-hill", "a-chruach", "inner-black-hill", "queenside-hill", "cnoc-a-mhadaidh", "black-law", "windyrise", "auchengilloch", "south-burnt-hill", "castle-craig", "harting-rig", "north-burnt-hill", "side-hill", "blairmore-hill", "blaeloch-hill", "fynloch-hill", "brown-hill", "hannah-law", "kilbride-hill", "dumglow", "sheep-hill", "cock-law", "green-hill", "knock-hill", "saline-hill", "cock-law-2", "corkney-top", "darrach-hill", "cnap-reamhar", "cochno-hill", "lairdside-hill", "wether-hill", "outh-hill", "blackwood-hill", "corlick-hill", "craig-minnan", "melowther-hill", "craig-of-todholes", "hillside-hill", "bennan-hill", "glenward-hill", "cairncurran-hill", "dod-hill", "moffat-hills", "dunconnel-hill", "hill-of-dun", "duncarnock", "law-hill", "dalinlongart-hill", "barnbeth-hill", "herds-hill", "moot-hill", "castle-hill-2", "bar-hill", "the-mount", "bargeny-hill", "hunters-hill"]}, "lines": true, "print": false, "whole": "Full circle", "step": ["Previous name", "Next name"], "you": "Spire tip"}</script>
+<script type="application/json" id="names">["ben-lomond", "dumgoyne", "earls-seat", "glasgow-tower", "ovo-hydro", "glasgow-cathedral", "tinto", "goat-fell", "university-library", "kelvinbridge", "kelvindale", "ben-more", "an-caisteal", "duncolm", "holehead", "finnieston-crane", "sec-armadillo", "kelvingrove-art-gallery-and-museum", "kelvin-hall", "city-chambers", "177-bothwell-street", "met-tower", "riverside-museum", "queen-elizabeth-university-hospital", "titan-crane", "ibrox-stadium", "trinity-college-towers", "mitchell-library", "hill-of-stake", "misty-law", "broad-law", "culter-fell", "west-lomond", "corse-hill", "ballageich-hill", "neilston-pad", "creuch-hill", "cruach-nan-capull", "beinn-mhor", "stronchullin-hill", "black-mount", "east-cairn-hill", "dechmont-hill", "lairds-hill", "croy-hill", "kibble-palace", "oran-mor", "st-lukes-cathedral", "hyndland-parish-church", "cottiers", "lansdowne-church", "st-marys-cathedral", "ruchill-water-tower", "firhill-stadium", "govan-old-parish-church", "park-circus", "the-cobbler", "ben-vorlich", "ben-ledi", "meikle-bin", "beinn-narnain", "beinn-ime", "the-slacks", "ben-venue", "cairn-table", "windy-hill", "beinn-bheag", "dumbreck"]</script>
+<script src="words.js"></script>
+<script src="../panorama.js"></script>
+</body>
+</html>

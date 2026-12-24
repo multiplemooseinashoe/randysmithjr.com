@@ -1,0 +1,123 @@
+{
+ "built": "2026-12-24",
+ "title": "Glasgow from the University Tower",
+ "viewpoint": {
+  "place": "Tip of the spire of the University of Glasgow’s bell tower, Gilmorehill. Not the Glasgow Tower at the Science Centre.",
+  "longitude": -4.288639,
+  "latitude": 55.871093,
+  "easting": 256895.2,
+  "northing": 666582.9,
+  "horizontal": "British National Grid (EPSG:27700), OSTN15",
+  "vertical": "Ordnance Datum Newlyn, metres",
+  "ground_m": 42.0,
+  "tower_m": 84.7,
+  "eye_m": 126.7,
+  "standing_height_added_m": 0,
+  "uncertainty_m": 1,
+  "evidence": [
+   "Overall tower height of 84.7 m, as given in the brief for this page from the university’s published figure",
+   "Median laser ground height at the foot of the tower: 42.0 m",
+   "Highest laser return on the spire axis: 127.1 m, flown 5 to 9 April 2021. Ground plus tower height is 126.7 m."
+  ],
+  "unresolved": [
+   "The university’s film from the top of the tower was not reachable while building this, so the drawing has not been compared with it."
+  ]
+ },
+ "layers": {
+  "city_surface": {
+   "name": "Lidar for Scotland Phase 5, 50 cm surface and terrain models, tiles NS56NE, NS56NW, NS56SE and NS56SW, with the point cloud for the tower",
+   "supplier": "Scottish Government, SEPA, Fugro and Scottish Water, by way of the Registry of Open Data on AWS",
+   "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/",
+   "flown": "2021-04-05 to 2021-04-09",
+   "downloaded": "2026-12-24",
+   "use": "Roof heights, chimneys and trees within 3.3 km, and the ground within 3 km",
+   "vertical": "Ordnance Datum Newlyn, metres",
+   "credit": "© Crown copyright Scottish Government, SEPA, Fugro and Scottish Water",
+   "license": "Open Government Licence v3.0, https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+  },
+  "wider_surface": {
+   "name": "Lidar for Scotland Phases 1 to 6, surface models",
+   "supplier": "Scottish Government, SEPA, Fugro and Scottish Water, by way of the Registry of Open Data on AWS",
+   "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/",
+   "flown": "Varies by phase, 2011 to 2024",
+   "downloaded": "2026-12-24",
+   "use": "Trees and buildings out to 15 km, on a 2 m grid",
+   "vertical": "Ordnance Datum Newlyn, metres",
+   "credit": "© Crown copyright Scottish Government, SEPA, Fugro and Scottish Water",
+   "license": "Open Government Licence v3.0, https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+  },
+  "terrain": {
+   "name": "Lidar for Scotland Phases 1 to 6 and the national terrain model, terrain models",
+   "supplier": "Scottish Government, SEPA, Fugro and Scottish Water, by way of the Registry of Open Data on AWS",
+   "url": "https://srsp-open-data.s3.eu-west-2.amazonaws.com/",
+   "flown": "Varies by phase, 2011 to 2024",
+   "downloaded": "2026-12-24",
+   "use": "Bare ground within 75 km where it exists, averaged to 10 m",
+   "vertical": "Ordnance Datum Newlyn, metres",
+   "credit": "© Crown copyright Scottish Government, SEPA, Fugro and Scottish Water",
+   "license": "Open Government Licence v3.0, https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+  },
+  "far_terrain": {
+   "name": "OS Terrain 50",
+   "supplier": "Ordnance Survey",
+   "version": "2026-07",
+   "url": "https://www.ordnancesurvey.co.uk/products/os-terrain-50",
+   "downloaded": "2026-12-24",
+   "use": "Bare ground everywhere the laser terrain doesn’t reach, to 120 km",
+   "vertical": "Ordnance Datum Newlyn, metres",
+   "credit": "Contains OS data © Crown copyright and database right 2026.",
+   "license": "Open Government Licence v3.0, https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+  },
+  "names": {
+   "name": "OS Open Names",
+   "supplier": "Ordnance Survey",
+   "version": "2026-10",
+   "url": "https://www.ordnancesurvey.co.uk/products/os-open-names",
+   "downloaded": "2026-12-24",
+   "use": "Names and positions of hills and districts",
+   "credit": "Contains OS data © Crown copyright and database right 2026.",
+   "license": "Open Government Licence v3.0, https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+  },
+  "buildings": {
+   "name": "OpenStreetMap, by way of Overture Maps",
+   "version": "Overture release 2026-12-16.0",
+   "url": "https://overturemaps.org/",
+   "downloaded": "2026-12-24",
+   "use": "Building outlines, water, landmark positions, summit positions and Gaelic names",
+   "credit": "© OpenStreetMap contributors",
+   "license": "Open Database License, https://www.openstreetmap.org/copyright"
+  },
+  "second_survey": {
+   "name": "Copernicus DEM GLO-30",
+   "supplier": "European Space Agency",
+   "url": "https://registry.opendata.aws/copernicus-dem/",
+   "downloaded": "2026-12-24",
+   "use": "Independent check of the skyline only",
+   "credit": "© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under Copernicus by the European Union and ESA; all rights reserved"
+  }
+ },
+ "settings": {
+  "reach_m": 120000,
+  "directions": 18000,
+  "step_degrees": 0.02,
+  "earth_radius_m": 6371000,
+  "refraction_k": 0.8571,
+  "tests": "Eye 2 m higher and lower, each summit moved one 50 m cell, no refraction, and both ground alone and ground with trees and buildings",
+  "horizon_cut_off_directions": 0,
+  "own_spire_left_out_m": 13,
+  "print_and_page": "Both read glasgow-tower.json"
+ },
+ "checks": {
+  "hills": "Bearing of the top on the Copernicus radar survey and of the point in OS Open Names against the page. Ben Lomond 328.99 (329.01, 329.00), The Cobbler 319.79 (319.85, 319.84), Dumgoyne 348.47 (348.49, 348.49), Earl’s Seat 358.41 (358.40, 358.40).",
+  "landmarks": "OVO Hydro, SEC Armadillo, Glasgow Tower, Kelvingrove, Riverside Museum, Ibrox, Firhill and Glasgow Cathedral each fall on the right building in the Sentinel-2 image of 16 May 2025 (S2C_30UVG_20250516_0_L2A, 10 m pixels).",
+  "skyline": "Against Copernicus GLO-30 beyond 5 km: median difference -0.001 degrees, 95% within 0.023, largest 0.075.",
+  "ben_lomond": "Clear in every test. Limiting ground is 316 m high in the Kilpatrick Hills, 11.2 km away. About the top 60 m shows.",
+  "the_cobbler": "Hidden in every test, behind ground 320 m high, 13.3 km away.",
+  "print": "All 67 names on the print stand at the page’s bearings to within 0.004 degrees.",
+  "unresolved": [
+   "The Glasgow Tower’s thin mast top is missing from the laser survey, so the drawing stops at about 110 m. Published heights are higher.",
+   "The public 3D city model of Glasgow was not reachable, so buildings use OpenStreetMap outlines and laser heights.",
+   "The supplier’s pages list no licence for the Phase 6 surveys separately. The AWS registry gives the Open Government Licence v3.0."
+  ]
+ }
+}

@@ -1,0 +1,9 @@
+{
+ "hills": "Bearing of the top on the Copernicus radar survey and of the point in OS Open Names against the page. Ben Lomond 328.99 (329.01, 329.00), The Cobbler 319.79 (319.85, 319.84), Dumgoyne 348.47 (348.49, 348.49), Earl’s Seat 358.41 (358.40, 358.40).",
+ "landmarks": "OVO Hydro, SEC Armadillo, Glasgow Tower, Kelvingrove, Riverside Museum, Ibrox, Firhill and Glasgow Cathedral each fall on the right building in the Sentinel-2 image of 16 May 2025 (S2C_30UVG_20250516_0_L2A, 10 m pixels).",
+ "skyline": "Against Copernicus GLO-30 beyond 5 km: median difference -0.001 degrees, 95% within 0.023, largest 0.075.",
+ "ben_lomond": "Clear in every test. Limiting ground is 316 m high in the Kilpatrick Hills, 11.2 km away. About the top 60 m shows.",
+ "the_cobbler": "Hidden in every test, behind ground 320 m high, 13.3 km away.",
+ "print": "All 67 names on the print stand at the page’s bearings to within 0.004 degrees.",
+ "unresolved": ["The Glasgow Tower’s thin mast top is missing from the laser survey, so the drawing stops at about 110 m. Published heights are higher.", "The public 3D city model of Glasgow was not reachable, so buildings use OpenStreetMap outlines and laser heights.", "The supplier’s pages list no licence for the Phase 6 surveys separately. The AWS registry gives the Open Government Licence v3.0."]
+}

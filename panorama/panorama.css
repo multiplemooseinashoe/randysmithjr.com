@@ -66,6 +66,27 @@ select{appearance:none;padding-right:36px;background:var(--paper) url("data:imag
 .front .w0{fill:#8c9c98}.front .w1{fill:#6c7f7a}.front .w2{fill:#4c605a}.front .w3{fill:#a3b0ab}
 .front .fl{fill:none;stroke-width:.35;opacity:.55}
 .front .tr{fill:#2b4a3b;stroke-width:.3}
+/* A view that goes all the way round, drawn in pieces */
+.round .range>.art{top:0;height:auto;aspect-ratio:auto;overflow:hidden;isolation:isolate}
+.art img{position:absolute;top:0;max-width:none;user-select:none;-webkit-user-drag:none}
+.art .city{z-index:1;transition:opacity .4s}
+.art.bare .city{opacity:0}
+.round .art>img:only-child{inset:0;width:100%;height:100%;object-fit:cover;object-position:32% 100%}
+.first{display:flex;flex-wrap:wrap;gap:0 28px}
+.pano-intro .first{margin-top:2px}
+.jumps.sets{justify-content:flex-start;gap:0 24px}
+.park.tower{height:auto;margin:0;align-self:center}
+.tower svg{display:block;width:100%;fill:none;stroke:var(--pine);stroke-width:.45;stroke-linejoin:round}
+.tower .tick{stroke-width:.3}
+.tower .you{stroke:var(--paper);stroke-width:.6}
+.tower text{fill:var(--pine);stroke:none;font:400 6.5px "Overpass Mono",monospace;writing-mode:vertical-rl;text-anchor:middle}
+.tower figcaption{margin-top:4px;font:italic 400 15px/1.3 "Source Serif 4",Georgia,serif;text-align:center;text-wrap:balance}
+.seen{font:400 14px/1.5 "Overpass Mono",monospace;max-width:none}
+#why .close{max-width:900px;margin-top:32px}
+.close>div{position:relative;overflow:hidden;margin-top:12px;border-bottom:1px solid var(--pine)}
+.close img{position:absolute;top:0;height:100%;max-width:none}
+#why .close svg{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.close .ring{fill:none;stroke:var(--clay);stroke-width:2;vector-effect:non-scaling-stroke}
 .park.museum{height:auto;align-self:center;stroke-width:.28}
 .park.museum path,.park.museum circle{stroke-width:.28}
 .park.museum .dirt{stroke-width:.13}
@@ -150,7 +171,7 @@ main{padding-top:20px}
 .pick h2{font-size:32px}
 }
 @page{margin:12mm}
-@media(prefers-reduced-motion:reduce){.park .you{transition:none}}
+@media(prefers-reduced-motion:reduce){.park .you,.art .city{transition:none}}
 @media print{
 body{background:none;font-size:11pt}
 .bar nav,.acts,.where,.under,.steps,.find,#peaks,#viewer,.solid,.link{display:none}

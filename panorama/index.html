@@ -23,10 +23,10 @@
 <link rel="stylesheet" href="panorama.css">
 <noscript><style>.stage .range{width:1500px;height:150px}</style></noscript>
 </head>
-<body data-here="" data-place="diamond">
+<body data-here="">
 <header class="bar">
 <nav aria-label="Main"><a href="../">Randy Smith</a></nav>
-<div class="acts"><a href="#print">The 36 × 12 print</a><a href="#method">How this works</a><a href="museum/">From the museum</a></div>
+<div class="acts"><a href="#print">The 36 × 12 print</a><a href="#method">How this works</a><a href="museum/">From the museum</a><a href="glasgow/">Glasgow</a></div>
 <h1>The Front Range from City Park</h1>
 <div class="pano-intro"><p>From the top of the seats at City Park, the terrain model puts 186 summits in view. Walk 85 feet down to home plate and only 78 remain.</p><p>I wanted to know where the other mountains went.</p></div>
 <div class="where js" id="view" role="group" aria-label="Where you’re standing" hidden><button type="button" data-view="city-park" aria-pressed="true">Top of the seats</button><button type="button" data-view="city-park-home-plate" aria-pressed="false">Home plate</button></div>
@@ -108,6 +108,7 @@
 <p>Terrain: <a href="https://www.usgs.gov/3d-elevation-program">U.S. Geological Survey, 3D Elevation Program</a>, 1/3 arc-second, and 1 meter lidar within 1,000 feet, downloaded December 23, 2026. Names: <a href="https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data">Geographic Names Information System</a>. Both are in the public domain. Second survey: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under Copernicus by the European Union and ESA; all rights reserved.</p>
 <p><a href="data/sources.json">Sources and settings</a></p>
 </footer>
+<script type="application/json" id="scene">{"from": 180, "to": 360, "wrap": false, "units": "feet", "high": 2.6, "low": -0.6, "unit": [100, 300], "spans": [180, 90, 60, 30], "least": 20, "relief": true, "start": {"bearing": [271, 256], "span": [60, 30]}, "whole": "Whole range", "ask": {"id": 205084, "name": "Grays Peak"}, "also": {"204716": "mount evans mt blue sky mt evans"}, "views": ["city-park", "city-park-home-plate"], "inset": "The diamond from above", "also_try": {"peak": 204979, "view": "city-park-home-plate", "button": "Show me from home plate", "text": "You can see Longs Peak from the top of the seats. Walk 85 feet down to home plate and it’s gone."}}</script>
 <script type="application/json" id="names">[204716, 204979, 204770, 181399, 182066, 178428, 182161, 183572, 182173, 178497, 182053, 181215, 181212, 183555, 183523, 183506, 182548, 182515, 182495, 181861, 181392, 181603, 181127, 178460, 178430, 178171, 178233, 177952, 177605, 202467, 204926, 177623]</script>
 <script src="panorama.js"></script>
 </body>
