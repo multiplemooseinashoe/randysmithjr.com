@@ -67,6 +67,8 @@ const BODY: Grid = [
   '.bbdddffwwwwff......',
   '..bd.sffwwwwffs.....',
 ];
+/** The reward for finding every snowflake, in place of the gold crown. */
+const BODY_FROST: Grid = ['.....w..w..w..w.....', '......wfwvwfw.......', '......vfwVwfv.......', ...BODY.slice(3)];
 const LEGS: Record<string, Grid> = {
   stand: ['......dd..dd........', '......dd..dd........', '......nnn.nnn.......'],
   run1: ['.....dd...ddd.......', '...ddd......dd......', '...nn.......nnn.....'],
@@ -97,11 +99,11 @@ function stamp(w: number, h: number, ...parts: [Grid, number, number][]): Grid {
   return out.map((r) => r.join(''));
 }
 
-function princess(legs: string, arm: string, cape: string | null, bob = 0): Grid {
+function princess(legs: string, arm: string, cape: string | null, bob = 0, body = BODY): Grid {
   const a = ARM[arm];
   const parts: [Grid, number, number][] = [];
   if (cape) parts.push([CAPE[cape], 1, 14 + bob]);
-  parts.push([LEGS[legs], 3, 22], [BODY, 3, 1 + bob], [a.grid, 3 + a.at[0], 1 + a.at[1] + bob]);
+  parts.push([LEGS[legs], 3, 22], [body, 3, 1 + bob], [a.grid, 3 + a.at[0], 1 + a.at[1] + bob]);
   return stamp(28, 25, ...parts);
 }
 
@@ -367,7 +369,6 @@ const BOLT: Grid[] = [
   ['..f...f..', '...w.w...', '.f.www.f.', '...www...', '.f.www.f.', '...w.w...', '..f...f..'],
 ];
 const ICICLE: Grid = ['wffffffb', 'wwfffffb', '.wffffb.', '.wffffb.', '.wwfffb.', '..wffb..', '..wffb..', '..wffb..', '..wwfb..', '...wf...', '...wf...', '...wf...', '...ww...', '...w....'];
-const SIGN: Grid = ['.wwwwwwwwwww.', 'wwwwwwwwwwwww', 'zzzzzzzzzzzzz', 'zOOzOOOzOOzOz', 'zzzzzzzzzzzzz', 'zOzOOOzOOOzzz', 'ooooooooooooo', '.....zo......', '.....zo......', '.....zo......', '.....zo......', '....wwww.....'];
 const LANTERN_OFF: Grid = ['....www....', '...ooooo...', '..o.....o..', '..ossssso..', '..osPPPso..', '..osPPPso..', '..osPPPso..', '..ossssso..', '...ooooo...', '.....o.....'];
 const LANTERN_ON: Grid = ['....www....', '...ooooo...', '..o.....o..', '..ogggggo..', '..ogwwwgo..', '..ogwwwgo..', '..ogwwwgo..', '..ogggggo..', '...ooooo...', '.....o.....'];
 const PAUSE: Grid = ['ww.ww', 'ww.ww', 'ww.ww', 'ww.ww', 'ww.ww', 'ww.ww', 'ww.ww'];
@@ -418,12 +419,28 @@ function paint(grid: Grid, outline: string | null = COLORS.k, recolor?: (ch: str
   return { right: c, left: flip(c), w: w + 2, h: h + 2 };
 }
 
+function light(ch: string): number {
+  const n = parseInt(COLORS[ch].slice(1), 16);
+  return ((n >> 16) * 3 + ((n >> 8) & 255) * 5 + (n & 255) * 2) / 10;
+}
+
+/** The same figure carved in stone, with snow on its head and shoulders. */
+function carve(grid: Grid): Sprite {
+  const s = paint(grid, COLORS.k, (ch) => {
+    const l = light(ch);
+    return l > 205 ? '#a9c4da' : l > 140 ? '#8fb0cc' : l > 85 ? '#6b90b5' : '#4d6f96';
+  });
+  const g = s.right.getContext('2d')!;
+  g.fillStyle = '#f3f8fa';
+  for (let x = 0; x < grid[0].length; x++) {
+    const y = grid.findIndex((r) => (r[x] ?? '.') !== '.');
+    if (y >= 0 && y < grid.length * 0.75) g.fillRect(x + 1, y, 1, 2);
+  }
+  return s;
+}
+
 /** The same creature turned to ice: its shading survives as shades of blue, inside a shell. */
 function freeze(grid: Grid): Sprite {
-  const light = (ch: string) => {
-    const n = parseInt(COLORS[ch].slice(1), 16);
-    return ((n >> 16) * 3 + ((n >> 8) & 255) * 5 + (n & 255) * 2) / 10;
-  };
   const inner = paint(grid, '#2f6490', (ch) => {
     const l = light(ch);
     return l > 205 ? '#f3f8fa' : l > 140 ? '#a4dcee' : l > 85 ? '#7fc0de' : l > 50 ? '#579fc7' : '#2f6490';
@@ -495,17 +512,23 @@ export function buildArt() {
   });
   const bats = BAT.map((b) => paint(b));
   const runs: [string, number][] = [['run1', 0], ['run2', -1], ['run3', -1], ['run1', 0], ['run2', -1], ['run3', -1]];
+  const heroine = (body: Grid) => {
+    const pose = (legs: string, arm: string, cape: string | null, bob = 0) => princess(legs, arm, cape, bob, body);
+    return {
+      idle: [paint(pose('stand', 'rest', null)), paint(stampIdle(body))],
+      run: runs.map(([l, bob]) => paint(pose(l, 'rest', 'run', bob))),
+      jump: paint(pose('jump', 'up', 'jump')),
+      fall: paint(pose('fall', 'up', 'fall')),
+      cast: paint(pose('stand', 'cast', null)),
+      castRun: runs.map(([l, bob]) => paint(pose(l, 'cast', 'run', bob))),
+      castAir: paint(pose('jump', 'cast', 'jump')),
+      hurt: paint(pose('jump', 'rest', 'fall').map((r) => r.replace(/k(p+)k/, 'q$1q'))),
+    };
+  };
   return {
-    princess: {
-      idle: [paint(princess('stand', 'rest', null)), paint(stampIdle())],
-      run: runs.map(([l, bob]) => paint(princess(l, 'rest', 'run', bob))),
-      jump: paint(princess('jump', 'up', 'jump')),
-      fall: paint(princess('fall', 'up', 'fall')),
-      cast: paint(princess('stand', 'cast', null)),
-      castRun: runs.map(([l, bob]) => paint(princess(l, 'cast', 'run', bob))),
-      castAir: paint(princess('jump', 'cast', 'jump')),
-      hurt: paint(princess('jump', 'rest', 'fall').map((r) => r.replace(/k(p+)k/, 'q$1q'))),
-    },
+    princess: heroine(BODY),
+    princessFrost: heroine(BODY_FROST),
+    statues: [carve(BEAR_UP), carve(princess('stand', 'rest', null)), carve(moose('stand')), carve(bison('stand'))],
     penguin: enemy(
       [stamp(16, 16, [PENGUIN_TOP, 0, 0], [['...ggg...ggg....'], 0, 15]), stamp(16, 16, [PENGUIN_TOP, 0, 0], [['.....gggggg.....'], 0, 15])],
       { slide: PENGUIN_SLIDE },
@@ -543,7 +566,6 @@ export function buildArt() {
     heartEmpty: paint(HEART, COLORS.k, () => '#3a4f6c'),
     bolt: BOLT.map((b) => paint(b, null)),
     icicle: paint(ICICLE, '#2f6490'),
-    sign: paint(SIGN),
     lanternOff: paint(LANTERN_OFF),
     lanternOn: paint(LANTERN_ON),
     pause: paint(PAUSE, null),
@@ -562,9 +584,9 @@ export function buildArt() {
   function moose(legs: string, bob = 0): Grid {
     return stamp(22, 21, [MOOSE_LEGS[legs], 0, 15], [MOOSE_BODY, 0, 1 + bob]);
   }
-  function stampIdle(): Grid {
+  function stampIdle(body: Grid): Grid {
     // Breathing: everything above the hem drops one pixel.
-    return stamp(28, 25, [LEGS.stand, 3, 22], [BODY, 3, 2], [ARM.rest.grid, 15, 10], [LEGS.stand, 3, 22]);
+    return stamp(28, 25, [LEGS.stand, 3, 22], [body, 3, 2], [ARM.rest.grid, 15, 10], [LEGS.stand, 3, 22]);
   }
 }
 export type Art = ReturnType<typeof buildArt>;

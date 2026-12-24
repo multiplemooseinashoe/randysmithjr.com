@@ -23,6 +23,7 @@ export class Input {
         this.touches = new Map();
         this.pad = new Set();
         this.latched = false;
+        this.wandLatched = false;
         this.padIndex = null;
         this.lastButtons = new Map();
         this.lastMenu = new Set();
@@ -92,6 +93,8 @@ export class Input {
                 return this.onPause();
             if (a === 'jump' && !this.keys.has('jump'))
                 this.latched = true;
+            if (a === 'wand' && !this.keys.has('wand'))
+                this.wandLatched = true;
             this.keys.add(a);
             return;
         }
@@ -118,6 +121,8 @@ export class Input {
             this.setMode('touch');
             if (action === 'jump' && this.touches.get(pointer) !== 'jump')
                 this.latched = true;
+            if (action === 'wand' && this.touches.get(pointer) !== 'wand')
+                this.wandLatched = true;
             this.touches.set(pointer, action);
         }
         else
@@ -126,11 +131,12 @@ export class Input {
     clear() {
         this.keys.clear();
         this.touches.clear();
-        this.latched = false;
+        this.flush();
     }
     /** Forget a press that belonged to a menu. */
     flush() {
         this.latched = false;
+        this.wandLatched = false;
     }
     has(a) {
         if (this.keys.has(a) || this.pad.has(a))
@@ -140,10 +146,10 @@ export class Input {
                 return true;
         return false;
     }
-    /** The controls for one simulation step. A jump press is handed over exactly once. */
+    /** The controls for one simulation step. Each press is handed over exactly once. */
     read() {
-        const c = { left: this.has('left'), right: this.has('right'), jump: this.has('jump') || this.latched, jumpPressed: this.latched, wand: this.has('wand') };
-        this.latched = false;
+        const c = { left: this.has('left'), right: this.has('right'), jump: this.has('jump') || this.latched, jumpPressed: this.latched, wandPressed: this.wandLatched };
+        this.flush();
         return c;
     }
     pads() {
@@ -198,11 +204,14 @@ export class Input {
             return;
         }
         const hadJump = this.pad.has('jump');
+        const hadWand = this.pad.has('wand');
         this.pad = this.readPad(p);
         const pause = this.pad.has('pause');
         if (this.playing) {
             if (this.pad.has('jump') && !hadJump)
                 this.latched = true;
+            if (this.pad.has('wand') && !hadWand)
+                this.wandLatched = true;
             if (pause && !this.lastPause)
                 this.onPause();
             // Buttons already down when a menu opens shouldn't act in it.

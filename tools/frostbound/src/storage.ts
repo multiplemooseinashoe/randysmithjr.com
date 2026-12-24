@@ -6,7 +6,8 @@ export interface HighScore {
   at: string;
 }
 
-const KEY = 'frostbound:v1:highScores';
+/** Classic keeps the original key, so nobody's scores are lost. */
+export const SCORE_KEYS = { classic: 'frostbound:v1:highScores', adventure: 'frostbound:v1:adventureScores' };
 const LIMIT = 10;
 
 export function rank(a: HighScore, b: HighScore): number {
@@ -28,12 +29,12 @@ export class Scores {
   list: HighScore[] = [];
   persistent = true;
 
-  constructor(private readonly getStore: () => Store) {
+  constructor(private readonly getStore: () => Store, private readonly key: string = SCORE_KEYS.classic) {
     try {
-      const raw = getStore().getItem(KEY);
+      const raw = getStore().getItem(this.key);
       // Touch the store with a write too: private windows can allow reads only.
-      getStore().setItem(KEY + ':test', '1');
-      getStore().removeItem(KEY + ':test');
+      getStore().setItem(this.key + ':test', '1');
+      getStore().removeItem(this.key + ':test');
       if (raw) this.list = this.parse(raw);
     } catch {
       this.persistent = false;
@@ -58,7 +59,7 @@ export class Scores {
     // Another tab may have saved a run since this one loaded.
     if (this.persistent)
       try {
-        const raw = this.getStore().getItem(KEY);
+        const raw = this.getStore().getItem(this.key);
         if (raw) this.list = this.parse(raw);
       } catch {
         this.persistent = false;
@@ -76,7 +77,7 @@ export class Scores {
   private save() {
     if (!this.persistent) return;
     try {
-      this.getStore().setItem(KEY, JSON.stringify(this.list));
+      this.getStore().setItem(this.key, JSON.stringify(this.list));
     } catch {
       this.persistent = false;
     }

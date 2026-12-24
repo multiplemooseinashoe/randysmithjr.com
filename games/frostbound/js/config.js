@@ -25,7 +25,13 @@ export const PLAYER = {
     invulnerable: 1.25,
     knockback: 0.28,
 };
-export const WAND = { speed: 180, cooldown: 0.35, range: 96, freeze: 4, thawWarning: 1.2 };
+export const WAND = { speed: 180, cooldown: 0.35, range: 96, freeze: 4, thawWarning: 1.2, shards: 46 };
+/** Adventure Mode: nobody loses, and everything that chases you is slower. */
+export const ADVENTURE = { enemySpeed: 0.75 };
+/** Seconds a creature that serves as a step takes to come back. */
+export const RETURN_AFTER = 6;
+/** The palace ending, in seconds after she reaches the gate. */
+export const ENDING = { walk: 1.1, windows: 2.7, spiral: 3.8, total: 8.4 };
 export const SCORE = {
     flake: 25,
     penguin: 100,

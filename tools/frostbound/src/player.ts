@@ -8,7 +8,7 @@ export interface Controls {
   right: boolean;
   jump: boolean;
   jumpPressed: boolean;
-  wand: boolean;
+  wandPressed: boolean;
 }
 
 export interface Player extends Body {
@@ -22,6 +22,8 @@ export interface Player extends Body {
   stunned: number;
   cooldown: number;
   casting: number;
+  /** Standing on a frozen creature. */
+  perched: boolean;
   /** Distance walked, for the run cycle. */
   stride: number;
 }
@@ -45,6 +47,7 @@ export function createPlayer(x: number, feet: number): Player {
     stunned: 0,
     cooldown: 0,
     casting: 0,
+    perched: false,
     stride: 0,
   };
 }
