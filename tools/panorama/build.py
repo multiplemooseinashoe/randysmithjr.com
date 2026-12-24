@@ -39,8 +39,10 @@ def climb(dem, lon, lat, reach=120, limit=400):
     return dem.west + (x + .5) / dem.n, dem.north - (y + .5) / dem.n, moved, moved <= limit
 
 
-# Rows of rock with a name but no single top. The label goes on one that can be checked, instead of the highest ground nearby.
-PLACED = {181212: (-105.29329, 39.98726, 'The marker is on the Third Flatiron.')}
+# Summits placed by hand: (longitude, latitude, a note for the page if it needs one).
+# The Flatirons are a row of rocks with no single top, so the label goes on one that can be checked.
+# Mount Flora's published point is nearer a lower top. The 1 meter laser survey puts the highest ground, 13,128 feet, 295 m farther north.
+PLACED = {181212: (-105.29329, 39.98726, 'The marker is on the Third Flatiron.'), 181392: (-105.73514, 39.80768, None)}
 
 
 def load_summits(dem, path, lon, lat):
@@ -172,7 +174,7 @@ def build(dem, key, v, J, seen):
         q = dict(id=p['id'], n=p['name'], c=p['county'], k=s['kind'], ll=[p['lon'], p['lat']], z=round(s['z'], 1), b=round(s['bearing'], 3), d=round(s['distance']),
                  a=round(float(np.degrees(s['angle'])), 3), p=sec)
         if not p['ok']: q['vague'] = 1
-        if p['id'] in PLACED: q['note'] = PLACED[p['id']][2]
+        if PLACED.get(p['id'], (0, 0, None))[2]: q['note'] = PLACED[p['id']][2]
         if p['moved'] > 15: q['moved'] = p['moved']
         if s.get('first'): f = s['first']; q['f'] = [round(f['distance'], 1), round(f['z'], 1), round(float(np.degrees(f['angle'])), 3)]
         if close: q['near'] = close
