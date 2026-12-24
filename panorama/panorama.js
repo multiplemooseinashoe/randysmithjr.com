@@ -256,7 +256,7 @@ function frame(){if(!WORDS)return;const L=D.peaks.filter(framed).sort((a,b)=>(a.
 let all=false;
 function list(){
   const q=plain($('q').value),k=$('kind').value,w=q.split(/\s+/);
-  let L=D.peaks.filter(p=>(k==='all'||(k==='frame'?framed(p):k==='seen'?clear(p):!clear(p)))&&w.every(t=>(plain(p.n)+' '+(also[p.id]||'')+(p.al?' '+plain(p.al+' '+(p.gd||'')):'')).includes(t)));
+  let L=D.peaks.filter(p=>(k==='all'||(k==='frame'?framed(p):(clear(p)&&!walled(p))===(k==='seen')))&&w.every(t=>(plain(p.n)+' '+(also[p.id]||'')+(p.al?' '+plain(p.al+' '+(p.gd||'')):'')).includes(t)));
   const rank=p=>{const i=NAMES.indexOf(p.id);return i<0?1e3:i};L.sort((a,b)=>q?plain(a.n).localeCompare(plain(b.n)):rank(a)-rank(b)||b.z-a.z);
   const n=L.length,cut=all||q?n:Math.min(n,30);
   $('count').textContent=WORDS?WORDS.count(n,q,k):n?`${n} ${n===1?'summit':'summits'}`:'No match. The list has every summit in view, plus hidden ones that are over 13,000 feet or within 28 miles.';
