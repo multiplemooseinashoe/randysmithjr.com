@@ -1,5 +1,5 @@
 // Draws the labels, compass and cross-sections over the terrain artwork in data/. Everything shown comes from
-// the per-viewpoint files that tools/panorama/ writes. Angles and visibility are never stretched.
+// the per-viewpoint files that tools/panorama/ writes. Heights can be stretched, the land more than the city, but angles and visibility never are.
 // Each page says what kind of view it is in <script id="scene">: how far round it goes, whether it wraps through north,
 // its units, zoom steps, opening frame and wording. A page can also bring its own sentences in window.WORDS.
 {
@@ -12,7 +12,7 @@ const VIEWS=SCENE.views,narrow=()=>stage.clientWidth<700;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const NAMES=JSON.parse($('names').textContent);   // reviewed peaks that may carry a permanent label, most important first
 const start={view:VIEWS[0],bearing:()=>SCENE.start.bearing[+narrow()],span:()=>SCENE.start.span[+narrow()]};
-const cache={};let S={},D,shown=[],focusId=0,K=1,V=3,quiet=0,turn=0,back=null,panned=false,deep=LOW;
+const cache={};let S={},D,shown=[],focusId=0,K=1,V=1,U=1,quiet=0,turn=0,back=null,panned=false,deep=LOW;
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const feet=m=>METRIC?Math.round(m).toLocaleString('en-US'):(Math.round(m/FT/10)*10).toLocaleString('en-US'),tall=m=>METRIC?`${feet(m)} m`:`about ${feet(m)} ft`,spoken=m=>METRIC?`${feet(m)} metres`:`about ${feet(m)} feet`;
 const miles=m=>{const v=m/MI;return METRIC&&m<995?`${Math.round(m/10)*10} metres`:!METRIC&&v<.2?`${Math.round(m/FT/10)*10} feet`:`${v.toFixed(1)} miles`};
@@ -35,7 +35,12 @@ function read(){
 let later;function write(){clearTimeout(later);later=setTimeout(()=>{const q=new URLSearchParams({view:S.view,bearing:WRAP?Math.round(mod(S.bearing)*10)/10%360:Math.round(S.bearing*10)/10,span:S.span});if(S.peak)q.set('peak',S.peak);if(S.tall!==SCENE.relief)q.set('scale',S.tall?'relief':'true');if(!S.names)q.set('names','false');if(S.ghost!==null)q.set('hidden',S.ghost);if(!S.town)q.set('town','false');if(SCENE.lines&&!$('why').hidden)q.set('profile','1');try{history.replaceState(null,'','?'+q)}catch{}},150)}
 
 // ---- the drawing
-const X=b=>(b-FROM)*K;let base=0;const Y=a=>base-a*V;
+// Two vertical scales, as on the prints: V for the land, and U for the city and trees, which would look like needles at the land's scale.
+// They meet at HINGE: the foot of the drawing, or for a high tower the angle where the hills end and the city begins. With true proportions both equal K
+const HINGE=SCENE.hinge??LOW,LAND=4,CITY=1.5,down=(a,v=V,u=U)=>a>=HINGE?(HIGH-a)*v:(HIGH-HINGE)*v+(HINGE-a)*u;   // down: pixels from the top of the drawing to an angle
+// From the ground the point is how much the trees and towers cover, so there everything keeps one scale, three times life
+const EVEN=()=>!!SCENE.even?.includes(S.view);
+const X=b=>(b-FROM)*K;let base=0;const Y=a=>base-HIGH*V+down(a),Yc=a=>Y(HINGE)-(a-HINGE)*U,Yp=p=>p.y&&p.y!=='h'?Yc(p.a):Y(p.a);
 const middle=()=>FROM+(stage.scrollLeft+stage.clientWidth/2)/K,near=b=>WRAP?b+360*Math.round((middle()-b)/360):b;   // near: the copy of a bearing closest to the middle of the screen
 const apart=(a,b)=>{const d=Math.abs(X(a.b)-X(b.b));return WRAP?Math.min(d,360*K-d):d};
 const tag=id=>over.querySelector(`[data-id="${id}"]:not([aria-hidden])`);
@@ -51,7 +56,7 @@ function labels(){
   for(let n=0;n<300;n++){for(let i=0;i<x.length-1;i++){const d=gap-(x[i+1]-x[i]);if(d>0){x[i]-=d/2;x[i+1]+=d/2}}if(WRAP&&x.length>1){const e=x.length-1,d=gap-(x[0]+360*K-x[e]);if(d>0){x[e]-=d/2;x[0]+=d/2}}x=x.map((v,i)=>v+(home[i]-v)*.02)}
   shown=picks;if(!picks.some(p=>p.id===focusId))focusId=(picks.includes(on)?on:picks[0])?.id;
   const top=Y(SCENE.names??(D.front?2.7:D.note?2.6:2.3))-(small?18:22);
-  return TURNS.map(t=>picks.map((p,i)=>{const o=t*360*K,at=x[i]+o,ax=X(p.b)+o,ay=Y(p.a),L=i%2?16:small?56:72,tx=at+L*Math.cos(T),ty=top-L*Math.sin(T),name=p.short||p.n,high=!small&&(!p.y||p.y==='h'),long=(name.length*7.4+(high?52:0)),k=of(p).k;
+  return TURNS.map(t=>picks.map((p,i)=>{const o=t*360*K,at=x[i]+o,ax=X(p.b)+o,ay=Yp(p),L=i%2?16:small?56:72,tx=at+L*Math.cos(T),ty=top-L*Math.sin(T),name=p.short||p.n,high=!small&&(!p.y||p.y==='h'),long=(name.length*7.4+(high?52:0)),k=of(p).k;
     return`<g class="name${p.id===S.peak?' on':''}${clear(p)?'':' gone'}" data-l="${Math.min(ax,at).toFixed(1)}" role="button" tabindex="${p.id===focusId&&!t?0:-1}"${t?' aria-hidden="true"':''} data-id="${p.id}"${WRAP?` data-turn="${t}"`:''} aria-pressed="${p.id===S.peak}" aria-label="${esc(p.n)}, ${p.y==='l'?'landmark':p.y==='p'?'district':spoken(height(p))}, ${miles(p.d)} away${clear(p)?'':land(p)?', behind trees or buildings':', hidden'}"><path class="hit" d="M${at.toFixed(1)} ${top}L${(tx+long*Math.cos(T)).toFixed(1)} ${(ty-long*Math.sin(T)).toFixed(1)}"/><path class="lead" d="M${ax.toFixed(1)} ${(ay-2).toFixed(1)}L${at.toFixed(1)} ${top.toFixed(1)}L${tx.toFixed(1)} ${ty.toFixed(1)}"/>${k!=='skyline'||p.id===S.peak?`<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="${p.id===S.peak?5:2.6}"/>`:''}<text transform="translate(${(tx+3).toFixed(1)} ${(ty-3).toFixed(1)}) rotate(-52)" y="4"><tspan class="n">${esc(name)}</tspan>${!high?'':`<tspan class="e" dx="7">${feet(height(p))}</tspan>`}</text></g>`}).join('')).join('');
 }
 function ruler(H){
@@ -63,27 +68,27 @@ function ruler(H){
   return`<g class="ruler" aria-hidden="true"><path d="M0 ${y}H${X(TO)}"/><path d="${s}"/>${t}</g>${h}`;
 }
 // How far below level the drawing goes. From a tower that's a long way down, so it shows what fits the screen, and more when the chosen place is lower
-const TALLEST=780,need=p=>p&&p.y&&p.y!=='h'&&land(p)?Math.max(LOW,p.a-1.2):HIGH,fits=(p,span)=>!SCENE.tiles||(HIGH-need(p))*stage.clientWidth/span*(S.tall?3:1)<=TALLEST;
-function floor(room){if(!SCENE.tiles)return LOW;const most=Math.max(narrow()?500:600,Math.min(780,innerHeight*.72));return Math.max(LOW,Math.min(HIGH-(most-FOOT-room)/V,need(peak(S.peak))))}
+const TALLEST=780,need=p=>p&&p.y&&p.y!=='h'&&land(p)?Math.max(LOW,p.a-1.2):HIGH,fits=(p,span)=>!SCENE.tiles||down(need(p),...(S.tall?[LAND,CITY]:[1,1]).map(n=>n*stage.clientWidth/span))<=TALLEST;
+function floor(room){if(!SCENE.tiles)return LOW;const most=Math.max(narrow()?500:600,Math.min(780,innerHeight*.72)),px=most-FOOT-room,far=down(HINGE);return Math.max(LOW,Math.min(px>far?HINGE-(px-far)/U:HIGH-px/V,need(peak(S.peak))))}
 function draw(){
   const w=stage.clientWidth;if(!w||!D)return;
-  K=w/S.span;V=K*(S.tall?3:1);const W=(TO-FROM)*K,room=D.front?.1*V+(narrow()?220:288):narrow()?WRAP?235:205:270;
-  deep=floor(room);const relief=(HIGH-deep)*V,H=Math.round(Math.max(narrow()?300:425,relief+FOOT+room));
+  K=w/S.span;V=K*(S.tall?EVEN()?3:LAND:1);U=S.tall&&!EVEN()?K*CITY:V;const W=(TO-FROM)*K,room=D.front?.1*V+(narrow()?220:288):narrow()?WRAP?235:205:270;
+  deep=floor(room);const relief=down(deep),H=Math.round(Math.max(narrow()?300:425,relief+FOOT+room));
   range.style.width=W+'px';range.style.height=H+'px';art.style.aspectRatio='auto';if(WRAP)art.style.top='auto';art.style.height=relief+1+'px';art.style.bottom=FOOT-1+'px';
-  base=H-FOOT+deep*V;over.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  base=H-FOOT-relief+HIGH*V;over.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const had=document.activeElement?.closest?.('.name');
   const g=ghosts(),[ux,uy]=SCENE.unit,hid=g?TURNS.map(t=>`<g class="ghost" transform="${WRAP?`translate(${X(360*t)} 0) `:''}scale(${K/ux} ${V/uy}) translate(0 ${(base-HIGH*V)/V*uy})">${D.hidden.lines.map(d=>`<path d="${d}"/>`).join('')}<path class="fine" d="${D.hidden.fine}"/></g>`).join(''):'';
   over.classList.add('still');requestAnimationFrame(()=>requestAnimationFrame(()=>over.classList.remove('still')));   // no fading while redrawing
   // From the ground the closest trees stand far taller than the drawing, so they're one see-through shape that thins out toward the top
   const veil=D.see,tops=veil?[-600,260]:[-90,60];
-  const front=D.front&&S.town?`<defs><linearGradient id="rise" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${tops[0]}" y2="${tops[1]}"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade" maskUnits="userSpaceOnUse" x="0" y="-1100" width="18000" height="2100"><rect y="-1100" width="18000" height="2100" fill="url(#rise)"/></mask></defs><g class="front" transform="scale(${K/100} ${V/300}) translate(0 ${(base-HIGH*V)/V*300})">${veil?D.front.replace(/<path class="tr"[^>]*>/g,'')+`<path mask="url(#fade)" class="veil" d="${D.trees}"/>`:D.front.replaceAll('class="tr','mask="url(#fade)" class="tr')}</g>`:'';
+  const front=D.front&&S.town?`<defs><linearGradient id="rise" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${tops[0]}" y2="${tops[1]}"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade" maskUnits="userSpaceOnUse" x="0" y="-1100" width="18000" height="2100"><rect y="-1100" width="18000" height="2100" fill="url(#rise)"/></mask></defs><g class="front" transform="scale(${K/100} ${U/300}) translate(0 ${Yc(HIGH)/U*300})">${veil?D.front.replace(/<path class="tr"[^>]*>/g,'')+`<path mask="url(#fade)" class="veil" d="${D.trees}"/>`:D.front.replaceAll('class="tr','mask="url(#fade)" class="tr')}</g>`:'';
   over.innerHTML=front+hid+(D.note?`<text class="note" id="bank" visibility="hidden">${esc(D.note.text)}</text>`:'')+ruler(H)+labels();
   over.querySelectorAll('.name').forEach(e=>{const t=e.querySelector('text').getBBox().width,m=e.querySelector('text').transform.baseVal.consolidate().matrix;e.dataset.r=(m.e+t*Math.cos(T)+9).toFixed(1)});
   if(!panned)$('read').textContent=hint();
   spots();quiet=performance.now()+120;stage.scrollLeft=X(S.bearing)-w/2;trim();if(had)tag(focusId)?.focus({preventScroll:true});
   document.querySelectorAll('[data-span]').forEach(b=>b.disabled=b.dataset.span==='in'?S.span<=SPANS.at(-1)||!fits(peak(S.peak),SPANS.find(s=>s<S.span)):S.span>=WIDE);
   $('whole').textContent=S.span===WIDE?'Return to previous view':SCENE.whole;$('labels').checked=S.names;$('ghost').checked=ghosts();$('dashes').hidden=!ghosts();$('true').checked=!S.tall;if($('town'))$('town').checked=S.town;
-  $('scale').textContent=S.tall?'Heights are drawn three times taller than life.':'Heights and widths are at the same scale.';
+  $('scale').textContent=!S.tall?'Heights and widths are at the same scale.':S.town&&(D.front||SIZES.length)&&!EVEN()?`The ${METRIC?'hills':'mountains'} are drawn four times taller than life, and the city and trees 1.5 times.`:`Heights are drawn ${EVEN()?'three':'four'} times taller than life.`;
 }
 // The bank's own name goes in clear ground inside the bank: above the dashed lines and between the leader lines, or else below them all
 let bank=[];
@@ -112,24 +117,27 @@ function alive(){
 // A drawing in pieces, ready-made at several sizes. The smallest is a stand-in for the whole circle, so there is always something to see.
 // Sharper pieces go on top once they're decoded, and nothing is taken away until what replaces it is showing.
 const SIZES=SCENE.sizes||[],pieces=new Map();let seenAt=[0,0],soon;
+// The stretched view has pictures of its own, tall-city and tall-land, because its two scales can't be had by stretching the others
+const layerNow=(n,t=S.tall)=>(t?'tall-':'')+n;
 const pieceName=(l,layer,i)=>`${HERE}data/${S.view||VIEWS[0]}/${SIZES[l].px}/${layer}-${String(Math.round(mod(i*SIZES[l].wide)*10)).padStart(4,'0')}.webp`;
-function level(){const need=K*Math.min(3,devicePixelRatio||1)*(S.tall?1.7:1)*.75;let l=SIZES.findIndex(s=>s.px>=need);if(l<0)l=SIZES.length-1;while(l&&SIZES[l].tall<HIGH-deep)l--;return l}
+function level(){const need=K*Math.min(3,devicePixelRatio||1)*.75;let l=SIZES.findIndex(s=>s.px>=need);if(l<0)l=SIZES.length-1;while(l&&SIZES[l].tall<HIGH-deep)l--;return l}
 function tiles(){
   if(!SIZES.length)return;
   const m=middle(),now=performance.now(),fast=Math.abs(m-seenAt[0])/Math.max(8,now-seenAt[1])*1000>S.span*1.5&&now-seenAt[1]<200&&now>quiet;seenAt=[m,now];
   const top=level(),want=new Map(),add=(l,reach,layer)=>{const w=SIZES[l].wide;for(let i=Math.floor((m-reach)/w);i*w<m+reach;i++)want.set(`${l} ${layer} ${i}`,[l,layer,i])};
-  const layers=S.town?['city']:['land','city'];art.classList.toggle('bare',!S.town&&[...pieces.values()].some(e=>e.layer==='land'&&e.on));
-  for(const y of layers){add(0,Math.min(180,S.span/2+60),y);if(top&&(y==='land'||S.town))add(top,S.span/2+Math.min(15,S.span/4),y)}
+  for(const[k,e]of pieces)if(e.layer.startsWith('tall-')!==S.tall){e.el.remove();pieces.delete(k)}          // the other scale's pieces would be in the wrong place
+  const CTY=layerNow('city'),LND=layerNow('land'),layers=S.town?[CTY]:[LND,CTY];art.classList.toggle('bare',!S.town&&[...pieces.values()].some(e=>e.layer===LND&&e.on));
+  for(const y of layers){add(0,Math.min(180,S.span/2+60),y);if(top&&(y===LND||S.town))add(top,S.span/2+Math.min(15,S.span/4),y)}
   for(const[k,[l,layer,i]]of want){
     if(pieces.has(k))continue;
     if(l&&fast){clearTimeout(soon);soon=setTimeout(tiles,130);continue}                        // while it's turning quickly the stand-in is enough
     const src=pieceName(l,layer,i),old=[...pieces].find(([q,e])=>e.src===src&&!want.has(q));     // the same piece, one turn round
     if(old){pieces.delete(old[0]);old[1].i=i;pieces.set(k,old[1]);continue}
-    const had=stock.get(src),el=had||new Image(),e={el,src,l,layer,i,on:!!had};stock.delete(src);el.classList.remove('beneath');el.alt='';el.draggable=false;el.className=layer+(had?' on':'');el.style.zIndex=l+(layer==='city'?10:0);if(!had)el.src=src;pieces.set(k,e);art.append(el);if(had)continue;
-    el.decode().catch(()=>{}).then(()=>{e.on=true;el.classList.add('on');if(layer==='land'&&!S.town)tiles();sweep()});
+    const had=stock.get(src),el=had||new Image(),e={el,src,l,layer,i,on:!!had};stock.delete(src);el.classList.remove('beneath');el.alt='';el.draggable=false;el.className=layer.replace('tall-','')+(had?' on':'');el.style.zIndex=l+(layer===CTY?10:0);if(!had)el.src=src;pieces.set(k,e);art.append(el);if(had)continue;
+    el.decode().catch(()=>{}).then(()=>{e.on=true;el.classList.add('on');if(layer===layerNow('land')&&!S.town)tiles();sweep()});
   }
   tiles.want=want;sweep();
-  for(const e of pieces.values()){const s=SIZES[e.l],css=`${X(e.i*s.wide)} ${s.wide*K} ${s.tall*V}`;if(e.css!==css){e.css=css;Object.assign(e.el.style,{left:X(e.i*s.wide)+'px',width:s.wide*K+'px',height:s.tall*V+'px'})}}
+  for(const e of pieces.values()){const s=SIZES[e.l],css=`${X(e.i*s.wide)} ${s.wide*K} ${down(HIGH-s.tall)}`;if(e.css!==css){e.css=css;Object.assign(e.el.style,{left:X(e.i*s.wide)+'px',width:s.wide*K+'px',height:down(HIGH-s.tall)+'px'})}}
   cover();
 }
 function sweep(){const want=tiles.want,full=[...want.keys()].every(k=>pieces.get(k)?.on);for(const[k,e]of pieces)if(!want.has(k)&&(full||!e.on)){e.el.remove();pieces.delete(k);if(!e.l&&e.on)stock.set(e.src,e.el)}cover()}
@@ -137,8 +145,8 @@ function sweep(){const want=tiles.want,full=[...want.keys()].every(k=>pieces.get
 function cover(){const m=middle(),l=m-S.span/2-1,r=m+S.span/2+1,on=[...pieces.values()].filter(e=>e.on);for(const e of on){const w=SIZES[e.l].wide,b=Math.min(r,(e.i+1)*w);let x=Math.max(l,e.i*w);const near=x<b;if(near)for(const q of on.filter(q=>q.l>e.l&&q.layer===e.layer).sort((a,b)=>a.i*SIZES[a.l].wide-b.i*SIZES[b.l].wide)){const u=SIZES[q.l].wide;if(q.i*u<=x+.001)x=Math.max(x,(q.i+1)*u)}const under=near&&x>=b;if(e.under!==under){e.under=under;e.el.classList.toggle('beneath',under)}}}
 // The stand-ins for the opening view, so that the first thing drawn is the whole picture
 const stock=new Map(),lay=src=>{const e=new Image();e.src=src;return e.decode().then(()=>{if(![...pieces.values()].some(q=>q.src===src))stock.set(src,e)}).catch(()=>{})};
-const first=()=>{const n=[];for(let i=Math.floor((S.bearing-S.span/2)/SIZES[0].wide);i*SIZES[0].wide<S.bearing+S.span/2;i++)n.push(lay(pieceName(0,S.town?'city':'land',i)));return Promise.race([Promise.all([...n,document.fonts?.ready]),new Promise(r=>setTimeout(r,1500))])};
-const ahead=()=>{if(navigator.connection?.saveData)return;for(let i=0;i*SIZES[0].wide<360;i++){const src=pieceName(0,'city',i);if(!stock.has(src)&&![...pieces.values()].some(e=>e.src===src))lay(src)}};
+const first=(t=S.tall)=>{const n=[];for(let i=Math.floor((S.bearing-S.span/2)/SIZES[0].wide);i*SIZES[0].wide<S.bearing+S.span/2;i++)n.push(lay(pieceName(0,layerNow(S.town?'city':'land',t),i)));return Promise.race([Promise.all([...n,document.fonts?.ready]),new Promise(r=>setTimeout(r,1500))])};
+const ahead=()=>{if(navigator.connection?.saveData)return;for(let i=0;i*SIZES[0].wide<360;i++){const src=pieceName(0,layerNow('city'),i);if(!stock.has(src)&&![...pieces.values()].some(e=>e.src===src))lay(src)}};
 let rest;function settle(){const n=Math.floor(middle()/360);if(n){const by=n*360*K;quiet=performance.now()+60;stage.scrollLeft-=by;if(drag)drag.l-=by;trim()}if(!drag)frame()}
 stage.addEventListener('scroll',()=>{trim();if(performance.now()<quiet)return;const was=S.bearing;S.bearing=WRAP?mod(middle()):Math.min(360,Math.max(180,middle()));if(!panned&&Math.abs(S.bearing-was)>.05){panned=true;$('read').textContent=''}write();if(WRAP){clearTimeout(rest);if(drag)settle();else rest=setTimeout(settle,160)}},{passive:true});
 const go=b=>{const w=stage.clientWidth;stage.scrollTo({left:X(near(b))-w/2,behavior:calm.matches?'auto':'smooth'})};
@@ -298,7 +306,7 @@ $('whole').onclick=()=>{if(S.span===WIDE){S.span=back?.span??start.span();S.bear
 $('labels').onchange=()=>{S.names=!S.names;draw();write()};
 $('ghost').onchange=()=>{S.ghost=!ghosts();draw();write()};
 if($('town'))$('town').onchange=()=>{art.classList.add('fade');setTimeout(()=>art.classList.remove('fade'),1500);S.town=!S.town;const p=peak(S.peak),open=SCENE.lines&&!$('why').hidden;draw();prints();panel();list();write();frame();if(p&&open)why(p);if(p&&WORDS)$('live').textContent=`${p.n}. ${$('say').querySelector('p').textContent}`};
-$('true').onchange=()=>{S.tall=!S.tall;draw();write()};
+$('true').onchange=()=>{const turn=()=>{S.tall=!$('true').checked;draw();write()};if(SIZES.length)first(!$('true').checked).then(turn);else turn()};
 $('reset').onclick=()=>{S={view:start.view,bearing:start.bearing(),span:start.span(),peak:null,tall:SCENE.relief,names:true,ghost:null,town:true};$('q').value='';$('kind').value='all';all=false;$('why').hidden=true;show(S.view)};
 $('copy').onclick=async()=>{clearTimeout(later);write();await new Promise(r=>setTimeout(r,170));let ok=true;try{await navigator.clipboard.writeText(location.href)}catch{ok=false}$('copy').textContent=ok?'Link copied':'Copy it from the address bar';setTimeout(()=>$('copy').textContent='Copy link',2500)};
 $('q').addEventListener('input',list);$('kind').addEventListener('change',list);$('more').onclick=()=>{all=true;list()};
