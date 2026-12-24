@@ -148,11 +148,13 @@ td[data-l]::before{content:attr(data-l);display:block;color:var(--soft);font-siz
 @keyframes earn{from{transform:scale(.6);opacity:.3}60%{transform:scale(1.12)}}
 @media(prefers-reduced-motion:reduce){.fresh{animation:none}}
 @media(max-height:520px) and (orientation:landscape){
-.session{max-width:none;grid-template:"card bar" auto "card candies" auto "card place" 1fr "card score" auto "card undo" auto/minmax(0,1.5fr) minmax(230px,1fr);gap:8px 18px;padding:10px 16px}
+.session{max-width:none;grid-template:"card bar" auto "card candies" auto "card place" 1fr "card score" auto "card undo" auto/minmax(0,1.5fr) minmax(258px,1fr);gap:8px 18px;padding:10px 16px}
 .candies{gap:8px;grid-template-columns:repeat(4,minmax(0,52px))}
+.pill{padding-inline:14px}
+.round{font-size:1rem}
 .place{align-self:center}
 .score button{min-height:64px}
-.still{grid-template:"card bar" auto "card candies" auto "card stack" 1fr/minmax(0,1.5fr) minmax(230px,1fr)}
+.still{grid-template:"card bar" auto "card candies" auto "card stack" 1fr/minmax(0,1.5fr) minmax(258px,1fr)}
 .still>.card:has(.candies){grid-row:1/4}
 .stack{align-content:end}
 }
