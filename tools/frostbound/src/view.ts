@@ -411,6 +411,7 @@ export class View {
 
   private companion(s: Sidekick) {
     const set = this.art[s.kind];
+    if (s.flip > 0 && !this.calm) return this.backflip(s.flies ? set.run[0] : set.air, s);
     if (s.flies) return this.put(set.run[Math.floor(this.clock * (this.calm ? 3 : 9)) % 2], s.facing, s.x, s.feet + (this.calm ? 0 : Math.round(Math.sin(this.clock * 3) * 2)));
     const wag = this.calm ? 0 : Math.floor(this.clock * 7) % 2;
     let pic = set.stand[wag];
@@ -418,6 +419,17 @@ export class View {
     else if (s.moving) pic = set.run[Math.floor(s.stride / 7) % 2];
     else if (s.idle > 1.2) pic = set.sit[this.calm ? 0 : Math.floor(this.clock * 4) % 2];
     this.put(pic, s.facing, s.x, s.feet + 1);
+  }
+
+  /** Head over heels in eighths of a turn, which keeps the pixels looking like pixels. */
+  private backflip(pic: Sprite, s: Sidekick) {
+    const g = this.g;
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.translate(Math.round(s.x - this.x), Math.round(s.feet + 1 - pic.h / 2 - this.y));
+    g.rotate((-s.facing * Math.floor(s.flip * 8) * Math.PI) / 4);
+    g.drawImage(s.facing > 0 ? pic.right : pic.left, -Math.round(pic.w / 2), -Math.round(pic.h / 2));
+    g.restore();
   }
 
   private princess(run: Run) {

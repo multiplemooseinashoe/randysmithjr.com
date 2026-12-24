@@ -42,3 +42,35 @@ for (const kind of KINDS.filter((k) => k !== 'bat')) test(`${kind}: stays put wh
   const gap = run.player.x + 5 - pet.x;
   assert.ok(gap > 6 && gap < 30, `gap ${gap}`);
 });
+
+for (const kind of KINDS) test(`${kind}: backflips every few jumps, always lands upright, and never on the ground`, () => {
+  const run = new Run(buildLevel());
+  run.enemies = [];
+  const pet = new Sidekick(kind, run.level);
+  pet.place(run.player);
+  const go = (n, c) => {
+    let turned = 0;
+    for (let i = 0; i < n; i++) {
+      run.step({ left: false, right: false, jump: false, wandPressed: false, ...c, jumpPressed: !!c.jump && i === 0 }, 1 / 60);
+      pet.update(run.player, 1 / 60);
+      turned = Math.max(turned, pet.flip);
+      if (!pet.flies && pet.grounded) assert.equal(pet.flip, 0);
+    }
+    return turned;
+  };
+  // Back and forth across the flat stretch in the meadow, two jumps each way.
+  run.player.x = 23 * 16;
+  pet.place(run.player);
+  let flips = 0;
+  for (let i = 0; i < 24; i++) {
+    const way = i % 4 > 1 ? { left: true } : { right: true };
+    go(i % 2 ? 6 : 30, way);
+    const turned = Math.max(go(55, { ...way, jump: true }), go(40, {}));
+    if (turned > 0) {
+      flips++;
+      assert.ok(turned > 0.9, `stopped at ${turned}`);
+    }
+    assert.equal(pet.flip, 0);
+  }
+  assert.ok(flips >= 4 && flips <= 12, `${flips} flips in 24 jumps`);
+});

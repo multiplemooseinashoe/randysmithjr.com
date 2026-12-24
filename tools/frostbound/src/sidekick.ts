@@ -51,6 +51,9 @@ export const SEAT: Record<SidekickKind, number> = { dog: 5, cheetah: 6, moose: 9
 const HOVER = 17;
 /** A little faster than the princess, so it catches up. */
 const SPEED = 118;
+/** Seconds a backflip takes, and how high it has to get first. Together they leave time to land upright. */
+const FLIP = 0.45;
+const FLIP_FROM = 26;
 
 export class Sidekick {
   x = 0;
@@ -60,6 +63,13 @@ export class Sidekick {
   moving = false;
   idle = 0;
   stride = 0;
+  /** How far through a backflip it is, from 0 to 1. 0 is upright. */
+  flip = 0;
+  /** Jumps left before the next one. */
+  private untilFlip = 2;
+  private herJump = false;
+  /** Where it took off from, until this jump has had its chance to be a flip. */
+  private launch: number | null = null;
   /** Her footsteps, oldest first. Retracing them means it can go anywhere she can. */
   private trail: Step[] = [];
 
@@ -79,6 +89,18 @@ export class Sidekick {
     this.grounded = true;
     this.moving = false;
     this.trail = [];
+    this.flip = 0;
+  }
+
+  /** Every second to fourth good jump turns into a backflip. */
+  private jumped() {
+    if (--this.untilFlip > 0) return;
+    this.untilFlip = 2 + Math.floor(Math.random() * 3);
+    this.flip = 0.001;
+  }
+  private turn(dt: number) {
+    if (this.flip > 0) this.flip += dt / FLIP;
+    if (this.flip >= 1) this.flip = 0;
   }
 
   update(p: Leader, dt: number) {
@@ -91,6 +113,7 @@ export class Sidekick {
       this.stride = p.stride;
       this.idle = 0;
       this.trail = [];
+      this.flip = 0;
       return;
     }
     if (this.flies) return this.fly(p, dt);
@@ -116,6 +139,7 @@ export class Sidekick {
       from = s;
     }
     const startX = this.x;
+    if (this.grounded) this.launch = this.feet;
     let budget = (behind > GAP * 2 ? 1.6 : 1) * SPEED * dt;
     // In the air it moves as fast as she did, so its jump looks like hers.
     if (!this.grounded) budget = Math.max(budget, 1);
@@ -138,6 +162,15 @@ export class Sidekick {
       behind -= d;
       budget -= d;
       taken++;
+    }
+    if (this.grounded) this.flip = 0;
+    else {
+      // Only a real jump leaves room to go all the way round, not a hop or a drop off a ledge.
+      if (this.launch !== null && this.feet < this.launch - FLIP_FROM) {
+        this.launch = null;
+        this.jumped();
+      }
+      this.turn(dt * taken);
     }
     const moved = this.x - startX;
     this.moving = Math.abs(moved) > 0.05;
@@ -170,6 +203,10 @@ export class Sidekick {
 
   /** Drifts toward a spot behind her shoulder. Nothing is in the way of a bat. */
   private fly(p: Leader, dt: number) {
+    const up = !p.grounded && p.y + p.h < this.feet + HOVER - 14;
+    if (up && !this.herJump) this.jumped();
+    this.herJump = p.grounded ? false : this.herJump || up;
+    this.turn(dt);
     const ease = Math.min(1, dt * 5);
     const dx = p.x + p.w / 2 - p.facing * this.gap - this.x;
     this.x += dx * ease;

@@ -31,6 +31,9 @@ export const SEAT = { dog: 5, cheetah: 6, moose: 9, bison: 9, bat: 0 };
 const HOVER = 17;
 /** A little faster than the princess, so it catches up. */
 const SPEED = 118;
+/** Seconds a backflip takes, and how high it has to get first. Together they leave time to land upright. */
+const FLIP = 0.45;
+const FLIP_FROM = 26;
 export class Sidekick {
     constructor(kind, level) {
         this.kind = kind;
@@ -42,6 +45,13 @@ export class Sidekick {
         this.moving = false;
         this.idle = 0;
         this.stride = 0;
+        /** How far through a backflip it is, from 0 to 1. 0 is upright. */
+        this.flip = 0;
+        /** Jumps left before the next one. */
+        this.untilFlip = 2;
+        this.herJump = false;
+        /** Where it took off from, until this jump has had its chance to be a flip. */
+        this.launch = null;
         /** Her footsteps, oldest first. Retracing them means it can go anywhere she can. */
         this.trail = [];
         this.gap = GAPS[kind];
@@ -55,6 +65,20 @@ export class Sidekick {
         this.grounded = true;
         this.moving = false;
         this.trail = [];
+        this.flip = 0;
+    }
+    /** Every second to fourth good jump turns into a backflip. */
+    jumped() {
+        if (--this.untilFlip > 0)
+            return;
+        this.untilFlip = 2 + Math.floor(Math.random() * 3);
+        this.flip = 0.001;
+    }
+    turn(dt) {
+        if (this.flip > 0)
+            this.flip += dt / FLIP;
+        if (this.flip >= 1)
+            this.flip = 0;
     }
     update(p, dt) {
         if (p.riding) {
@@ -66,6 +90,7 @@ export class Sidekick {
             this.stride = p.stride;
             this.idle = 0;
             this.trail = [];
+            this.flip = 0;
             return;
         }
         if (this.flies)
@@ -94,6 +119,8 @@ export class Sidekick {
             from = s;
         }
         const startX = this.x;
+        if (this.grounded)
+            this.launch = this.feet;
         let budget = (behind > GAP * 2 ? 1.6 : 1) * SPEED * dt;
         // In the air it moves as fast as she did, so its jump looks like hers.
         if (!this.grounded)
@@ -117,6 +144,16 @@ export class Sidekick {
             behind -= d;
             budget -= d;
             taken++;
+        }
+        if (this.grounded)
+            this.flip = 0;
+        else {
+            // Only a real jump leaves room to go all the way round, not a hop or a drop off a ledge.
+            if (this.launch !== null && this.feet < this.launch - FLIP_FROM) {
+                this.launch = null;
+                this.jumped();
+            }
+            this.turn(dt * taken);
         }
         const moved = this.x - startX;
         this.moving = Math.abs(moved) > 0.05;
@@ -151,6 +188,11 @@ export class Sidekick {
     }
     /** Drifts toward a spot behind her shoulder. Nothing is in the way of a bat. */
     fly(p, dt) {
+        const up = !p.grounded && p.y + p.h < this.feet + HOVER - 14;
+        if (up && !this.herJump)
+            this.jumped();
+        this.herJump = p.grounded ? false : this.herJump || up;
+        this.turn(dt);
         const ease = Math.min(1, dt * 5);
         const dx = p.x + p.w / 2 - p.facing * this.gap - this.x;
         this.x += dx * ease;
