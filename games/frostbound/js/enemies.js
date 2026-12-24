@@ -1,6 +1,13 @@
 import { PLAYER, TILE, WAND } from './config.js';
 import { floorAt, moveBody, solidAt } from './physics.js';
-const SIZE = { penguin: [12, 14], troll: [16, 19], bear: [16, 13], sprite: [12, 12] };
+const SIZE = { penguin: [12, 14], troll: [16, 19], walrus: [18, 14], bear: [16, 13], sprite: [12, 12] };
+/** The ones that rush at her: how fast they pace and rush, how near she has to be, and how long the warning and the rush last. */
+const RUSH = {
+    troll: { walk: 16, reach: 68, warn: 0.5, last: 0.75, speed: 58 },
+    bear: { walk: 0, reach: 86, warn: 0.7, last: 0.65, speed: 84 },
+    // It flops on its belly and slides, fast at first.
+    walrus: { walk: 12, reach: 90, warn: 0.7, last: 0.9, speed: 100 },
+};
 export function createEnemy(spawn) {
     const [w, h] = SIZE[spawn.kind];
     return {
@@ -84,33 +91,33 @@ export function stepEnemy(level, e, target, dt, speed = 1) {
             e.facing = e.facing > 0 ? -1 : 1;
     }
     else {
-        const troll = e.kind === 'troll';
+        const own = RUSH[e.kind];
         if (e.mode === 'walk' || e.mode === 'rest') {
-            if (troll) {
-                pace = 16;
+            if (own.walk) {
+                pace = own.walk;
                 if (past || !pathClear(level, e))
                     e.facing = e.facing > 0 ? -1 : 1;
             }
             else if (sees(e, target, 150))
                 face();
-            if (e.timer <= 0 && sees(e, target, troll ? 68 : 86)) {
+            if (e.timer <= 0 && sees(e, target, own.reach)) {
                 face();
                 e.mode = 'warn';
-                e.timer = troll ? 0.5 : 0.7;
+                e.timer = own.warn;
                 pace = 0;
             }
         }
         else if (e.mode === 'warn') {
             if (e.timer <= 0) {
                 e.mode = 'charge';
-                e.timer = troll ? 0.75 : 0.65;
+                e.timer = own.last;
             }
         }
         else {
-            pace = troll ? 58 : 84;
+            pace = own.speed * (e.kind === 'walrus' ? 0.25 + 0.75 * Math.max(0, e.timer / own.last) : 1);
             if (e.timer <= 0 || !pathClear(level, e)) {
                 pace = 0;
-                e.mode = troll ? 'walk' : 'rest';
+                e.mode = own.walk ? 'walk' : 'rest';
                 e.timer = 1.6;
             }
         }

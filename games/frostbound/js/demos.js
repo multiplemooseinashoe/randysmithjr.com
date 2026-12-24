@@ -1,5 +1,5 @@
 // The animated pictures in How to play, which opens from the pause menu and Controls.
-export const DEMOS = ['move', 'jump', 'wand', 'perch', 'blast', 'ride', 'hut', 'troll', 'ice', 'floe', 'icicle', 'sprite', 'bear'];
+export const DEMOS = ['move', 'jump', 'wand', 'perch', 'blast', 'smash', 'ride', 'hut', 'troll', 'ice', 'floe', 'walrus', 'icicle', 'sprite', 'bear'];
 const W = 58;
 const DEMO_H = 58;
 /** Inside height of each picture, and how long it takes to play. */
@@ -10,7 +10,9 @@ const BOARDS = {
     perch: { h: 58, loop: 3.4, still: 1.6 },
     blast: { h: 48, loop: 3.6, still: 2.3 },
     ride: { h: 58, loop: 3.4, still: 1 },
+    smash: { h: 58, loop: 2.8, still: 0.95 },
     troll: { h: 34, loop: 2.8, still: 1.2 },
+    walrus: { h: 34, loop: 2.8, still: 1.2 },
     ice: { h: 40, loop: 2.8, still: 1.6 },
     floe: { h: 58, loop: 3.6, still: 0.9 },
     hut: { h: 40, loop: 3, still: 2 },
@@ -36,9 +38,9 @@ function arrow(g, dir, x, y, color) {
 /** The button to press, drawn the way it looks on whatever is being used. */
 export function button(g, mode, what, cx, y, down) {
     if (mode === 'pad') {
-        const dpad = what === 'left' || what === 'right';
+        const dpad = what === 'left' || what === 'right' || what === 'down';
         for (const [name, dx, dy] of [['up', 0, 0], ['left', -4, 4], ['right', 4, 4], ['jump', 0, 8]]) {
-            const lit = name === (what === 'wand' ? 'left' : what === 'ride' ? 'up' : what === 'blast' ? 'right' : what);
+            const lit = name === (what === 'wand' ? 'left' : what === 'ride' ? 'up' : what === 'blast' ? 'right' : what === 'down' ? 'jump' : what);
             g.fillStyle = lit ? (down ? '#ffffff' : '#e3cd92') : '#55718f';
             g.fillRect(cx + dx - 1, y + dy, 3, 3);
         }
@@ -48,8 +50,8 @@ export function button(g, mode, what, cx, y, down) {
         }
         return;
     }
-    const text = mode === 'touch' ? { jump: 'JUMP', wand: 'WAND', ride: 'RIDE', blast: 'BLAST', left: '', right: '' }[what] : { jump: 'SPACE', wand: 'X', ride: 'C', blast: 'V', left: '', right: '' }[what];
-    const arrows = what === 'left' || what === 'right';
+    const text = mode === 'touch' ? { jump: 'JUMP', wand: 'WAND', ride: 'RIDE', blast: 'BLAST', left: '', right: '', down: '' }[what] : { jump: 'SPACE', wand: 'X', ride: 'C', blast: 'V', left: '', right: '', down: '' }[what];
+    const arrows = what === 'left' || what === 'right' || what === 'down';
     const w = arrows ? 11 : text.length * 4 + 5;
     const x = Math.round(cx - w / 2);
     const top = y + (down ? 1 : 0);
@@ -63,7 +65,12 @@ export function button(g, mode, what, cx, y, down) {
     if (down && mode === 'touch')
         g.fillStyle = '#a4dcee';
     g.fillRect(x, top, w, 9);
-    if (arrows)
+    if (what === 'down') {
+        g.fillStyle = ink;
+        for (let i = 0; i < 4; i++)
+            g.fillRect(x + 2 + i, top + 3 + i, 7 - i * 2, 1);
+    }
+    else if (arrows)
         arrow(g, what === 'right' ? 1 : -1, x + 4, top + 4, ink);
     else
         write(g, text, x + 3, top + 2, ink);
@@ -281,13 +288,32 @@ function scene(g, art, demo, t, mode) {
                 return run(-6 + t * 18, 35);
             return put(g, p.idle[Math.floor(t * 2) % 2], 14, 35);
         }
+        case 'smash': {
+            floor(g, 50, 8);
+            const broken = t - 1.2;
+            const lift = Math.min(1, t / 0.7);
+            const x = 13 + lift * 16;
+            let feet = 51 - Math.sin((lift * Math.PI) / 2) * 25;
+            if (t > 1.05)
+                feet = 26 + Math.min(1, (t - 1.05) / 0.15) * 9;
+            if (broken > 0)
+                feet = broken < 0.6 ? 35 + 16 * (broken / 0.6) - Math.sin((broken / 0.6) * Math.PI) * 10 : 51;
+            if (broken < 0)
+                put(g, art.penguin.frozen, 29, 52);
+            else if (broken < 0.8)
+                shards(g, 29, 42, broken);
+            const pose = t > 0.8 && broken < 0 ? p.smash : t < 0.7 ? p.jump : broken < 0.6 ? p.fall : p.idle[Math.floor(t * 2) % 2];
+            put(g, pose, x, feet);
+            return button(g, mode, 'down', 49, 5, t > 0.8 && t < 1.1);
+        }
         case 'troll':
+        case 'walrus':
         case 'bear': {
             floor(g, 28, 6);
             const set = art[demo];
             const warn = t > 0.9 && t < 1.6;
-            const x = t < 0.9 ? 8 + t * 6 : warn ? 13 : 13 + (t - 1.6) * (demo === 'bear' ? 62 : 44);
-            const s = warn && demo === 'bear' ? set.extra.up : set.walk[Math.floor(t * (t > 1.6 ? 12 : 5)) % 2];
+            const x = t < 0.9 ? 8 + t * 6 : warn ? 13 : 13 + (t - 1.6) * (demo === 'troll' ? 44 : 62);
+            const s = warn && demo !== 'troll' ? set.extra.up : t > 1.6 && demo === 'walrus' ? set.extra.slide : set.walk[Math.floor(t * (t > 1.6 ? 12 : 5)) % 2];
             put(g, s, x + (warn ? Math.floor(t * 20) % 2 : 0), 29);
             if (warn)
                 mark(g, 29, 9);

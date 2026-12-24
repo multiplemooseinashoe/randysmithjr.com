@@ -11,7 +11,7 @@ import { Sound } from './sound.js';
 import { openSecondLevel, SCORE_KEYS, Scores, secondLevelOpen, type HighScore } from './storage.js';
 import { View } from './view.js';
 
-type Panel = 'title' | 'level' | 'mode' | 'sound' | 'pause' | 'over' | 'won' | 'scores' | 'sidekick' | 'controls' | 'help' | 'setup' | 'confirm';
+type Panel = 'title' | 'level' | 'mode' | 'sound' | 'pause' | 'over' | 'won' | 'scores' | 'sidekick' | 'controls' | 'help' | 'setup' | 'confirm' | 'home';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -40,8 +40,10 @@ const HELP: Record<DemoId, [string, (m: Mode) => string]> = {
   perch: ['Climb on the ice', () => 'A frozen creature is a step. Hop on top of it to reach high snowflakes.'],
   blast: ['Giant ice blast', (m) => `${{ keys: 'Hold V', pad: 'Hold the right button', touch: 'Hold Blast' }[m]} until it glows, then let go. It freezes everything in its way, and for longer.`],
   ride: ['Ride your sidekick', (m) => `Pick one on the title screen, then ${{ keys: 'press C', pad: 'press the top button', touch: 'tap Ride' }[m]} to get on or off. You’ll jump much higher.`],
+  smash: ['Smash the ice', (m) => `When a creature is frozen, jump above it and ${{ keys: 'press Down', pad: 'press down on the D-pad', touch: 'tap the down arrow' }[m]} in the air. You’ll drop straight through the ice.`],
   hut: ['Lanterns', () => 'Walk past a lantern to light it. If you fall, you’ll come back there.'],
   troll: ['Frost troll', () => 'Slow until you get close. The yellow mark means it’s about to run.'],
+  walrus: ['Walrus', () => 'It rears up, then flops down and slides at you. It’s fast at first and slows down.'],
   floe: ['Floating ice', () => 'These blocks go up and down. Jump at the top to reach higher. Don’t fall in, because the water is cold.'],
   ice: ['Slippery ice', () => 'Let go early, because you’ll slide before you stop.'],
   icicle: ['Icicles', () => 'They shake before they drop. Keep moving or wait them out.'],
@@ -51,6 +53,7 @@ const HELP: Record<DemoId, [string, (m: Mode) => string]> = {
 const STEP_TEXT: Record<Action, string> = {
   left: 'Press left on the D-pad',
   right: 'Press right on the D-pad',
+  down: 'Press down on the D-pad',
   jump: 'Press the button for jump',
   wand: 'Press the button for the wand',
   ride: 'Press the button to ride your sidekick',
@@ -63,6 +66,11 @@ const PLACES: Record<LevelId, { name: string; won: string; reached: string; sum:
   trail: { name: 'The Snowflake Trail', won: 'You reached the palace', reached: 'Reached the palace', sum: 'level 1' },
   sea: { name: 'The Frozen Sea', won: 'You lit the lighthouse', reached: 'Reached the lighthouse', sum: 'level 2' },
 };
+/** iPhones have no full screen for web pages, only for ones opened from the Home Screen. */
+const canFill = document.fullscreenEnabled;
+const onPhone = /iPhone|iPod/.test(navigator.userAgent);
+const fromHome = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone === true;
+
 const other = (id: LevelId): LevelId => (id === 'trail' ? 'sea' : 'trail');
 
 class Game {
@@ -101,6 +109,9 @@ class Game {
   private touchWanted = matchMedia('(pointer: coarse)').matches;
   private touchForced = false;
   private hudText = '';
+  /** Set while the game itself is turning full screen off. */
+  private leaving = false;
+  private noteTimer = 0;
   private onYes: () => void = () => {};
   private readonly cleanup: (() => void)[] = [];
 
@@ -128,6 +139,13 @@ class Game {
     this.input.onMode = () => this.showControls();
     this.input.onPause = () => this.pause();
     this.input.onMenu = (m) => this.menu(m);
+    this.input.onFull = () => void this.fill();
+    document.addEventListener('fullscreenchange', () => {
+      // Esc leaves full screen without the game hearing about it, so stop there too.
+      if (!document.fullscreenElement && !this.leaving) this.pause();
+      this.leaving = false;
+      this.showFull();
+    }, opt);
     this.input.onPadChange = (on) => {
       if (!on && this.input.playing) this.pause('The controller disconnected. Reconnect it, or carry on with the keyboard or touch buttons.');
       this.showControls();
@@ -170,6 +188,7 @@ class Game {
     this.pickSidekick(loadSidekick());
     this.showCrown();
     this.showSound();
+    this.showFull();
     this.open('title');
     this.showControls();
     this.root.classList.add('ready');
@@ -404,6 +423,8 @@ class Game {
       case 'title':
         if (this.panel === 'pause') return this.ask('Leave this run? Its score won’t be saved.', 'Leave', () => this.open('title'));
         return this.open('title');
+      case 'full':
+        return canFill ? void this.fill() : this.open('home', deeper);
       case 'sound':
         return this.open('sound', deeper);
       case 'effects':
@@ -473,6 +494,30 @@ class Game {
     this.view.frostCrown = !!crown;
     $('crowns').hidden = crown === null;
     for (const b of this.root.querySelectorAll<HTMLElement>('[data-crown]')) b.setAttribute('aria-pressed', String((b.dataset.crown === 'frost') === !!crown));
+  }
+  private async fill() {
+    if (!canFill) return;
+    try {
+      if (document.fullscreenElement) {
+        this.leaving = true;
+        await document.exitFullscreen();
+      } else await this.root.requestFullscreen({ navigationUI: 'hide' });
+    } catch {
+      // Browsers only allow it right after a key, a click or a tap, and a controller button doesn't count.
+      this.leaving = false;
+      const note = $('full-note');
+      note.hidden = false;
+      clearTimeout(this.noteTimer);
+      this.noteTimer = setTimeout(() => (note.hidden = true), 5000);
+    }
+  }
+  private showFull() {
+    if (document.fullscreenElement) $('full-note').hidden = true;
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-do=full]')) {
+      b.hidden = !canFill && (!onPhone || fromHome);
+      b.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+    }
+    $('full-key').hidden = !canFill;
   }
   private showSound() {
     for (const k of ['effects', 'music'] as const) {
@@ -647,9 +692,11 @@ class Game {
         paint();
       }, opt);
     };
-    // Sliding a thumb across the middle switches direction.
+    // Sliding a thumb across the middle switches direction, and down onto the lower button smashes.
     wire($('pad-move'), (e) => {
       const box = $('pad-move').getBoundingClientRect();
+      const low = $('pad-move').querySelector('[data-act=down]')!.getBoundingClientRect();
+      if (e.clientY > low.top) return 'down';
       return e.clientX < box.left + box.width / 2 ? 'left' : 'right';
     });
     wire($('pad-act'), (e) => {
@@ -668,7 +715,7 @@ class Game {
   /** Puts the game's own sprites into the page around it. */
   private decorate() {
     const a = this.art;
-    const use = { crownGold: a.princess.idle[0], crownFrost: a.princessFrost.idle[0], flake: a.flake[0], heart: a.heart, penguin: a.penguin.walk[0], troll: a.troll.walk[0], bear: a.bear.walk[0], sprite: a.sprite.walk[0], dog: a.dog.sit[0], cheetah: a.cheetah.sit[0], moose: a.moose.stand[0], bison: a.bison.stand[0], bat: a.bat.run[0], pause: a.pause };
+    const use = { crownGold: a.princess.idle[0], crownFrost: a.princessFrost.idle[0], flake: a.flake[0], heart: a.heart, penguin: a.penguin.walk[0], troll: a.troll.walk[0], walrus: a.walrus.walk[0], bear: a.bear.walk[0], sprite: a.sprite.walk[0], dog: a.dog.sit[0], cheetah: a.cheetah.sit[0], moose: a.moose.stand[0], bison: a.bison.stand[0], bat: a.bat.run[0], pause: a.pause };
     for (const el of document.querySelectorAll<HTMLElement>('[data-pic]')) {
       const s = use[el.dataset.pic as keyof typeof use];
       if (s) el.append(View.picture(s, 4));

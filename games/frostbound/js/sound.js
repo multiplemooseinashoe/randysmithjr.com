@@ -211,6 +211,11 @@ export class Sound {
                 return this.tone(hertz(12), t, 0.16, 'triangle', 0.26, hertz(21));
             case 'dismount':
                 return this.tone(hertz(21), t, 0.16, 'triangle', 0.2, hertz(12));
+            case 'smash':
+                return this.tone(720, t, 0.2, 'triangle', 0.2, 180);
+            case 'thud':
+                this.noise(t, 0.14, 700, 0.3, 200);
+                return this.tone(110, t, 0.14, 'triangle', 0.3, 60);
             case 'blastEnd':
                 return this.noise(t, 0.3, 5000, 0.2, 1800);
             case 'freeze':

@@ -117,6 +117,45 @@ for (const kind of ['penguin', 'troll', 'bear', 'sprite']) test(`${kind}: a froz
   assert.ok(!p.perched);
 });
 
+for (const kind of ['penguin', 'troll', 'bear', 'sprite']) test(`${kind}: pressing down in the air smashes a frozen one, and only a frozen one's ice`, () => {
+  const { run, e, p } = near(kind, 1);
+  e.frozen = 4;
+  p.y = e.y - 50;
+  p.x = e.x + e.w / 2 - 5;
+  p.grounded = false;
+  run.step({ ...none, downPressed: true }, 1 / 60);
+  assert.ok(p.smash > 0);
+  for (let i = 0; i < 40 && e.alive; i++) steps(run, 1);
+  assert.ok(!e.alive && p.vy < 0 && p.smash === 0, 'she breaks it and bounces');
+  assert.ok(run.events.some((x) => x.type === 'defeat' && x.shattered));
+  assert.equal(run.score, { penguin: 100, troll: 200, bear: 250, sprite: 150 }[kind]);
+  assert.equal(p.hearts, 3);
+});
+
+test('down does nothing on the ground or on top of the ice, and a smash that misses just lands', () => {
+  const { run, e, p } = near('penguin', 1);
+  e.frozen = 4;
+  p.y = e.y - 20;
+  p.x = e.x;
+  steps(run, 3);
+  assert.ok(p.perched);
+  run.step({ ...none, downPressed: true }, 1 / 60);
+  steps(run, 20);
+  assert.ok(e.alive && p.perched && p.smash === 0);
+  const b = new Run(buildLevel());
+  b.enemies = [];
+  b.step({ ...none, downPressed: true }, 1 / 60);
+  assert.equal(b.player.smash, 0);
+  b.step({ ...none, jump: true, jumpPressed: true }, 1 / 60);
+  steps(b, 15, { jump: true });
+  b.step({ ...none, downPressed: true }, 1 / 60);
+  steps(b, 40);
+  assert.ok(b.player.grounded && b.player.smash === 0 && b.events.some((x) => x.type === 'thud'));
+  const { x } = b.player;
+  steps(b, 10, { right: true });
+  assert.ok(b.player.x > x, 'and she can walk on');
+});
+
 test('one press is one spell, so holding the button never shatters what it froze', () => {
   const { run, e } = near('penguin');
   run.player.invulnerable = 99;

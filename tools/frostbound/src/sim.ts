@@ -9,7 +9,7 @@ export type PlayMode = 'classic' | 'adventure';
 export type SimEvent =
   | { type: 'jump' | 'land' | 'hurt' | 'respawn' | 'checkpoint' | 'gate' | 'down'; x: number; y: number }
   | { type: 'freeze'; x: number; y: number; kind: Enemy['kind'] }
-  | { type: 'splash' | 'cast' | 'fizzle' | 'thaw' | 'icicle' | 'return' | 'charged' | 'blast' | 'blastEnd' | 'mount' | 'dismount'; x: number; y: number }
+  | { type: 'splash' | 'cast' | 'fizzle' | 'thaw' | 'icicle' | 'return' | 'charged' | 'blast' | 'blastEnd' | 'mount' | 'dismount' | 'smash' | 'thud'; x: number; y: number }
   | { type: 'flake'; x: number; y: number; points: number }
   | { type: 'defeat'; x: number; y: number; points: number; shattered: boolean; kind: Enemy['kind'] };
 
@@ -108,6 +108,7 @@ export class Run {
 
     this.time += dt;
     if (c.ridePressed) this.ride();
+    if (c.downPressed) this.smash(dt);
     const feetBefore = p.y + p.h;
     const moved = stepPlayer(this.level, p, c, dt);
     if (moved) this.emit(moved);
@@ -127,6 +128,10 @@ export class Run {
       if (wasFrozen && e.frozen <= 0) this.events.push({ type: 'thaw', x: e.x + e.w / 2, y: e.y + e.h / 2 });
     }
     this.board(feetBefore);
+    if (p.smash > 0 && p.grounded) {
+      p.smash = 0;
+      this.events.push({ type: 'thud', x: p.x + p.w / 2, y: p.y + p.h });
+    }
     this.perch(feetBefore);
     this.touchEnemies(feetBefore);
     this.stepBolts(dt);
@@ -165,6 +170,16 @@ export class Run {
     if (p.stunned > 0 || (!p.riding && !(this.pet && p.grounded))) return;
     p.riding = !p.riding;
     this.events.push({ type: p.riding ? 'mount' : 'dismount', x: p.x + p.w / 2, y: p.y + p.h });
+  }
+
+  /** Only from the air. Until she lands she can't steer. */
+  private smash(dt: number) {
+    const p = this.player;
+    if (p.grounded || p.smash > 0 || p.stunned > 0) return;
+    p.smash = dt;
+    p.jumping = false;
+    p.coyote = 0;
+    this.events.push({ type: 'smash', x: p.x + p.w / 2, y: p.y + p.h });
   }
 
   /** Builds up while its button is held and goes off when she lets go. The wand works as usual meanwhile. */
@@ -254,7 +269,7 @@ export class Run {
     p.onIce = false;
   }
 
-  /** A frozen creature is a block of ice, so she can stand on it until it thaws. */
+  /** A frozen creature is a block of ice, so she can stand on it until it thaws, or smash it from above. */
   private perch(feetBefore: number) {
     const p = this.player;
     const was = p.perched;
@@ -263,6 +278,11 @@ export class Run {
     for (const e of this.enemies) {
       if (!e.alive || e.frozen <= 0 || p.x + p.w <= e.x - 2 || p.x >= e.x + e.w + 2) continue;
       if (feetBefore > e.y + 3 || p.y + p.h < e.y) continue;
+      if (p.smash > 0) {
+        this.defeat(e, true);
+        this.bounce();
+        return;
+      }
       if (!was) this.emit('land');
       p.y = e.y - p.h;
       p.vy = 0;
@@ -290,12 +310,17 @@ export class Run {
     for (const e of this.enemies) {
       if (!e.alive || e.frozen > 0 || e.arriving > 0 || !overlaps(p, e)) continue;
       // Coming down on its head counts, with a few pixels of mercy.
-      if (p.vy > 0 && feetBefore <= e.y + 8) {
+      if ((p.vy > 0 || p.smash > 0) && feetBefore <= e.y + 8) {
         this.defeat(e, false);
-        p.vy = -PLAYER.stompBounce;
-        p.jumping = false;
+        this.bounce();
       } else this.hurt(e.x + e.w / 2);
     }
+  }
+
+  private bounce() {
+    this.player.vy = -PLAYER.stompBounce;
+    this.player.jumping = false;
+    this.player.smash = 0;
   }
 
   private defeat(e: Enemy, shattered: boolean) {
@@ -325,6 +350,7 @@ export class Run {
     if (this.loseHeart()) return;
     p.stunned = PLAYER.knockback;
     p.riding = false;
+    p.smash = 0;
     p.vx = p.x + p.w / 2 < fromX ? -70 : 70;
     p.vy = -95;
     p.jumping = false;

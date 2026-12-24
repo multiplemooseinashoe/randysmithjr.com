@@ -1,4 +1,4 @@
-import { PLAYER } from './config.js';
+import { PLAYER, SMASH } from './config.js';
 import type { Level } from './level.js';
 import { footing, isSlippery, moveBody, type Body } from './physics.js';
 
@@ -13,6 +13,8 @@ export interface Controls {
   blast?: boolean;
   /** Get on the sidekick, or off it. */
   ridePressed?: boolean;
+  /** Down. In the air it starts a smash. */
+  downPressed?: boolean;
 }
 
 export interface Player extends Body {
@@ -28,6 +30,8 @@ export interface Player extends Body {
   casting: number;
   /** Seconds the blast button has been held, or 0. */
   charge: number;
+  /** Seconds since she started dropping to smash something, or 0. */
+  smash: number;
   /** Standing on a frozen creature. */
   perched: boolean;
   /** Which floating block she's standing on, or -1. */
@@ -58,6 +62,7 @@ export function createPlayer(x: number, feet: number): Player {
     cooldown: 0,
     casting: 0,
     charge: 0,
+    smash: 0,
     perched: false,
     floe: -1,
     riding: false,
@@ -73,9 +78,10 @@ export function stepPlayer(level: Level, p: Player, c: Controls, dt: number): 'j
   for (const t of ['invulnerable', 'stunned', 'cooldown', 'casting', 'coyote', 'buffer'] as const) p[t] = Math.max(0, p[t] - dt);
   if (c.jumpPressed) p.buffer = PLAYER.buffer;
 
-  const dir = p.stunned > 0 ? 0 : (c.right ? 1 : 0) - (c.left ? 1 : 0);
+  const dir = p.stunned > 0 || p.smash > 0 ? 0 : (c.right ? 1 : 0) - (c.left ? 1 : 0);
   if (dir) p.facing = dir > 0 ? 1 : -1;
-  if (p.stunned <= 0) {
+  if (p.smash > 0) p.vx = toward(p.vx, 0, PLAYER.speed * 12 * dt);
+  else if (p.stunned <= 0) {
     const rate = dir
       ? p.grounded ? (p.onIce ? PLAYER.iceAccel : PLAYER.accel) : PLAYER.airAccel
       : p.grounded ? (p.onIce ? PLAYER.iceDecel : PLAYER.decel) : PLAYER.airDecel;
@@ -97,7 +103,10 @@ export function stepPlayer(level: Level, p: Player, c: Controls, dt: number): 'j
   const wasGrounded = p.grounded;
   const floating = p.floe >= 0 && event !== 'jump';
   const before = p.x;
-  p.vy = Math.min(PLAYER.maxFall, p.vy + PLAYER.gravity * dt);
+  if (p.smash > 0) {
+    p.smash += dt;
+    p.vy = p.smash < SMASH.hang ? 0 : SMASH.speed;
+  } else p.vy = Math.min(PLAYER.maxFall, p.vy + PLAYER.gravity * dt);
   moveBody(level, p, dt);
   if (p.grounded) {
     p.onIce = isSlippery(footing(level, p));

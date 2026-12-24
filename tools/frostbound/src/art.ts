@@ -30,6 +30,9 @@ export const COLORS: Record<string, string> = {
   t: '#3c625f',
   u: '#96c0ac',
   c: '#eadfc4', // horn
+  W: '#a8705c', // walrus
+  L: '#7c4d45',
+  l: '#d3a68c',
   B: '#f6ead2', // bear cub
   e: '#cdb088',
   v: '#cbb0f0', // ice sprite
@@ -88,6 +91,7 @@ const ARM: Record<string, { at: [number, number]; grid: Grid }> = {
   rest: { at: [12, 8], grid: ['...g...', '..ggg..', '.ggwgg.', '..ggg..', '...o...', '...o...', 'bb.o...', 'bfpp...', '...o...', '...o...'] },
   cast: { at: [11, 11], grid: ['.........g..', '........ggg.', 'bfffpoooggwgg', '.bb.....ggg.', '.........g..'] },
   up: { at: [12, 3], grid: ['...g...', '..ggg..', '.ggwgg.', '..ggg..', '...o...', '...o...', '...o...', '..pp...', '.ff....', 'bf.....', 'b......'] },
+  down: { at: [11, 14], grid: ['bfp....', '.po....', '..o....', '..o....', '.ggg...', 'ggwgg..', '.ggg...', '..g....'] },
 };
 
 function stamp(w: number, h: number, ...parts: [Grid, number, number][]): Grid {
@@ -161,6 +165,36 @@ const TROLL_LEGS: Grid[] = [
   ['....ttTTT..tTTTt......', '....tTTTt..tTTTt......', '...ccccc..ccccc.......'],
   ['...ttTTT....tTTTt.....', '..tTTTt......tTTTt....', '..cccc.......ccccc....'],
 ];
+/** Drawn in two pieces, so it can rear up and lie flat. */
+const WALRUS_HEAD: Grid = [
+  '..WWWWWW...',
+  '.WWWWWWWW..',
+  'WWWWWWWWWW.',
+  'WWWkWWWkWW.',
+  'WWWkWWWkWW.',
+  'LWlllkklllW',
+  'LWllllllll.',
+  'LWlklllklk.',
+  'LWllwllwll.',
+  '.LLwwLLww..',
+  '...ww..ww..',
+  '...ww..ww..',
+  '...w...w...',
+];
+const WALRUS_BODY: Grid = [
+  '........WWWWWWWW......',
+  '.....WWWWWWWWWWWWW....',
+  '...WWWWWWWWWWWWWWWW...',
+  '..WWWWWWWWWWWWWWWWWW..',
+  '.WWWWWWWWWWWWWWWWWWW..',
+  '.WWWWWWWWWWWWWWWWWWW..',
+  'LLWWWWWWWWWWWWWWWWWW..',
+  'LLLWWWWWWWWWWWWWWWWL..',
+  '.LLLLLLWWWWWWWWWWLL...',
+];
+const WALRUS_FEET: Grid[] = [['LLL.........LLLL......', 'NNN.........NNNNN.....'], ['.LLL.......LLLL.......', '.NNN......NNNNN.......']];
+/** The chest that shows when it rears up. */
+const WALRUS_CHEST: Grid = ['WWWWWWWWW', 'WWWWWWWWW', 'WWWWWWWWW', 'WWWWWWWWW', 'WWWWWWWWW', 'WWWWWWWWW', 'WWWWWWWWW'];
 const BEAR: Grid = [
   '............eB....Be..',
   '...........eqBBBBBBqB.',
@@ -379,10 +413,14 @@ const LOGO: Record<string, Grid> = {
   O: ['.#####.', '#######', '##...##', '##...##', '##...##', '##...##', '##...##', '##...##', '#######', '.#####.'],
   S: ['.######', '#######', '##.....', '##.....', '######.', '.######', '.....##', '.....##', '#######', '######.'],
   T: ['########', '########', '...##...', '...##...', '...##...', '...##...', '...##...', '...##...', '...##...', '...##...'],
-  B: ['######.', '#######', '##...##', '##...##', '######.', '######.', '##...##', '##...##', '#######', '######.'],
-  U: ['##...##', '##...##', '##...##', '##...##', '##...##', '##...##', '##...##', '##...##', '#######', '.#####.'],
   N: ['##...##', '###..##', '###..##', '####.##', '##.#.##', '##.#.##', '##.####', '##..###', '##..###', '##...##'],
-  D: ['#####..', '######.', '##..###', '##...##', '##...##', '##...##', '##...##', '##..###', '######.', '#####..'],
+  A: ['.#####.', '#######', '##...##', '##...##', '##...##', '#######', '#######', '##...##', '##...##', '##...##'],
+  E: ['#######', '#######', '##.....', '##.....', '#####..', '#####..', '##.....', '##.....', '#######', '#######'],
+  I: ['##', '##', '##', '##', '##', '##', '##', '##', '##', '##'],
+  K: ['##...##', '##..##.', '##.##..', '####...', '###....', '####...', '##.##..', '##..##.', '##..###', '##...##'],
+  L: ['##.....', '##.....', '##.....', '##.....', '##.....', '##.....', '##.....', '##.....', '#######', '#######'],
+  W: ['##.....##', '##.....##', '##.....##', '##..#..##', '##..#..##', '##.###.##', '##.###.##', '####.####', '###...###', '##.....##'],
+  ' ': ['...', '...', '...', '...', '...', '...', '...', '...', '...', '...'],
 };
 
 export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -466,6 +504,15 @@ function freeze(grid: Grid): Sprite {
   return { right: c, left: flip(c), w, h };
 }
 
+/** The game's name, one line under the other. */
+function title(lines: string[], scale: number): HTMLCanvasElement {
+  const rows = lines.map((l) => logo(l, scale));
+  const step = 10 * scale + 9;
+  const [c, g] = canvas(Math.max(...rows.map((r) => r.width)), step * (rows.length - 1) + rows[0].height);
+  rows.forEach((r, i) => g.drawImage(r, Math.round((c.width - r.width) / 2), i * step));
+  return c;
+}
+
 function logo(text: string, scale: number): HTMLCanvasElement {
   const letters = [...text].map((ch) => LOGO[ch]);
   const w = letters.reduce((n, l) => n + l[0].length + 1, -1);
@@ -542,6 +589,7 @@ export function buildArt() {
       run: runs.map(([l, bob]) => paint(pose(l, 'rest', 'run', bob))),
       jump: paint(pose('jump', 'up', 'jump')),
       fall: paint(pose('fall', 'up', 'fall')),
+      smash: paint(pose('jump', 'down', 'fall')),
       cast: paint(pose('stand', 'cast', null)),
       castRun: runs.map(([l, bob]) => paint(pose(l, 'cast', 'run', bob))),
       castAir: paint(pose('jump', 'cast', 'jump')),
@@ -557,6 +605,10 @@ export function buildArt() {
       { slide: PENGUIN_SLIDE },
     ),
     troll: enemy(TROLL_LEGS.map((l) => stamp(22, 22, [TROLL, 0, 0], [l, 0, 19]))),
+    walrus: enemy(WALRUS_FEET.map((f) => stamp(24, 17, [WALRUS_BODY, 0, 6], [f, 0, 15], [WALRUS_HEAD, 12, 0])), {
+      up: stamp(24, 22, [WALRUS_BODY, 0, 11], [WALRUS_FEET[0], 0, 20], [WALRUS_CHEST, 11, 7], [WALRUS_HEAD, 11, 0]),
+      slide: stamp(27, 14, [WALRUS_BODY, 0, 5], [WALRUS_HEAD, 15, 1]),
+    }),
     bear: enemy(BEAR_LEGS.map((l) => stamp(22, 15, [BEAR, 0, 0], [l, 0, 13])), { up: BEAR_UP }),
     sprite: enemy([SPRITE, SPRITE.map((r, y) => (y > 6 && y < 9 ? '.' + r.slice(1, 14) + '..' : r))]),
     dog: {
@@ -593,7 +645,7 @@ export function buildArt() {
     lanternOff: paint(LANTERN_OFF),
     lanternOn: paint(LANTERN_ON),
     pause: paint(PAUSE, null),
-    logo: logo('FROSTBOUND', 3),
+    logo: title(['A SNOWFLAKE', 'TRAIL'], 3),
   };
 
   function dog(legs: string, tail: string, bob = 0): Grid {

@@ -110,6 +110,43 @@ function replay(each = () => {}) {
   return run;
 }
 
+test('walruses took the trolls\' places, and one rears up before it slides', () => {
+  const level = buildLevel('sea');
+  assert.deepEqual([...new Set(level.enemies.map((e) => e.kind))].sort(), ['bear', 'penguin', 'sprite', 'walrus']);
+  assert.equal(level.enemies.filter((e) => e.kind === 'walrus').length, 4);
+  for (const [i, spawn] of level.enemies.entries()) {
+    if (spawn.kind !== 'walrus') continue;
+    const run = new Run(buildLevel('sea'));
+    const e = run.enemies[i];
+    run.enemies = [e];
+    const seen = [];
+    const p = run.player;
+    steps(run, 900, none, () => {
+      Object.assign(p, { x: e.homeX + 40, y: e.homeY + e.h - 20, vx: 0, vy: 0, invulnerable: 9 });
+      if (seen.at(-1) !== e.mode) seen.push(e.mode);
+      assert.ok(floorAt(run.level, e.x + e.w / 2, e.y + e.h + 2), 'stays on its ledge');
+    });
+    assert.deepEqual(seen.slice(0, 4), ['walk', 'warn', 'charge', 'walk']);
+  }
+});
+
+test('a frozen walrus can be shattered, stood on or smashed', () => {
+  const at = (drop) => {
+    const run = new Run(buildLevel('sea'));
+    const e = run.enemies.find((x) => x.kind === 'walrus');
+    run.enemies = [e];
+    e.frozen = 4;
+    Object.assign(run.player, { x: e.x + 4, y: e.y - 50, grounded: false });
+    run.step({ ...none, downPressed: drop }, 1 / 60);
+    steps(run, 45);
+    return { run, e };
+  };
+  assert.ok(at(false).run.player.perched);
+  const { run, e } = at(true);
+  assert.ok(!e.alive);
+  assert.equal(run.score, 200);
+});
+
 test('a full run can collect all 50 snowflakes and reach the lighthouse', () => {
   const run = replay();
   assert.equal(run.taken.size, 50, 'if the level changed, run find-route.mjs sea again');

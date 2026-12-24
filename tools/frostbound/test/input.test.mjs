@@ -75,6 +75,31 @@ test('the top button rides, once per press, and controllers set up before riding
   assert.ok(c.right && !c.blast, 'a button that already has a job keeps it');
 });
 
+test('down smashes once per press, from the keys, the D-pad, the stick or a finger', () => {
+  const input = setup();
+  fire('keydown', { code: 'ArrowDown', preventDefault() {} });
+  assert.ok(input.read().downPressed);
+  assert.ok(!input.read().downPressed);
+  pads = [pad(0)];
+  input.poll(0);
+  pads = [pad(0, 13)];
+  input.poll(16);
+  assert.ok(input.read().downPressed);
+  input.poll(32);
+  assert.ok(!input.read().downPressed);
+  pads = [{ ...pad(0), axes: [0.8, 0.65] }];
+  input.poll(48);
+  let c = input.read();
+  assert.ok(c.right && !c.downPressed, 'running with the stick a little low is still running');
+  pads = [{ ...pad(0), axes: [0.2, 0.9] }];
+  input.poll(64);
+  assert.ok(input.read().downPressed);
+  input.touch(1, 'left');
+  input.touch(1, 'down');
+  c = input.read();
+  assert.ok(c.downPressed && !c.left);
+});
+
 test('the right button charges for as long as it is held, and leaves the wand alone', () => {
   const input = setup();
   pads = [pad(0, 1)];

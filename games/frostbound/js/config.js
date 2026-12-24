@@ -38,10 +38,13 @@ export const RETURN_AFTER = 3;
 export const ARRIVE = 1;
 /** The palace ending, in seconds after she reaches the gate. */
 export const ENDING = { walk: 1.1, windows: 2.7, spiral: 3.8, total: 8.4 };
+/** Pressing down in the air: she hangs for a moment, then drops and breaks whatever frozen thing she lands on. */
+export const SMASH = { hang: 0.1, speed: 300 };
 export const SCORE = {
     flake: 25,
     penguin: 100,
     troll: 200,
+    walrus: 200,
     bear: 250,
     sprite: 150,
     palace: 1000,

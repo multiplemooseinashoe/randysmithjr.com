@@ -245,7 +245,7 @@ function buildSea() {
     floe(65, 3, 214, 16, 4.6, 0.1);
     flake([66, 8]);
     ground(70, 77, 13);
-    enemy('troll', 74, 13, 2.4);
+    enemy('walrus', 74, 13, 2.4);
     platform(74, 10, 3);
     flake([75, 9]);
     floe(79.5, 3, 216, 14, 4.4, 0.2);
@@ -274,7 +274,7 @@ function buildSea() {
     platform(123, 7, 3);
     platform(120, 5, 3);
     flake([124, 6], [121, 4]);
-    enemy('troll', 127, 11, 3);
+    enemy('walrus', 127, 11, 3);
     platform(129, 9, 2);
     platform(131, 7, 3);
     flake([129, 8], [132, 6]);
@@ -332,12 +332,12 @@ function buildSea() {
     flake([234, 11]);
     flake([241, 9], [242, 9]);
     ground(243, 250, 11);
-    enemy('troll', 247, 11, 2.4);
+    enemy('walrus', 247, 11, 2.4);
     platform(246, 8, 3);
     flake([247, 7]);
     flake([251, 8]);
     ground(253, W - 1, 12);
-    enemy('troll', 259, 12, 3);
+    enemy('walrus', 259, 12, 3);
     flake([256, 11], [263, 11]);
     tree(13, [204, 58]);
     tree(12, [232, 62], [239, 46]);

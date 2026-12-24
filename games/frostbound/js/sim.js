@@ -56,6 +56,8 @@ export class Run {
         this.time += dt;
         if (c.ridePressed)
             this.ride();
+        if (c.downPressed)
+            this.smash(dt);
         const feetBefore = p.y + p.h;
         const moved = stepPlayer(this.level, p, c, dt);
         if (moved)
@@ -78,6 +80,10 @@ export class Run {
                 this.events.push({ type: 'thaw', x: e.x + e.w / 2, y: e.y + e.h / 2 });
         }
         this.board(feetBefore);
+        if (p.smash > 0 && p.grounded) {
+            p.smash = 0;
+            this.events.push({ type: 'thud', x: p.x + p.w / 2, y: p.y + p.h });
+        }
         this.perch(feetBefore);
         this.touchEnemies(feetBefore);
         this.stepBolts(dt);
@@ -117,6 +123,16 @@ export class Run {
             return;
         p.riding = !p.riding;
         this.events.push({ type: p.riding ? 'mount' : 'dismount', x: p.x + p.w / 2, y: p.y + p.h });
+    }
+    /** Only from the air. Until she lands she can't steer. */
+    smash(dt) {
+        const p = this.player;
+        if (p.grounded || p.smash > 0 || p.stunned > 0)
+            return;
+        p.smash = dt;
+        p.jumping = false;
+        p.coyote = 0;
+        this.events.push({ type: 'smash', x: p.x + p.w / 2, y: p.y + p.h });
     }
     /** Builds up while its button is held and goes off when she lets go. The wand works as usual meanwhile. */
     charge(c, dt) {
@@ -215,7 +231,7 @@ export class Run {
         // There's snow on top, so she doesn't slide.
         p.onIce = false;
     }
-    /** A frozen creature is a block of ice, so she can stand on it until it thaws. */
+    /** A frozen creature is a block of ice, so she can stand on it until it thaws, or smash it from above. */
     perch(feetBefore) {
         const p = this.player;
         const was = p.perched;
@@ -227,6 +243,11 @@ export class Run {
                 continue;
             if (feetBefore > e.y + 3 || p.y + p.h < e.y)
                 continue;
+            if (p.smash > 0) {
+                this.defeat(e, true);
+                this.bounce();
+                return;
+            }
             if (!was)
                 this.emit('land');
             p.y = e.y - p.h;
@@ -257,14 +278,18 @@ export class Run {
             if (!e.alive || e.frozen > 0 || e.arriving > 0 || !overlaps(p, e))
                 continue;
             // Coming down on its head counts, with a few pixels of mercy.
-            if (p.vy > 0 && feetBefore <= e.y + 8) {
+            if ((p.vy > 0 || p.smash > 0) && feetBefore <= e.y + 8) {
                 this.defeat(e, false);
-                p.vy = -PLAYER.stompBounce;
-                p.jumping = false;
+                this.bounce();
             }
             else
                 this.hurt(e.x + e.w / 2);
         }
+    }
+    bounce() {
+        this.player.vy = -PLAYER.stompBounce;
+        this.player.jumping = false;
+        this.player.smash = 0;
     }
     defeat(e, shattered) {
         if (!e.alive)
@@ -297,6 +322,7 @@ export class Run {
             return;
         p.stunned = PLAYER.knockback;
         p.riding = false;
+        p.smash = 0;
         p.vx = p.x + p.w / 2 < fromX ? -70 : 70;
         p.vy = -95;
         p.jumping = false;

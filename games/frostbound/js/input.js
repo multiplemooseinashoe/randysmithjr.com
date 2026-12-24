@@ -1,7 +1,10 @@
 import { DEAD_ZONE } from './config.js';
-export const ACTIONS = ['left', 'right', 'jump', 'wand', 'ride', 'blast', 'pause'];
+/** Maps saved before there was riding, the blast or the smash don't have buttons for them. These are the usual ones. */
+const LATER = { ride: 3, blast: 1, down: 13 };
+const isLater = (a) => a in LATER;
+export const ACTIONS = ['left', 'right', 'down', 'jump', 'wand', 'ride', 'blast', 'pause'];
 const KEYS = {
-    ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+    ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'down', KeyS: 'down',
     Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyX: 'wand', KeyJ: 'wand', KeyC: 'ride', KeyK: 'ride', KeyV: 'blast', KeyL: 'blast', Escape: 'pause', KeyP: 'pause',
 };
 const MAPS_KEY = 'frostbound:v1:padMaps';
@@ -15,6 +18,8 @@ export class Input {
         this.playing = false;
         this.onMode = () => { };
         this.onPause = () => { };
+        /** F was pressed, in a menu or not. */
+        this.onFull = () => { };
         this.onMenu = () => { };
         this.onPadChange = () => { };
         /** While set, the next button or stick push goes here instead of the game. */
@@ -25,6 +30,7 @@ export class Input {
         this.latched = false;
         this.wandLatched = false;
         this.rideLatched = false;
+        this.downLatched = false;
         this.padIndex = null;
         this.lastButtons = new Map();
         this.lastMenu = new Set();
@@ -38,7 +44,7 @@ export class Input {
             const saved = JSON.parse(localStorage.getItem(MAPS_KEY) ?? '{}');
             if (saved && typeof saved === 'object')
                 for (const [id, map] of Object.entries(saved))
-                    if (map && ACTIONS.every((a) => ((a === 'ride' || a === 'blast') && !map[a]) || (map[a] && ('button' in map[a] || 'axis' in map[a]))))
+                    if (map && ACTIONS.every((a) => (isLater(a) && !map[a]) || (map[a] && ('button' in map[a] || 'axis' in map[a]))))
                         this.maps[id] = map;
         }
         catch {
@@ -82,6 +88,10 @@ export class Input {
     keydown(e) {
         if (e.ctrlKey || e.metaKey || e.altKey)
             return;
+        if (e.code === 'KeyF' && !e.repeat && !this.capture && (this.playing || this.root.contains(document.activeElement) || document.activeElement === document.body)) {
+            e.preventDefault();
+            return this.onFull();
+        }
         if (this.playing) {
             const a = KEYS[e.code];
             if (!a)
@@ -98,6 +108,8 @@ export class Input {
                 this.wandLatched = true;
             if (a === 'ride')
                 this.rideLatched = true;
+            if (a === 'down')
+                this.downLatched = true;
             this.keys.add(a);
             return;
         }
@@ -128,6 +140,8 @@ export class Input {
                 this.wandLatched = true;
             if (action === 'ride' && this.touches.get(pointer) !== 'ride')
                 this.rideLatched = true;
+            if (action === 'down' && this.touches.get(pointer) !== 'down')
+                this.downLatched = true;
             this.touches.set(pointer, action);
         }
         else
@@ -143,6 +157,7 @@ export class Input {
         this.latched = false;
         this.wandLatched = false;
         this.rideLatched = false;
+        this.downLatched = false;
     }
     has(a) {
         if (this.keys.has(a) || this.pad.has(a))
@@ -154,7 +169,7 @@ export class Input {
     }
     /** The controls for one simulation step. Each press is handed over exactly once. */
     read() {
-        const c = { left: this.has('left'), right: this.has('right'), jump: this.has('jump') || this.latched, jumpPressed: this.latched, wandPressed: this.wandLatched, blast: this.has('blast'), ridePressed: this.rideLatched };
+        const c = { left: this.has('left'), right: this.has('right'), jump: this.has('jump') || this.latched, jumpPressed: this.latched, wandPressed: this.wandLatched, blast: this.has('blast'), ridePressed: this.rideLatched, downPressed: this.downLatched };
         this.flush();
         return c;
     }
@@ -212,6 +227,7 @@ export class Input {
         const hadJump = this.pad.has('jump');
         const hadWand = this.pad.has('wand');
         const hadRide = this.pad.has('ride');
+        const hadDown = this.pad.has('down');
         this.pad = this.readPad(p);
         const pause = this.pad.has('pause');
         if (this.playing) {
@@ -221,6 +237,8 @@ export class Input {
                 this.wandLatched = true;
             if (this.pad.has('ride') && !hadRide)
                 this.rideLatched = true;
+            if (this.pad.has('down') && !hadDown)
+                this.downLatched = true;
             if (pause && !this.lastPause)
                 this.onPause();
             // Buttons already down when a menu opens shouldn't act in it.
@@ -238,7 +256,7 @@ export class Input {
                 const s = map[a];
                 if (!s) {
                     // An older setup: use the usual button, unless it was given another job.
-                    const usual = a === 'ride' ? 3 : 1;
+                    const usual = LATER[a];
                     if (p.mapping === 'standard' && !Object.values(map).some((o) => 'button' in o && o.button === usual) && down(p, usual))
                         out.add(a);
                     continue;
@@ -253,6 +271,10 @@ export class Input {
             out.add('left');
         if (down(p, 15) || x > DEAD_ZONE)
             out.add('right');
+        // The stick has to point mostly down, so running with it a little low doesn't count.
+        const y = p.axes[1] ?? 0;
+        if (down(p, 13) || (y > 0.6 && y > Math.abs(x)))
+            out.add('down');
         if (down(p, 0))
             out.add('jump');
         if (down(p, 2))
@@ -282,8 +304,12 @@ export class Input {
             if (down(p, 1))
                 out.add('back');
         }
-        else if (this.pad.has('wand'))
-            out.add('back');
+        else {
+            if (this.pad.has('down'))
+                out.add('next');
+            if (this.pad.has('wand'))
+                out.add('back');
+        }
         return out;
     }
     pollMenu(p, now, start) {

@@ -1,4 +1,4 @@
-import { PLAYER } from './config.js';
+import { PLAYER, SMASH } from './config.js';
 import { footing, isSlippery, moveBody } from './physics.js';
 export function createPlayer(x, feet) {
     return {
@@ -20,6 +20,7 @@ export function createPlayer(x, feet) {
         cooldown: 0,
         casting: 0,
         charge: 0,
+        smash: 0,
         perched: false,
         floe: -1,
         riding: false,
@@ -34,10 +35,12 @@ export function stepPlayer(level, p, c, dt) {
         p[t] = Math.max(0, p[t] - dt);
     if (c.jumpPressed)
         p.buffer = PLAYER.buffer;
-    const dir = p.stunned > 0 ? 0 : (c.right ? 1 : 0) - (c.left ? 1 : 0);
+    const dir = p.stunned > 0 || p.smash > 0 ? 0 : (c.right ? 1 : 0) - (c.left ? 1 : 0);
     if (dir)
         p.facing = dir > 0 ? 1 : -1;
-    if (p.stunned <= 0) {
+    if (p.smash > 0)
+        p.vx = toward(p.vx, 0, PLAYER.speed * 12 * dt);
+    else if (p.stunned <= 0) {
         const rate = dir
             ? p.grounded ? (p.onIce ? PLAYER.iceAccel : PLAYER.accel) : PLAYER.airAccel
             : p.grounded ? (p.onIce ? PLAYER.iceDecel : PLAYER.decel) : PLAYER.airDecel;
@@ -59,7 +62,12 @@ export function stepPlayer(level, p, c, dt) {
     const wasGrounded = p.grounded;
     const floating = p.floe >= 0 && event !== 'jump';
     const before = p.x;
-    p.vy = Math.min(PLAYER.maxFall, p.vy + PLAYER.gravity * dt);
+    if (p.smash > 0) {
+        p.smash += dt;
+        p.vy = p.smash < SMASH.hang ? 0 : SMASH.speed;
+    }
+    else
+        p.vy = Math.min(PLAYER.maxFall, p.vy + PLAYER.gravity * dt);
     moveBody(level, p, dt);
     if (p.grounded) {
         p.onIce = isSlippery(footing(level, p));

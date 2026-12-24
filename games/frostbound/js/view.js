@@ -163,8 +163,14 @@ export class View {
             case 'thaw':
                 this.burst(6, e.x, e.y, 30, ['#a4dcee', '#579fc7'], 0.4);
                 break;
+            case 'smash':
+                this.burst(6, e.x, e.y - 10, 30, ice, 0.3, 0);
+                break;
+            case 'thud':
+                this.burst(12, e.x, e.y, 60, ['#f3f8fa', '#c4e4ef'], 0.4, 160, 2);
+                break;
             case 'defeat': {
-                const fur = { penguin: ['#25313f', '#f3f8fa', '#d2555f'], troll: ['#5f9088', '#96c0ac', '#f3f8fa'], bear: ['#f6ead2', '#cdb088', '#f3f8fa'], sprite: ['#cbb0f0', '#8a6bc8', '#f3f8fa'] }[e.kind];
+                const fur = { penguin: ['#25313f', '#f3f8fa', '#d2555f'], troll: ['#5f9088', '#96c0ac', '#f3f8fa'], walrus: ['#a8705c', '#d3a68c', '#f3f8fa'], bear: ['#f6ead2', '#cdb088', '#f3f8fa'], sprite: ['#cbb0f0', '#8a6bc8', '#f3f8fa'] }[e.kind];
                 this.burst(e.shattered ? 30 : 16, e.x, e.y, e.shattered ? 120 : 80, e.shattered ? ice : fur, 0.75, 260, 3);
                 this.labels.push({ x: e.x, y: e.y - 12, text: `+${e.points}`, life: 0.9 });
                 if (!e.points)
@@ -412,7 +418,9 @@ export class View {
             s = set.extra.slide;
         if (e.kind === 'sprite')
             s = set.walk[Math.floor(this.clock * 5) % 2];
-        if (e.kind === 'bear' && e.mode === 'warn')
+        if (e.kind === 'walrus' && e.mode === 'charge')
+            s = set.extra.slide;
+        if ((e.kind === 'bear' || e.kind === 'walrus') && e.mode === 'warn')
             s = set.extra.up;
         if (e.mode === 'warn') {
             dx = this.calm ? 0 : Math.floor(this.clock * 20) % 2;
@@ -468,6 +476,8 @@ export class View {
         const moving = Math.abs(p.vx) > 8;
         if (run.phase === 'down' || run.phase === 'over' || p.stunned > 0)
             s = a.hurt;
+        else if (p.smash > 0)
+            s = a.smash;
         else if (!p.grounded)
             s = p.casting > 0 ? a.castAir : p.vy < 20 ? a.jump : a.fall;
         else if (moving && !(p.riding && this.sidekick && !this.sidekick.flies))

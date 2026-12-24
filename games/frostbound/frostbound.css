@@ -43,8 +43,14 @@ main{max-width:none;padding:0}
 .touch.in-game:not(.tall) #stage{inset:0 calc(var(--r) + 136px) 0 calc(var(--l) + 136px)}
 .touch:not(.tall) .pad{bottom:max(16px,env(safe-area-inset-bottom))}
 .touch:not(.tall) .pad button{width:58px;height:72px}
+.touch:not(.tall) #pad-move{gap:8px}
+.touch:not(.tall) #pad-move [data-act=down]{width:100%;height:52px}
 .touch:not(.tall) #pad-move{left:calc(var(--l) + 6px)}
 .touch.in-game #pad-act{display:grid}
+/* A wide button under the two arrows */
+.touch.in-game #pad-move{display:grid;grid-template-columns:repeat(2,auto)}
+.pad [data-act=down]{grid-column:1/-1}
+#pad-move [data-act=down]{width:100%;height:58px}
 .pad [data-act=blast]{grid-area:1/2}
 .pad [data-act=ride]{grid-area:1/1}
 .pad [data-act=wand]{grid-area:2/1}
@@ -63,12 +69,17 @@ main{max-width:none;padding:0}
 .tall #pad-move{left:max(14px,var(--l))}
 .tall #pad-act{right:max(14px,var(--r))}
 .tall .pad button{height:92px;width:min(82px,20vw)}
+.tall #pad-move [data-act=down]{width:100%;height:58px}
 .tall #pad-act [data-act=ride],.tall #pad-act [data-act=blast]{height:58px}
 .tall #pad-act [data-act=blast],.tall #pad-act [data-act=jump]{margin-top:-26px;margin-bottom:26px}
 
 #sound-note{position:absolute;z-index:2;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:6px 14px;width:max-content;max-width:min(90%,22em);background:#182b46;text-align:center}
 .touch:not(.tall) #sound-note{max-width:calc(100% - 300px)}
 .tall #sound-note{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 108px + 56.25vw)}
+
+#full-note{position:absolute;z-index:4;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);margin:0;padding:6px 14px;width:max-content;max-width:min(90%,24em);background:#182b46;border:3px solid #a4dcee;text-align:center}
+
+#game:fullscreen{width:100%;height:100%;min-height:0}
 
 /* While playing, the game takes the whole window, so nothing scrolls under a thumb. */
 .frostbound-playing,.frostbound-playing body{overflow:hidden;overscroll-behavior:none}
@@ -127,7 +138,9 @@ main{max-width:none;padding:0}
 #title .notes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 #title p{padding:3px 12px;background:#182b46;font-size:22px}
 .tall #title{padding-bottom:14px;inset:min(56.25vw,60%) 0 0;align-content:center;gap:16px}
-.tall #title .row{flex-direction:column;width:min(260px,80%)}
+.tall #title .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(340px,88%)}
+.tall #title .row .main,.tall #title .row :last-child{grid-column:1/-1}
+.tall #title .row button{min-width:0;padding-inline:8px}
 .tall #title p{background:none}
 
 /* The page under the game */
