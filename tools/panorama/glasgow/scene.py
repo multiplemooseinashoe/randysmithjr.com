@@ -71,7 +71,7 @@ for lo,hi in((6,9),(9,11),(11,13),(13,16)):
 dl=lambda a:[int(a[0]),*map(int,np.diff(a))]
 S=lambda L:dict(angle=dl(np.rint(sky[L]*1000).astype(int)[::5]),hm=dl(np.rint(far[L]/100).astype(int)[::5]))
 # angle every tenth of a degree is what the readout needs
-D=dict(view='glasgow-tower',title='Glasgow from the University Tower',stand='the spire tip',observer=dict(lon=round(LON,6),lat=round(LAT,6),easting=EYE_EN[0],northing=EYE_EN[1],eye=EYE,base=BASE,tower=TOWER,laser_top=127.1,uncertainty=1),
+D=dict(view='glasgow-tower',title='Glasgow from Gilmorehill',stand='the spire tip',observer=dict(lon=round(LON,6),lat=round(LAT,6),easting=EYE_EN[0],northing=EYE_EN[1],eye=EYE,base=BASE,tower=TOWER,laser_top=127.1,uncertainty=1),
  coverage=dict(city_survey='5 to 9 April 2021',city_detail_m=3300,surface_m=15000,terrain_m=int(RANGE),cut_off=int((far['g']>119000).sum())),low=LOW,high=HIGH,units=KU,tiles=30,sky=dict(step=.1,s=S('s'),g=S('g')),hidden=hid,peaks=out)
 json.dump(D,open(OUT+'glasgow-tower.json','w'),separators=(',',':'),ensure_ascii=False); 
 os.makedirs(OUT+'glasgow-tower/lines',exist_ok=True)
