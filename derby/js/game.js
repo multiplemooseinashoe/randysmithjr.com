@@ -9,8 +9,10 @@ import data from './park-data.js';
 const $=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion: reduce)'),test=location.hash==='#test';
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const OUTS=10,WIND=1.3,PACE=1.5; // outs in a round, seconds from first move to release, how much faster than life the ball flies
+// Levels: seconds from release to the plate (first pitch, and the fastest it gets), how forgiving the timing and aim are, and how many pitches are change-ups
+const LEVELS={rookie:{name:'Rookie',slow:.95,fast:.62,ease:1,off:0},pro:{name:'Pro',slow:.72,fast:.5,ease:.72,off:.12},star:{name:'All-Star',slow:.56,fast:.41,ease:.5,off:.22}};
 const stage=$('stage'),cv=$('cv');
-let S,me=players.find(p=>p.name===store.get('derby-batter',''))||players[0],side='R',park=find(new URLSearchParams(location.search).get('field'))||camden,shown=park,busy=false;
+let S,me=players.find(p=>p.name===store.get('derby-batter',''))||players[0],side='R',park=find(new URLSearchParams(location.search).get('field'))||camden,shown=park,busy=false,level=store.get('derby-level','pro');if(!Object.hasOwn(LEVELS,level))level='pro';
 const g={mode:'idle',hr:0,outs:0,far:0,hits:[],t:0,pitch:null,tap:null,hit:null,joy:0,wait:0,cut:false,from:0};
 const aim={x:0,z:2.6,keys:false,touch:matchMedia('(pointer: coarse)').matches},held=new Set;
 const pose={frame:20,back:0,batT:0,pitch:23};
@@ -19,8 +21,9 @@ sound.muted=store.get('derby-mute',false);
 
 // ---------- A round
 function newPitch(first){
-  const T=Math.max(.7,1.18-g.hr*.018)+(Math.random()-.5)*.12;
-  g.pitch={x:(Math.random()-.5)*1.5,z:1.9+Math.random()*1.5,T,arc:.9+Math.random()*.9};
+  // Every home run makes the next pitch quicker and the swing less forgiving, and that never quite levels off
+  const L=LEVELS[level],T=(L.fast+(L.slow-L.fast)*Math.exp(-g.hr/14))*(1+(Math.random()-.5)*.1)*(Math.random()<L.off?1.22:1);
+  g.pitch={x:(Math.random()-.5)*1.5,z:1.9+Math.random()*1.5,T,arc:(.9+Math.random()*.9)*Math.min(1,T),ease:L.ease/(1+g.hr*.018)};
   Object.assign(g,{mode:'pitch',t:first?-1.5:-.25,tap:null,hit:null,done:false,cut:false});pose.old=pose.pitch;if(aim.keys){aim.x=0;aim.z=2.65}
   $('shout').hidden=true;S.placeTrail(null);
 }
@@ -28,7 +31,7 @@ const END=()=>WIND+g.pitch.T;
 function ballAt(u){const q=g.pitch,a=release;return new THREE.Vector3(lerp(a.x,q.x,u),lerp(a.y,q.z,u)+q.arc*4*u*(1-u)*(u<1?1:.3),lerp(a.z,PLATE,u))}
 function hitIt(now){
   if(g.mode!=='pitch'||g.tap||g.t<WIND-.15)return;
-  const t=g.t+clamp((now-last)/1000,0,.05),dt=t-END(),soft=aim.touch?.7:aim.keys?.5:1;if(dt<-.55)return;
+  const t=g.t+clamp((now-last)/1000,0,.05),raw=t-END(),soft=(aim.touch?.7:aim.keys?.5:1)/Math.sqrt(g.pitch.ease),dt=raw/g.pitch.ease;if(raw<-.55)return;
   const ex=(aim.x-g.pitch.x)*soft,ez=(aim.z-g.pitch.z)*soft;
   g.tap={t,dt,ex,ez};g.hit=swingAt(me,side,dt,ex,ez,Math.random,g.pitch.x,g.pitch.z,park);g.launch=Math.max(END(),t+.075);if(lessons&&g.hit&&!--lessons)store.set('derby-taught',true);g.from=pose.frame;
 }
@@ -46,15 +49,16 @@ function settle(){
     else call(h.kind==='foul'?'Foul ball':h.kind==='wall'?'Off the wall!':h.la>43?'Popped up':h.la<8?'On the ground':'In the park',h.kind==='foul'?(g.tap.dt<0?'Too early':'Too late'):h.kind==='wall'?`${h.dist} feet. So close.`:`${h.dist} feet. ${hitNote(h)}.`);
     if(h?.kind==='wall')g.joy=.5;sound.roar(h?.kind==='wall'?.5:.15);
   }
-  if(h&&!hr)g.hits.push(h);score();drawMap();g.wait=hr?2.5:h?1.35:1.1;
+  if(h&&!hr)g.hits.push(h);score();drawMap();g.wait=hr?1.9:h?1.1:.9;
 }
 function finish(){
   g.mode='over';g.t=0;stage.classList.remove('on');S.placeBall(null);S.placeTrail(null);
   const b=store.get('derby-best',{}),o=b[key(me)],better=g.hr>0&&(!o||g.hr>o.hr||(g.hr===o.hr&&g.far>o.far));
   if(better){b[key(me)]={hr:g.hr,far:g.far};store.set('derby-best',b)}
-  best();call(`${g.hr} home run${g.hr===1?'':'s'}`,g.hr?`Longest ${g.far} feet.${better?' A new best.':''}`:'Try that again.',g.hr>0,true);board(`${g.hr} home run${g.hr===1?'':'s'}`,g.far?`Longest ${g.far} feet`:'Final');save();drawMap();compare();card();S.portrait($('pic'),me);
+  best();call(`${g.hr} home run${g.hr===1?'':'s'}`,g.hr?`${LEVELS[level].name} level. Longest ${g.far} feet.${better?' A new best.':''}`:'Try that again.',g.hr>0,true);board(`${g.hr} home run${g.hr===1?'':'s'}`,g.far?`Longest ${g.far} feet`:'Final');save();drawMap();compare();card();S.portrait($('pic'),me);
 }
-const key=p=>park===camden?p.name:`${p.name}@${park.id}`;
+// Rounds from before there were levels are kept under Rookie, which is the closest to how the game was
+const key=p=>(park===camden?p.name:`${p.name}@${park.id}`)+(level==='rookie'?'':`|${level}`);
 function begin(){Object.assign(g,{hr:0,outs:0,far:0,hits:[],joy:0,hit:null,pitch:null});sound.start();stage.classList.add('on');newPitch(true);shown=park;score();drawMap();compare();card();scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});cv.focus({preventScroll:true})}
 
 // ---------- One step of the clock
@@ -67,7 +71,7 @@ function step(dt){
   if(g.mode==='pitch'){
     if(g.hit&&g.t>=g.launch){g.over=g.t-g.launch;g.mode='fly';g.t=g.over;sound.crack(g.hit.ev);if(g.hit.kind==='hr')g.joy=.45}
     else if(g.tap&&!g.hit&&g.t>g.launch+.35){g.mode='rest';g.t=0;settle()}
-    else if(!g.tap&&g.t>END()+.75)newPitch();
+    else if(!g.tap&&g.t>END()+.5)newPitch();
   }else if(g.mode==='fly'){if(g.t*PACE/STEP>=g.hit.land){g.mode='rest';g.land=g.t;g.t=0;settle()}}
   else if(g.mode==='rest'&&g.t>g.wait){if(g.outs>=OUTS)finish();else newPitch()}
   animate(dt);camera(dt);
@@ -121,7 +125,7 @@ function camera(dt){
 const ring=$('ring'),[spotC,closing,cross]=ring.children,coach=$('coach');let lessons=store.get('derby-taught',false)?0:3;
 function marks(){
   const on=g.mode==='pitch'&&g.t>WIND*.6&&!g.done;ring.style.display=on?'':'none';coach.hidden=!on||!lessons||!!g.tap;if(!on)return;
-  const s=S.screen(new THREE.Vector3(g.pitch.x,g.pitch.z,PLATE)),left=(END()-g.t)/g.pitch.T,show=!g.tap&&left>-.2,r=Math.max(20,.42*s.s);
+  const s=S.screen(new THREE.Vector3(g.pitch.x,g.pitch.z,PLATE)),left=(END()-g.t)/g.pitch.T,show=!g.tap&&left>-.2,r=Math.max(16,.46*Math.sqrt(g.pitch.ease)*s.s);
   for(const c of[spotC,closing]){c.style.display=show?'':'none';c.setAttribute('cx',s.x);c.setAttribute('cy',s.y)}
   spotC.setAttribute('r',r);spotC.classList.toggle('now',Math.abs(left)<.09);closing.setAttribute('r',r*(1+Math.max(0,left)*2.6));
   if(!coach.hidden){coach.style.left=clamp(s.x,110,S.view.w-110)+'px';const y=s.y+r*3.6+14;coach.style.top=(y>S.view.h-44?Math.max(4,s.y-r*3.6-56):y)+'px'}
@@ -139,6 +143,7 @@ function card(){
   $('name').textContent=me.name;$('no').textContent=`No. ${me.no}`;$('pos').textContent=me.pos;$('line').innerHTML=`<span>${POS[me.pos]}. </span>Bats ${{L:'left',R:'right',S:'both ways'}[me.bats]}. ${Math.floor(me.ht/12)}′${me.ht%12}″, ${me.wt} lb.`;
   $('stats').innerHTML=(me.pos==='P'?cell('Innings',me.ip==='0'?'–':me.ip.replace('.0','').replace('.1','⅓').replace('.2','⅔')):cell('AB',me.ab)+cell('H',me.h)+cell('HR',me.hr)+cell('Avg',me.ab?(me.h/me.ab).toFixed(3).replace(/^0/,''):'–'))+cell('Power',me.power)+cell('Contact',me.contact);
   $('side').hidden=me.bats!=='S';document.querySelectorAll('#side button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===side));
+  document.querySelectorAll('#level button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===level));
   $('at').textContent=park.name;$('title').innerHTML=`${park.name.replace(/( High| Middle| Elementary)? School$/,'')}${park.name.length>14?' <span>Home Run</span>':' Home Run'} Derby`;$('height').textContent=`${park.e.toLocaleString('en-US')} ft up${park.open?', no fence':''}`;
   $('start').textContent=g.mode==='over'?'Play again':'Start the derby';
 }
@@ -155,7 +160,7 @@ const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase
 function list(){const q=plain($('find').value.trim()),el=$('list');el.textContent='';const played=store.get('derby-best',{});let n=0;
   [['Hitters, by 2026 home runs',p=>p.pos!=='P'],['Pitchers, by 2026 innings',p=>p.pos==='P']].forEach(([h,f])=>{const r=players.filter(p=>f(p)&&(!q||plain(p.name).includes(q)||p.pos.toLowerCase()===q));if(!r.length)return;n+=r.length;
     const t=document.createElement('h3'),d=document.createElement('div');t.textContent=h;
-    r.forEach(p=>{const b=document.createElement('button');b.type='button';const done=Object.keys(played).some(k=>k.split('@')[0]===p.name);b.innerHTML=`<i class="${done?'x':''}"></i><b>${p.no}</b><span>${p.name}</span><small>${p.pos}. ${p.line}</small><em>${p.power}<small>power</small></em>`;b.setAttribute('aria-current',p===me);b.setAttribute('aria-label',`${p.name}, ${p.pos}, ${p.line}, power ${p.power}${done?', has a best round':''}`);b.onclick=()=>{choose(p);$('dlg').close();$('start').focus({preventScroll:true})};d.append(b)});el.append(t,d)});
+    r.forEach(p=>{const b=document.createElement('button');b.type='button';const done=Object.keys(played).some(k=>k.split(/[@|]/)[0]===p.name);b.innerHTML=`<i class="${done?'x':''}"></i><b>${p.no}</b><span>${p.name}</span><small>${p.pos}. ${p.line}</small><em>${p.power}<small>power</small></em>`;b.setAttribute('aria-current',p===me);b.setAttribute('aria-label',`${p.name}, ${p.pos}, ${p.line}, power ${p.power}${done?', has a best round':''}`);b.onclick=()=>{choose(p);$('dlg').close();$('start').focus({preventScroll:true})};d.append(b)});el.append(t,d)});
   if(!n){const p=document.createElement('p');p.style.paddingTop='20px';p.textContent='No player by that name. Try a last name, or a position such as SS.';el.append(p)}}
 // Every field to scale, Camden Yards first and then Denver from the highest down
 const shape=p=>`<svg viewBox="-300 -450 600 500" aria-hidden="true"><path class="grass2" d="M0 0L${p.edge?p.edge.map(([x,y])=>x+' '+-y).join('L'):data.pitch.filter(([x,y])=>y>195).map(([x,y])=>[x,y]).sort((a,b)=>Math.atan2(a[0],a[1])-Math.atan2(b[0],b[1])).map(([x,y])=>x+' '+-y).join('L')}Z"/><circle class="track" cy="-60" r="80"/></svg>`;
@@ -185,7 +190,7 @@ function compare(){
 }
 // Leave the round where the Baseball in Denver map can draw it
 function save(){const land={};for(const p of parks)if(p.field)land[p.id]=there(p).map(h=>{const e=h.path[Math.min(h.land,h.path.length-1)];return[Math.round(e[0]),Math.round(e[1]),h.kind==='hr'?1:0,h.dist]});store.set('derby-round',{v:1,who:me.name,park:park.name,hr:g.hr,land})}
-function best(){const b=store.get('derby-best',{}),r=players.filter(p=>b[key(p)]).map(p=>[p.name,+b[key(p)].hr||0,+b[key(p)].far||0]).sort((a,c)=>c[1]-a[1]||c[2]-a[2]).slice(0,10);$('bestat').textContent=park.name;$('best').innerHTML=r.length?r.map(([n,h,f])=>`<li><b>${n}</b><span>${f} ft</span><strong>${h} HR</strong></li>`).join(''):'<li><b>No rounds yet. Go hit one.</b></li>';S.wall(r)}
+function best(){const b=store.get('derby-best',{}),r=players.filter(p=>b[key(p)]).map(p=>[p.name,+b[key(p)].hr||0,+b[key(p)].far||0]).sort((a,c)=>c[1]-a[1]||c[2]-a[2]).slice(0,10);$('bestat').textContent=`${park.name}, ${LEVELS[level].name} level`;$('best').innerHTML=r.length?r.map(([n,h,f])=>`<li><b>${n}</b><span>${f} ft</span><strong>${h} HR</strong></li>`).join(''):'<li><b>No rounds yet. Go hit one.</b></li>';S.wall(r)}
 function muteLabel(){$('mute').textContent=sound.muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',sound.muted)}
 
 // ---------- Input
@@ -206,6 +211,7 @@ $('shut2').onclick=()=>$('dlg2').close();$('dlg2').onclick=e=>{if(e.target===$('
 $('more').onclick=()=>{every=true;compare()};
 $('mute').onclick=()=>{sound.muted=!sound.muted;store.set('derby-mute',sound.muted);sound.muted?sound.stop():g.mode!=='idle'&&sound.start();muteLabel()};
 document.querySelectorAll('#side button').forEach(b=>b.onclick=()=>choose(me,b.dataset.s));
+document.querySelectorAll('#level button').forEach(b=>b.onclick=()=>{level=b.dataset.l;store.set('derby-level',level);reset();idleBoard();best();card()});
 document.addEventListener('visibilitychange',()=>sound.pause(document.hidden));
 
 // ---------- Open the gates
@@ -223,6 +229,6 @@ async function open(){
   stage.classList.add('ready');$('card').inert=false;
   raf=requestAnimationFrame(t=>{last=t;loop(t)});
   // For tests: step the game without waiting for the clock
-  if(test)globalThis.derby={players,parks,visit,swingAt,flight,compare,get park(){return park},g,S,aim,pose,step,draw,hitIt,begin,choose,finish,END,stop(){cancelAnimationFrame(raf)},side:()=>side,T:THREE};
+  if(test)globalThis.derby={players,parks,visit,swingAt,flight,compare,get park(){return park},g,S,aim,pose,step,draw,hitIt,begin,choose,finish,END,stop(){cancelAnimationFrame(raf)},side:()=>side,level:()=>level,T:THREE};
 }
 open();
