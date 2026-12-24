@@ -29,7 +29,7 @@ function open(link,button){
   img.style.width=w+'px';img.style.height=h+'px';img.alt=small.alt;
   img.style.background=`url("${small.currentSrc||small.src}") 0 0/100% 100%`;
   img.src=link.href;
-  $('viewer-title').textContent=from.querySelector('h2,h3').textContent;
+  $('viewer-title').textContent=from.querySelector('h2,h3,h4').textContent;
   $('viewer-caption').textContent=from.querySelector('.caption').textContent;
   const story=from.querySelector('p>a[href^="http"]');
   $('viewer-link').replaceChildren(...story?[story.cloneNode(true)]:[]);

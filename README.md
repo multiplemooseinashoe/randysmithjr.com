@@ -8,6 +8,7 @@ Push to `main`. GitHub Pages serves the repo root (Settings > Pages > Deploy fro
 - `assets/site.css` holds the home page styles.
 - `assets/ballpark.js` runs the home run on the ballpark map and marks the matching career entry.
 - `assets/viewer.js` opens the published maps, and the ones in `places/`, at full size. The large files are in `img/full/`.
+- `tools/home/panoramas.js` takes the home page’s five panorama pictures (`img/panorama-wide`, `-phone`, `-city-park`, `-museum` and `-glasgow`) from the panorama pages. Run it again after a drawing changes. `img/frostbound.webp` is a frame of the game at five times its size.
 - `img/` holds the published maps, the Glasgow contours, the paper texture and the sharing images.
 - `derby/` is the home run derby, a 3D game. `index.html` and `derby.css` are the page.
   - `js/game.js` runs the round, input and scorekeeping. `js/play.js` has the swing and ball flight, `js/roster.js` the players and ratings.

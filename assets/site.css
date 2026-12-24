@@ -80,33 +80,9 @@ article{margin-bottom:72px}
 p>a:has(+.open){margin-right:24px}
 .open{padding:0;border:0;background:none;text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
 .open:hover{text-decoration-thickness:3px}
-/* The featured map is wider than the text column, in line with the opening */
-.denver{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:28px 48px;align-items:center;width:min(90vw,1296px);margin-left:50%;transform:translateX(-50%)}
-.denver h2{margin-bottom:20px}
-.denver p{font-size:20px;line-height:1.5}
-.denver img{border:1px solid var(--pine);outline:3px solid var(--pine);outline-offset:3px}
-.ridge{width:min(90vw,1296px);margin-left:50%;transform:translateX(-50%)}
-.ridge img{border:1px solid var(--pine)}
-.ridge>div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:12px 48px;padding-top:24px}
-.lived{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:28px 48px;align-items:center;width:min(90vw,1296px);margin-left:50%;transform:translateX(-50%)}
-.lived h2{margin-bottom:20px}
-.crops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.crops figure{margin:0}
-.crops img{border:1px solid var(--pine)}
-.crops figcaption{padding-top:8px;font:italic 400 16px/1.3 "Source Serif 4",Georgia,serif;color:var(--graphite)}
-.heat{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 48px;align-items:center}
-.cars>div{display:grid;grid-template-columns:3fr 5fr 3fr;gap:8px 40px;padding-top:20px}
-.cars img{aspect-ratio:2/1;object-fit:cover;object-position:50% 45%}
-.shots{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px 48px;align-items:center;margin-bottom:40px}
 .split{display:grid;grid-template-columns:3fr 8fr;gap:0 40px;margin-top:72px;padding-top:40px;border-top:1px solid var(--pine)}
 .split p{max-width:38em}
 .split .story p{font-size:21px;line-height:1.5;max-width:32em}
-.derby>div{display:grid;grid-template-columns:4fr 7fr;gap:8px 40px;padding-top:20px}
-.bison{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 40px;align-items:start}
-.cost{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 48px;align-items:center;margin-bottom:0}
-.frost{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 48px;align-items:center}
-.derby .pic,.cost .pic,.frost .pic{cursor:pointer}
-.bison img{max-width:260px}
 .go{font-weight:700}
 .go::after{content:"→";display:inline-block;margin-left:.4em;transition:transform .15s}
 .go:hover::after{transform:translateX(4px)}
@@ -119,6 +95,49 @@ p>a:has(+.open){margin-right:24px}
 footer{max-width:1240px;margin:72px auto 0;padding:0 5vw 48px;font-size:14px;line-height:1.5;color:#5c6158}
 footer p{max-width:62em;margin-bottom:8px}
 footer a{text-decoration-thickness:1px}
+
+/* Home page. Three sizes: the panorama runs edge to edge, featured work gets a large picture, the rest stays small */
+main.home,main.home+footer{max-width:1440px}
+.home>section{padding-top:88px}
+.home h2{font-size:clamp(40px,4.6vw,64px)}
+.home h3{font-size:36px}
+.home h4{margin:0 0 8px;font:600 22px/1.2 "Source Serif 4",Georgia,serif;text-wrap:balance}
+.home .minor{margin:0 0 14px;font-size:24px}
+.home article{margin:0}
+.home .lead{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:12px 48px;align-items:end}
+.home .lead h2{line-height:1}
+.home .lead p{margin:0;max-width:30em;font-size:20px;line-height:1.5}
+.home .wide{display:block;width:100vw;margin:16px 0 40px 50%;transform:translateX(-50%)}
+.home .views,.home .dc{display:grid;gap:36px 40px}
+.home .views{list-style:none;margin:0;padding:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.home .views a{display:block;text-decoration:none}
+.home .views b{display:block;padding-top:14px;font:600 23px/1.2 "Source Serif 4",Georgia,serif}
+.home .views a:hover b{text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
+.home .views i{font:italic 400 17px/1.4 "Source Serif 4",Georgia,serif;color:var(--graphite)}
+.denver,.lived{display:grid;gap:28px 48px;align-items:center}
+.home .denver{grid-template-columns:minmax(0,4fr) minmax(0,8fr);margin-bottom:88px}
+.home .lived{grid-template-columns:minmax(0,8fr) minmax(0,4fr);margin-bottom:88px}
+.denver p{font-size:20px;line-height:1.5}
+.denver img{border:1px solid var(--pine);outline:3px solid var(--pine);outline-offset:3px}
+.crops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.crops figure{margin:0}
+.crops img{border:1px solid var(--pine)}
+.crops figcaption{padding-top:8px;font:italic 400 16px/1.3 "Source Serif 4",Georgia,serif;color:var(--graphite)}
+/* Columns in the ratio of the pictures, so all three stand the same height */
+.home .dc{grid-template-columns:1.6fr .7726fr 1.29fr}
+.home .dc p{font-size:16px;margin-bottom:10px}
+.home .dc .pic{margin-bottom:16px}
+.home .dc article:first-child img{aspect-ratio:1.6;object-fit:cover}
+.home .pair{display:grid;grid-template-columns:1fr 1fr;gap:48px 40px}
+.home .pair img{aspect-ratio:16/9;object-fit:cover;object-position:74% 50%;margin-bottom:22px}
+.home .club{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px 72px;align-items:center}
+.home .both{display:flex;flex-wrap:wrap;gap:8px 36px}
+#about{margin-top:88px;padding-top:44px;border-top:1px solid var(--pine)}
+.home .facts{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:12px 72px;margin-bottom:44px}
+.home .facts p+.minor{margin-top:32px}
+.home .facts .links{margin:0}
+.home .archive{columns:2;column-gap:72px}
+.home .archive li{break-inside:avoid;grid-template-columns:132px 1fr}
 
 /* Full-size map viewer */
 #viewer{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--paper);color:var(--pine);overflow:hidden}
@@ -136,7 +155,19 @@ footer a{text-decoration-thickness:1px}
 .legend p{margin:0}
 
 @media(max-width:960px){
+.home .dc{grid-template-columns:1fr 1fr}
+.home .dc article:first-child{grid-column:1/-1}
+.home .dc article:nth-child(2) .pic{max-width:260px}
+.home .denver,.home .lived{grid-template-columns:minmax(0,1fr)}
+.lived .crops{order:1}
+.home .facts .links{font-size:17px}
+.home .archive{columns:auto}
 .opening{grid-template:"intro" auto "sheet" auto "past" auto/minmax(0,1fr)}
+}
+/* Between phones and small laptops the panorama loses its ends, so the names stay readable */
+@media(min-width:701px) and (max-width:1200px){
+.home .wide{overflow:hidden}
+.home .wide img{width:1200px;max-width:none;margin-left:50%;transform:translateX(-50%)}
 }
 @media(max-width:700px){
 .hero nav{justify-content:flex-start;gap:0 24px}
@@ -154,7 +185,8 @@ h3{font-size:27px}
 .nums{font-size:27px}
 .pin{width:32px;height:32px;margin:-16px}
 .pin::after{inset:9px}
-.denver,.ridge>div,.lived,.heat,.shots,.split,.bison,.cost,.frost,.cars>div,.derby>div{grid-template-columns:minmax(0,1fr)}
+.home .denver,.home .lived,.home .lead,.home .dc,.home .pair,.home .club,.home .facts{grid-template-columns:minmax(0,1fr)}
+.split{grid-template-columns:minmax(0,1fr)}
 .crops{gap:10px}
 .crops figcaption{font-size:14px}
 .split{row-gap:20px}
@@ -162,10 +194,21 @@ section{padding-top:52px}
 .split{margin-top:52px;padding-top:32px}
 .split>h2{margin:0}
 article{margin-bottom:56px}
-.cars img{aspect-ratio:auto}
-.heat img{max-width:260px}
-.derby img{aspect-ratio:3/2;object-fit:cover;object-position:60% 50%}
-.bison img{max-width:200px}
+.home .dc article:nth-child(n){grid-column:auto}
+.home>section{padding-top:60px}
+.home h3{font-size:30px}
+.home .denver,.home .lived{margin-bottom:60px}
+.denver p,.home .lead p{font-size:18px}
+.home .views{grid-template-columns:minmax(0,1fr);gap:22px}
+.home .views a{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:center}
+.home .views b{padding:0;font-size:20px}
+.home .dc article:not(:first-child){display:grid;grid-template-columns:118px minmax(0,1fr);column-gap:18px}
+.home .dc article:not(:first-child)>*{grid-column:2}
+.home .dc article:not(:first-child) .pic{grid-area:1/1/6}
+.home .archive{columns:auto}
+.home .archive li{grid-template-columns:1fr}
+.home .club img{max-width:260px}
+#about{margin-top:60px;padding-top:36px}
 .split .story p{font-size:19px}
 #viewer[open]{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}
 .tools{grid-area:2/1;padding:4px 12px 0}
