@@ -1,4 +1,4 @@
-import { PLAYER, SMASH } from './config.js';
+import { PLAYER, SMASH, WIND } from './config.js';
 import type { Level } from './level.js';
 import { footing, isSlippery, moveBody, type Body } from './physics.js';
 
@@ -32,6 +32,8 @@ export interface Player extends Body {
   charge: number;
   /** Seconds since she started dropping to smash something, or 0. */
   smash: number;
+  /** Where the wind she's in would carry her feet, or null out of the wind. */
+  wind: number | null;
   /** Standing on a frozen creature. */
   perched: boolean;
   /** Which floating block she's standing on, or -1. */
@@ -63,6 +65,7 @@ export function createPlayer(x: number, feet: number): Player {
     casting: 0,
     charge: 0,
     smash: 0,
+    wind: null,
     perched: false,
     floe: -1,
     riding: false,
@@ -106,6 +109,11 @@ export function stepPlayer(level: Level, p: Player, c: Controls, dt: number): 'j
   if (p.smash > 0) {
     p.smash += dt;
     p.vy = p.smash < SMASH.hang ? 0 : SMASH.speed;
+  } else if (p.wind !== null) {
+    // Pushes less the nearer she is to the top, so she comes to rest there.
+    const left = Math.max(-1, Math.min(1, (p.y + p.h - p.wind) / WIND.ease));
+    p.vy = toward(p.vy, -left * WIND.rise, WIND.push * dt);
+    p.jumping = false;
   } else p.vy = Math.min(PLAYER.maxFall, p.vy + PLAYER.gravity * dt);
   moveBody(level, p, dt);
   if (p.grounded) {

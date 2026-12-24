@@ -40,11 +40,15 @@ export const ARRIVE = 1;
 export const ENDING = { walk: 1.1, windows: 2.7, spiral: 3.8, total: 8.4 };
 /** Pressing down in the air: she hangs for a moment, then drops and breaks whatever frozen thing she lands on. */
 export const SMASH = { hang: 0.1, speed: 300 };
+/** Rising wind: how fast it lifts her, how quickly it takes hold, and how far below its top it starts to ease off. */
+export const WIND = { rise: 125, push: 1300, ease: 40 };
 export const SCORE = {
     flake: 25,
     penguin: 100,
     troll: 200,
     walrus: 200,
+    owl: 200,
+    wolf: 250,
     bear: 250,
     sprite: 150,
     palace: 1000,

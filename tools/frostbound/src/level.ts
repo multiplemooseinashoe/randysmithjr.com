@@ -9,10 +9,10 @@ export const LOG = 4; // one-way platform
 export const SHELF = 5; // one-way platform, slippery
 export const HULL = 6; // solid ship's timber
 
-export type EnemyKind = 'penguin' | 'troll' | 'walrus' | 'bear' | 'sprite';
-export type SectionId = 'meadow' | 'woods' | 'stream' | 'hut' | 'grotto' | 'palace' | 'shore' | 'floes' | 'ship' | 'berg' | 'light';
-/** In the order they're played. Finishing the first opens the second. */
-export const LEVELS = ['trail', 'sea'] as const;
+export type EnemyKind = 'penguin' | 'troll' | 'walrus' | 'owl' | 'wolf' | 'bear' | 'sprite';
+export type SectionId = 'meadow' | 'woods' | 'stream' | 'hut' | 'grotto' | 'palace' | 'shore' | 'floes' | 'ship' | 'berg' | 'light' | 'slope' | 'bridge' | 'hollow' | 'ridge' | 'summit';
+/** In the order they're played. Finishing one opens the next. */
+export const LEVELS = ['trail', 'sea', 'peak'] as const;
 export type LevelId = (typeof LEVELS)[number];
 
 /** A block of ice that floats up and down. `y` is the middle of its travel and `rise` how far it goes each way. */
@@ -23,6 +23,18 @@ export interface FloeSpec {
   rise: number;
   /** Seconds to go down and up again, and where in that it starts, from 0 to 1. */
   period: number;
+  start: number;
+}
+
+/** A column of rising wind. Her feet settle at `top`. All in pixels. */
+export interface Wind {
+  x: number;
+  w: number;
+  top: number;
+  bottom: number;
+  /** Seconds for it to blow, drop and start again, or 0 if it never stops. */
+  period: number;
+  /** Where in that it starts, from 0 to 1. */
   start: number;
 }
 
@@ -49,6 +61,12 @@ export interface Level {
   floes: FloeSpec[];
   /** The y of deep water's surface. Going under it counts as a fall. */
   sea: number | null;
+  winds: Wind[];
+  /** Cloud in the gaps of a level too tall to fall to the bottom of. Sinking into it counts as a fall. */
+  mist: { x: number; w: number; y: number }[];
+  /** Plank bridges with a rope along them, and piles of stones. */
+  bridges: { x: number; w: number; y: number }[];
+  cairns: { x: number; y: number }[];
   /** Where the paved road to the gate begins. */
   paved: number;
 }
@@ -86,10 +104,14 @@ function sketch(W: number, H: number) {
   /** `y` and `rise` are in pixels, because they're about how far she can jump. */
   const floe = (x: number, w: number, y: number, rise: number, period: number, start = 0) => floes.push({ x: x * TILE, w: w * TILE, y, rise, period, start });
   const icicle = (x: number, y: number) => icicles.push({ x: x * TILE + 8, y: y * TILE });
-  return { fill, ground, platform, flake, enemy, checkpoint, icicle, tree, floe, done: { w: W, h: H, tiles, flakes, enemies, checkpoints, icicles, trees, floes } };
+  const winds: Wind[] = [];
+  const mist: Level['mist'] = [];
+  const bridges: Level['bridges'] = [];
+  const cairns: Level['cairns'] = [];
+  return { fill, ground, platform, flake, enemy, checkpoint, icicle, tree, floe, done: { w: W, h: H, tiles, flakes, enemies, checkpoints, icicles, trees, floes, winds, mist, bridges, cairns } };
 }
 
-export const buildLevel = (id: LevelId = 'trail'): Level => (id === 'sea' ? buildSea() : buildTrail());
+export const buildLevel = (id: LevelId = 'trail'): Level => ({ trail: buildTrail, sea: buildSea, peak: buildPeak })[id]();
 
 /** Level 1, The Snowflake Trail: from the meadow to the palace. */
 function buildTrail(): Level {
@@ -417,5 +439,192 @@ function buildSea(): Level {
     ],
     water: [[23, 10], [48, 22], [78, 12], [161, 11], [178, 15], [211, 20], [241, 2], [251, 2]].map(([x, w]) => ({ x: x * TILE, w: w * TILE })),
     cave: { x: 152 * TILE, w: 49 * TILE },
+  };
+}
+
+/** Level 3, The Windy Peak: up a mountain on the wind, through a hollow in the rock, to an observatory under the stars. */
+function buildPeak(): Level {
+  const W = 252;
+  const H = 57;
+  const { fill, ground: raw, platform: shelf, flake: spot, enemy: put, checkpoint: lantern, icicle: hang, tree: plant, done } = sketch(W, H);
+  // Heights here count up from the start of the trail, in tiles, because that's how the climb goes.
+  const row = (up: number) => 52 - up;
+  const ground = (x0: number, x1: number, up: number, kind = SNOW) => raw(x0, x1, row(up), kind);
+  const platform = (x: number, up: number, w: number, kind = LOG) => shelf(x, row(up), w, kind);
+  /** A snowflake in the `over`th tile above height `up`. */
+  const flake = (x: number, up: number, over = 1) => spot([x, row(up + over)]);
+  const enemy = (kind: EnemyKind, x: number, up: number, range?: number) => put(kind, x, row(up), range);
+  const checkpoint = (x: number, up: number, classic = false) => lantern(x, row(up), classic);
+  const tree = (up: number, ...at: [number, number][]) => plant(row(up), ...at);
+  /** Solid rock from the top of the level down to height `up`. */
+  const roof = (x0: number, x1: number, up: number) => fill(x0, x1, 0, row(up) - 1, ROCK);
+  const icicle = (x: number, up: number) => hang(x, row(up));
+  const mist = (x: number, w: number, up: number) => done.mist.push({ x: x * TILE, w: w * TILE, y: row(up) * TILE + 50 });
+  /** Wind from height `from`, or out of the cloud in a gap, strong enough to step off at height `to`. */
+  const wind = (x: number, w: number, from: number | null, to: number, period = 0, start = 0) => {
+    const bottom = from === null ? done.mist[done.mist.length - 1].y : row(from) * TILE;
+    done.winds.push({ x: x * TILE, w: w * TILE, top: row(to) * TILE - 8, bottom, period, start });
+  };
+  const bridge = (x: number, up: number, w: number) => {
+    platform(x, up, w);
+    done.bridges.push({ x: x * TILE, w: w * TILE, y: row(up) * TILE });
+  };
+  const cairn = (x: number, up: number) => done.cairns.push({ x: x * TILE + 8, y: row(up) * TILE });
+
+  // 1. Pine Slope: the first wind has solid ground under it.
+  ground(0, 11, 0);
+  ground(12, 16, 1);
+  ground(17, 31, 2);
+  flake(7, 0);
+  flake(8, 0);
+  flake(14, 1, 2);
+  enemy('penguin', 23, 2, 2.6);
+  flake(23, 2, 3);
+  wind(29, 3, 2, 8);
+  flake(30, 4);
+  flake(30, 6);
+  flake(30, 8, 2);
+  ground(32, 47, 8);
+  enemy('wolf', 38, 8, 3);
+  flake(36, 8);
+  platform(39, 10, 3);
+  flake(40, 10);
+  platform(43, 12, 3);
+  flake(44, 12);
+  tree(0, [1, 66], [6, 44], [10, 54]);
+  tree(2, [19, 70], [26, 50]);
+  tree(8, [34, 58], [37, 44], [46, 62]);
+
+  // 2. Rope Bridges: wind that comes straight out of the clouds.
+  checkpoint(46, 8);
+  mist(48, 10, 8);
+  bridge(48, 8, 6);
+  flake(51, 8);
+  wind(54, 4, null, 11);
+  flake(55, 9);
+  flake(56, 11, 2);
+  ground(58, 67, 11);
+  enemy('owl', 62, 15, 3.4);
+  flake(62, 11);
+  flake(66, 11, 3);
+  cairn(59, 11);
+  mist(68, 12, 11);
+  bridge(68, 11, 4);
+  flake(70, 11);
+  platform(73, 13, 3);
+  flake(74, 13);
+  platform(77, 14, 2);
+  ground(80, 92, 15);
+  flake(78, 14, 3);
+  enemy('wolf', 86, 15, 3);
+  flake(84, 15);
+  wind(90, 3, 15, 20);
+  flake(91, 17);
+  flake(91, 20, 2);
+  ground(93, 104, 20);
+  tree(11, [65, 50]);
+  tree(15, [82, 60], [86, 46]);
+  flake(97, 20);
+  tree(20, [95, 56]);
+
+  // 3. Echo Hollow: shafts of wind inside the mountain. The second one stops to catch its breath.
+  checkpoint(99, 20);
+  ground(105, 116, 20, ROCK);
+  roof(102, 111, 25);
+  icicle(107, 25);
+  flake(107, 20);
+  wind(113, 4, 20, 26);
+  flake(114, 22);
+  flake(115, 24);
+  flake(114, 26, 2);
+  ground(117, 126, 26, ROCK);
+  roof(112, 129, 32);
+  checkpoint(118, 26, true);
+  enemy('sprite', 122, 27, 1.6);
+  platform(120, 29, 3, SHELF);
+  flake(121, 29);
+  icicle(125, 32);
+  mist(127, 5, 25);
+  platform(129, 26, 1, SHELF);
+  flake(129, 26, 2);
+  ground(132, 139, 25, ROCK);
+  roof(130, 148, 36);
+  flake(134, 25);
+  wind(136, 4, 25, 30, 4.4);
+  flake(137, 27);
+  flake(138, 30, 2);
+  ground(140, 148, 30, ROCK);
+  enemy('sprite', 144, 31, 1.6);
+  flake(141, 30);
+  flake(147, 30);
+
+  // 4. Owl Ridge: a river of wind to float across, then gusts to time.
+  ground(149, 157, 30);
+  checkpoint(150, 30);
+  enemy('owl', 154, 34, 3.2);
+  flake(154, 30);
+  mist(158, 9, 30);
+  wind(158, 9, null, 30);
+  flake(160, 30, 2);
+  flake(162, 30);
+  flake(164, 30, 2);
+  ground(167, 175, 30, ICE);
+  enemy('penguin', 171, 30, 2);
+  platform(171, 32, 3, SHELF);
+  flake(172, 32);
+  mist(176, 9, 30);
+  bridge(176, 30, 4);
+  flake(178, 30);
+  wind(181, 4, null, 34, 4.2, 0.3);
+  flake(182, 32);
+  flake(183, 34, 2);
+  ground(185, 194, 34);
+  enemy('owl', 189, 38, 3.4);
+  flake(189, 34);
+  mist(195, 7, 34);
+  platform(196, 35, 2, SHELF);
+  platform(199, 36, 2, SHELF);
+  flake(197, 35, 2);
+  tree(30, [152, 48], [156, 60]);
+  tree(34, [187, 52], [192, 44]);
+
+  // 5. Summit: one last lift, and the road to the observatory.
+  ground(202, 212, 36);
+  checkpoint(203, 36);
+  enemy('wolf', 207, 36, 2);
+  flake(206, 36, 3);
+  wind(210, 3, 36, 41);
+  flake(211, 38);
+  flake(211, 41, 2);
+  ground(213, 223, 41);
+  enemy('owl', 218, 45, 3.4);
+  flake(218, 41);
+  cairn(215, 41);
+  mist(224, 3, 41);
+  flake(225, 41, 3);
+  ground(227, W - 1, 41);
+  enemy('wolf', 232, 41, 3);
+  flake(229, 41);
+  flake(233, 41);
+  tree(36, [205, 46]);
+  tree(41, [220, 54], [229, 62]);
+
+  return {
+    ...done,
+    id: 'peak',
+    sea: null,
+    paved: 227 * TILE,
+    start: { x: 3 * TILE, y: row(0) * TILE },
+    hut: null,
+    gate: { x: 241 * TILE, y: row(41) * TILE },
+    sections: [
+      { id: 'slope', name: 'Pine Slope', x: 0 },
+      { id: 'bridge', name: 'Rope Bridges', x: 47 * TILE },
+      { id: 'hollow', name: 'Echo Hollow', x: 102 * TILE },
+      { id: 'ridge', name: 'Owl Ridge', x: 149 * TILE },
+      { id: 'summit', name: 'Summit', x: 201 * TILE },
+    ],
+    water: [],
+    cave: { x: 102 * TILE, w: 47 * TILE },
   };
 }

@@ -3,7 +3,9 @@ import { canvas } from './art.js';
 import { isThawing, spriteTurning } from './enemies.js';
 import { aurora, Details } from './details.js';
 import { hash } from './noise.js';
-import { buildGround, dither, Sky } from './scenery.js';
+import { blowing, drawMist, drawWind, pinwheel, starfall } from './peak.js';
+import { solidAt } from './physics.js';
+import { buildGround, cloudColors, dither, Sky } from './scenery.js';
 import { drawCue } from './cues.js';
 import { charging, mark } from './demos.js';
 import { drawFloe, frontWater, daybreak } from './sea.js';
@@ -163,6 +165,12 @@ export class View {
             case 'thaw':
                 this.burst(6, e.x, e.y, 30, ['#a4dcee', '#579fc7'], 0.4);
                 break;
+            case 'gust':
+                this.burst(8, e.x, e.y, 40, ['#ffffff', '#d9f1f8'], 0.4, -120);
+                break;
+            case 'poof':
+                this.burst(22, e.x, e.y, 60, ['#ffffff', '#e6f3f8', '#c4dbea'], 0.6, 20, 3);
+                break;
             case 'smash':
                 this.burst(6, e.x, e.y - 10, 30, ice, 0.3, 0);
                 break;
@@ -170,7 +178,7 @@ export class View {
                 this.burst(12, e.x, e.y, 60, ['#f3f8fa', '#c4e4ef'], 0.4, 160, 2);
                 break;
             case 'defeat': {
-                const fur = { penguin: ['#25313f', '#f3f8fa', '#d2555f'], troll: ['#5f9088', '#96c0ac', '#f3f8fa'], walrus: ['#a8705c', '#d3a68c', '#f3f8fa'], bear: ['#f6ead2', '#cdb088', '#f3f8fa'], sprite: ['#cbb0f0', '#8a6bc8', '#f3f8fa'] }[e.kind];
+                const fur = { penguin: ['#25313f', '#f3f8fa', '#d2555f'], troll: ['#5f9088', '#96c0ac', '#f3f8fa'], walrus: ['#a8705c', '#d3a68c', '#f3f8fa'], owl: ['#f3f8fa', '#cfd3d6', '#e3cd92'], bear: ['#a26d42', '#74492f', '#f3f8fa'], wolf: ['#dfe9f1', '#9db1c6', '#f3f8fa'], sprite: ['#cbb0f0', '#8a6bc8', '#f3f8fa'] }[e.kind];
                 this.burst(e.shattered ? 30 : 16, e.x, e.y, e.shattered ? 120 : 80, e.shattered ? ice : fur, 0.75, 260, 3);
                 this.labels.push({ x: e.x, y: e.y - 12, text: `+${e.points}`, life: 0.9 });
                 if (!e.points)
@@ -209,12 +217,14 @@ export class View {
         const X = (this.x = Math.round(this.camX));
         const Y = (this.y = Math.round(this.camY));
         const { sky, ground, details } = this.here;
-        const sea = this.level.id === 'sea';
+        const { id } = this.level;
         sky.draw(g, X, Y);
         const gold = run.taken.size === this.level.flakes.length;
-        if (this.ending >= 0 && sea)
+        if (this.ending >= 0 && id === 'peak')
+            starfall(g, this.calm ? ENDING.windows + 3 : this.ending, gold);
+        if (this.ending >= 0 && id === 'sea')
             daybreak(g, this.calm ? 3 : t, gold && this.ending > ENDING.spiral);
-        if (this.ending >= 0 && !sea)
+        if (this.ending >= 0 && id === 'trail')
             aurora(g, this.calm ? 1 : t, Math.min(1, Math.max(0, (this.ending - ENDING.spiral) / 2.6)), gold);
         if (!this.calm)
             this.snowfall(X, Y, 0.45, 17, 20, '#c4e4ef', 1);
@@ -225,6 +235,11 @@ export class View {
         for (const f of run.floes)
             if (f.x < X + VIEW_W && f.x + f.w > X)
                 drawFloe(g, f, X, Y);
+        for (const w of this.level.winds) {
+            drawWind(g, w, run.time, X, Y, t, this.calm);
+            if (solidAt(this.level, w.x - 10, w.bottom + 2) && !solidAt(this.level, w.x - 10, w.bottom - 4))
+                pinwheel(g, w.x - 10 - X, w.bottom + 1 - Y, blowing(w, run.time), t, this.calm);
+        }
         const inView = (x, m = 40) => x > X - m && x < X + VIEW_W + m;
         this.level.checkpoints.forEach((c, i) => {
             if ((c.classic || run.adventure) && inView(c.x))
@@ -271,6 +286,7 @@ export class View {
         if (this.sidekick && p.riding)
             this.companion(this.sidekick);
         g.restore();
+        drawMist(g, this.level, X, Y, this.calm ? 0 : t, (x) => cloudColors(this.level, x));
         frontWater(g, this.level, run.floes, X, Y, this.calm ? 0 : t);
         if (this.ending >= 0)
             details.spiral(g, this.art, X, Y, this.ending, run.taken.size, gold);
@@ -416,8 +432,17 @@ export class View {
         let dx = 0;
         if (e.kind === 'penguin' && e.mode === 'slide')
             s = set.extra.slide;
+        if (e.kind === 'owl') {
+            s = e.mode === 'charge' ? set.extra.dive : set.walk[Math.floor(this.clock * (this.calm ? 3 : 7) + e.id) % 2];
+            if (!(e.mode === 'warn'))
+                return this.put(s, e.facing, cx, feet + 1);
+        }
         if (e.kind === 'sprite')
             s = set.walk[Math.floor(this.clock * 5) % 2];
+        if (e.kind === 'wolf' && !e.grounded)
+            s = set.extra.leap;
+        if (e.kind === 'wolf' && e.mode === 'warn')
+            s = set.extra.crouch;
         if (e.kind === 'walrus' && e.mode === 'charge')
             s = set.extra.slide;
         if ((e.kind === 'bear' || e.kind === 'walrus') && e.mode === 'warn')

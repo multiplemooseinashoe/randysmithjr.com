@@ -1,4 +1,4 @@
-import { PLAYER, SMASH } from './config.js';
+import { PLAYER, SMASH, WIND } from './config.js';
 import { footing, isSlippery, moveBody } from './physics.js';
 export function createPlayer(x, feet) {
     return {
@@ -21,6 +21,7 @@ export function createPlayer(x, feet) {
         casting: 0,
         charge: 0,
         smash: 0,
+        wind: null,
         perched: false,
         floe: -1,
         riding: false,
@@ -65,6 +66,12 @@ export function stepPlayer(level, p, c, dt) {
     if (p.smash > 0) {
         p.smash += dt;
         p.vy = p.smash < SMASH.hang ? 0 : SMASH.speed;
+    }
+    else if (p.wind !== null) {
+        // Pushes less the nearer she is to the top, so she comes to rest there.
+        const left = Math.max(-1, Math.min(1, (p.y + p.h - p.wind) / WIND.ease));
+        p.vy = toward(p.vy, -left * WIND.rise, WIND.push * dt);
+        p.jumping = false;
     }
     else
         p.vy = Math.min(PLAYER.maxFall, p.vy + PLAYER.gravity * dt);

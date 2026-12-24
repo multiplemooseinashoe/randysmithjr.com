@@ -4,6 +4,7 @@ import { behind, crystals, onGround, surface, WINDOWS } from './details.js';
 import { EMPTY, HULL, ICE, LOG, ROCK, SHELF } from './level.js';
 import { cloud, hash, wave } from './noise.js';
 import { isSolid, tileAt } from './physics.js';
+import { cloudBank, farDome, observatory, peakBehind, peakGround } from './peak.js';
 import { coast, lighthouse, seaBand, seaBehind, seaGround, sun } from './sea.js';
 const MOODS = {
     day: { sky: ['#5ba3d6', '#79bce3', '#9ed7ec', '#c9edf4'], snow: '#f3f8fa', snowMid: '#c3e2ee', snowShade: '#86b2d3', rock: '#7d95b4', trees: ['#4c8a8b', '#2d5c69', '#203c52'], window: '#5f86ad', stars: 0 },
@@ -14,8 +15,13 @@ const MOODS = {
     early: { sky: ['#1b2b55', '#2c4678', '#4a6b9c', '#8a9cc0'], snow: '#c3d6ea', snowMid: '#8faacb', snowShade: '#5a78a3', rock: '#2b416b', trees: ['#456a96', '#33567f', '#254468'], window: '#f6dc98', stars: 34, sea: true },
     dawn: { sky: ['#3f5a96', '#7f82b8', '#d09fbb', '#f6c4ae'], snow: '#ffe6dc', snowMid: '#d3b0c6', snowShade: '#8786b4', rock: '#4d5588', trees: ['#8f93bd', '#6478a8', '#466090'], window: '#f6dc98', stars: 6, sea: true },
     sunrise: { sky: ['#5f9ccf', '#a5c4dc', '#f3d3b0', '#ffc98c'], snow: '#fff6e4', snowMid: '#f0cfb4', snowShade: '#a3a4c4', rock: '#6f7ba5', trees: ['#c7a9a8', '#7f9dbb', '#5686ae'], window: '#fff3cf', stars: 0, sea: true, sun: true },
+    morning: { sky: ['#6fb0dc', '#93cbe8', '#bfe3ee', '#e6f3ea'], snow: '#fbfdf8', snowMid: '#cfe4ea', snowShade: '#93b6d4', rock: '#8496b6', trees: ['#6d9f96', '#3f7274', '#27505c'], window: '#5f86ad', stars: 0, dome: true },
+    high: { sky: ['#3f8fcf', '#62aade', '#8fc8ea', '#c4e6f2'], snow: '#ffffff', snowMid: '#cfe6f2', snowShade: '#8db4d8', rock: '#7a90b6', trees: ['#b4d3e8', '#a3c6e0', '#93b9d8'], window: '#5f86ad', stars: 0, dome: true, clouds: true },
+    late: { sky: ['#4c78b4', '#86a3cf', '#dcb9bd', '#f8d6a8'], snow: '#fff1da', snowMid: '#efcab6', snowShade: '#9a90ba', rock: '#6d709c', trees: ['#d9a9ab', '#c096ac', '#9f83a8'], window: '#e3cd92', stars: 0, dome: true, clouds: true },
+    afterglow: { sky: ['#232a5c', '#4a4688', '#93609c', '#e58f86'], snow: '#f2bcc0', snowMid: '#b680ac', snowShade: '#5f5894', rock: '#46427a', trees: ['#8a5f97', '#694f8a', '#4a3f74'], window: '#f6dc98', stars: 40, dome: true, clouds: true },
+    stars: { sky: ['#0b1230', '#121c42', '#1d2b58', '#33406f'], snow: '#b3c3e4', snowMid: '#7386b4', snowShade: '#45578a', rock: '#29365f', trees: ['#3d4c7c', '#303d69', '#232e54'], window: '#f6dc98', stars: 170, dome: true, clouds: true },
 };
-const MOOD_OF = { meadow: 'day', woods: 'gold', stream: 'dusk', hut: 'night', grotto: 'night', palace: 'night', shore: 'midnight', floes: 'early', ship: 'dawn', berg: 'dawn', light: 'sunrise' };
+const MOOD_OF = { meadow: 'day', woods: 'gold', stream: 'dusk', hut: 'night', grotto: 'night', palace: 'night', shore: 'midnight', floes: 'early', ship: 'dawn', berg: 'dawn', light: 'sunrise', slope: 'morning', bridge: 'high', hollow: 'late', ridge: 'afterglow', summit: 'stars' };
 function sky(g, m) {
     const edges = [0, 46, 78, 104, VIEW_H];
     m.sky.forEach((c, i) => {
@@ -65,7 +71,7 @@ function mountains(g, m) {
             }
         }
         if (far)
-            farPalace(g, cx, base - h + 6, m);
+            (m.dome ? farDome : farPalace)(g, cx, base - h + 6, m);
     });
 }
 /** The palace, small on its peak: the thing you walk toward the whole way. */
@@ -167,6 +173,8 @@ function buildBackdrops(level) {
             const [t, tg] = canvas(TREES_W, 240);
             if (m.sea)
                 seaBand(tg, i, TREES_W, m);
+            else if (m.clouds)
+                cloudBank(tg, i, TREES_W, m);
             else
                 treeLine(tg, [138, 154, 176][i], [16, 26, 40][i], [34, 54, 82][i], [11, 19, 34][i], 100 + i * 50, color, 240);
             return t;
@@ -209,6 +217,9 @@ export class Sky {
         });
     }
     draw(g, camX, camY) {
+        // On the way up a mountain the view sinks a little at a time, however tall the climb.
+        if (this.level.h > 18)
+            camY = 66 + (camY / (this.level.h * TILE - VIEW_H)) * 84;
         const mid = camX + VIEW_W / 2;
         const s = this.level.sections;
         let i = 0;
@@ -263,7 +274,12 @@ function stone(x, y, cw, ch, seed) {
         }
     return { edge: b - a, id, high: ox + oy < -ch * 0.35 };
 }
-const HAZE = { day: '#8fc6e0', gold: '#b7b3cb', dusk: '#7a5f98', night: '#213a59', midnight: '#213a59', early: '#4a6b9c', dawn: '#a28fb8', sunrise: '#c9c4cf' };
+const HAZE = { day: '#8fc6e0', gold: '#b7b3cb', dusk: '#7a5f98', night: '#213a59', midnight: '#213a59', early: '#4a6b9c', dawn: '#a28fb8', sunrise: '#c9c4cf', morning: '#a9d3e4', high: '#a3cfe8', late: '#c0a9bf', afterglow: '#7a5f98', stars: '#26325c' };
+/** The colours of the clouds in a gap, from the top down. */
+export function cloudColors(level, x) {
+    const m = MOODS[MOOD_OF[level.sections.filter((n) => n.x <= x).pop().id]];
+    return [m.snow, m.snowMid, m.trees[0]];
+}
 /** Where the near trees stand. Each one steps aside, or goes, if it would be behind a snowflake or a ledge. */
 export function plantTrees(level) {
     const wanted = [...level.trees];
@@ -277,7 +293,7 @@ export function plantTrees(level) {
         }
     const clear = (x, y, h) => {
         const half = Math.ceil(h * 0.3) + 3;
-        if ([-7, 0, 7].some((d) => surface(level, x + d, 11) !== y))
+        if ([-7, 0, 7].some((d) => surface(level, x + d, level.h > 18 ? y / TILE - 6 : 11) !== y))
             return false;
         if (level.flakes.some((f) => Math.abs(f.x - x) < half + 8 && f.y > y - h - 14 && f.y < y + 8))
             return false;
@@ -309,7 +325,7 @@ export function buildGround(level, art) {
         // Trees fade a little into the air behind them, so nothing you can touch gets lost in front of one.
         const haze = rgb(HAZE[MOOD_OF[level.sections.filter((n) => n.x <= t.x).pop().id]]);
         const soft = (hex) => `rgb(${rgb(hex).map((v, n) => Math.round(v * 0.62 + haze[n] * 0.38)).join()})`;
-        const night = level.id === 'trail' ? t.x > 135 * TILE : t.x < 100 * TILE;
+        const night = level.id === 'sea' ? t.x < 100 * TILE : t.x > 135 * TILE;
         const kind = hash(t.x, 602);
         if (kind > 0.8 && t.h > 40) {
             birch(g, t.x, t.y, t.h, i, soft);
@@ -322,6 +338,8 @@ export function buildGround(level, art) {
     behind(g, level, art);
     if (level.id === 'sea')
         seaBehind(g);
+    if (level.id === 'peak')
+        peakBehind(g, level);
     const img = g.getImageData(0, 0, W, H);
     const put = (x, y, [r, gg, b]) => {
         const i = (y * W + x) * 4;
@@ -332,7 +350,9 @@ export function buildGround(level, art) {
     };
     // Inside an iceberg the rock is ice too, and the wall behind is a deep blue.
     const blue = { c1: '#4b86b4', c2: '#437ba9', c3: '#5f9cc6', c4: '#2f6490', b1: '#173a5e', b2: '#122f4f', b3: '#1f4870', v1: '#6fb0d4', v2: '#62a2c8' };
-    const C = Object.fromEntries(Object.entries({ line: '#141d31', white: '#f3f8fa', frost: '#c4e4ef', shade: '#8fb9d3', s4: '#3a587c', g1: '#4f7299', g2: '#4a6b91', g3: '#5579a0', g4: '#40608a', i1: '#8fd3e8', i2: '#b9e8f2', i3: '#5fb0d2', i4: '#3c86b4', c1: '#454574', c2: '#3f3f6c', c3: '#505085', c4: '#313159', b1: '#1f2142', b2: '#191a37', b3: '#282a50', e1: '#5f5a70', e2: '#575268', e4: '#4b4860', p1: '#7fa3c4', p2: '#6b90b5', p3: '#a9cde2', v1: '#4a5f96', v2: '#444f80', ...(level.id === 'sea' ? blue : {}) }).map(([k, v]) => [k, rgb(v)]));
+    // The mountain's stone is a little more violet than the lowlands'.
+    const slate = { g1: '#5a6794', g2: '#535f8a', g3: '#66749f', g4: '#444f78', s4: '#38436c', c1: '#4a4a78', c2: '#434370', c3: '#575888' };
+    const C = Object.fromEntries(Object.entries({ line: '#141d31', white: '#f3f8fa', frost: '#c4e4ef', shade: '#8fb9d3', s4: '#3a587c', g1: '#4f7299', g2: '#4a6b91', g3: '#5579a0', g4: '#40608a', i1: '#8fd3e8', i2: '#b9e8f2', i3: '#5fb0d2', i4: '#3c86b4', c1: '#454574', c2: '#3f3f6c', c3: '#505085', c4: '#313159', b1: '#1f2142', b2: '#191a37', b3: '#282a50', e1: '#5f5a70', e2: '#575268', e4: '#4b4860', p1: '#7fa3c4', p2: '#6b90b5', p3: '#a9cde2', v1: '#4a5f96', v2: '#444f80', ...(level.id === 'sea' ? blue : level.id === 'peak' ? slate : {}) }).map(([k, v]) => [k, rgb(v)]));
     // The grotto's back wall, with a rough mouth at each end.
     const caveL = level.cave.x;
     const caveR = level.cave.x + level.cave.w;
@@ -347,7 +367,7 @@ export function buildGround(level, art) {
     const solid = (x, y) => isSolid(tileAt(level, Math.floor(x / TILE), Math.floor(y / TILE)));
     /** Dressed blocks under the palace road, with a carved band along the top. */
     const masonry = (x, y) => {
-        const d = y - 12 * TILE;
+        const d = y - level.gate.y;
         if (d > 12 && d < 22) {
             const k = Math.abs((x % 14) - 7) + Math.abs(d - 17);
             put(x, y, d === 13 || d === 21 ? C.s4 : k < 2 ? C.white : k < 4 ? C.p3 : k === 4 ? C.s4 : C.p1);
@@ -366,10 +386,18 @@ export function buildGround(level, art) {
         const seam = y % 6 === 5 || (x + r * 23) % 58 === 0;
         put(x, y, side ? C.line : up < 2 ? C.white : up === 2 ? C.frost : up < 6 ? rgb('#8d5d48') : up === 6 ? C.line : rgb(seam ? '#3f2a2c' : hash(Math.floor((x + r * 23) / 58), r) > 0.5 ? '#6b4a40' : '#5d3f39'));
     };
+    /** Deep inside a mountain, further from open air than the view can reach. */
+    const buried = (col, row) => {
+        for (let r = Math.max(0, row - 9); r <= Math.min(level.h - 1, row + 9); r++)
+            for (let c = Math.max(0, col - 15); c <= Math.min(level.w - 1, col + 15); c++)
+                if (!isSolid(tileAt(level, c, r)))
+                    return false;
+        return true;
+    };
     for (let row = 0; row < level.h; row++)
         for (let col = 0; col < level.w; col++) {
             const kind = tileAt(level, col, row);
-            if (kind === EMPTY)
+            if (kind === EMPTY || (level.h > 18 && buried(col, row)))
                 continue;
             if (kind === LOG || kind === SHELF) {
                 const l = tileAt(level, col - 1, row) !== kind;
@@ -448,7 +476,7 @@ export function buildGround(level, art) {
                             else
                                 put(x, y, st.edge < 0.9 ? C.c4 : st.high ? C.c3 : st.id > 0.5 ? C.c1 : C.c2);
                         }
-                        else if (x > level.paved && y < 15 * TILE + 8)
+                        else if (x > level.paved && y < level.gate.y + 3 * TILE + 8)
                             masonry(x, y);
                         else if (cloud(x / 46, y / 24, 800) > EARTH)
                             put(x, y, hash(x >> 1, y) > 0.9 ? C.e4 : cloud(x / 12, y / 3, 810) > 0.52 ? C.e1 : C.e2);
@@ -472,7 +500,7 @@ export function buildGround(level, art) {
     };
     for (let i = 0; i < 14; i++) {
         const x = Math.floor(caveL + 90 + (i + hash(i, 500) * 0.8) * ((caveR - caveL - 120) / 14));
-        const y = Math.floor(96 + hash(i, 505) * 84);
+        const y = Math.floor(level.id === 'peak' ? 320 + hash(i, 505) * 150 : 96 + hash(i, 505) * 84);
         if (solid(x, y) || solid(x, y + 12))
             continue;
         if (level.flakes.some((f) => Math.abs(f.x - x) < 26 && Math.abs(f.y - y) < 34))
@@ -487,9 +515,11 @@ export function buildGround(level, art) {
     onGround(g, level);
     if (level.id === 'sea')
         seaGround(g);
+    if (level.id === 'peak')
+        peakGround(g, level);
     if (level.hut)
         hut(g, level.hut.x, level.hut.y);
-    (level.id === 'sea' ? lighthouse : palace)(g, level.gate.x, level.gate.y);
+    ({ trail: palace, sea: lighthouse, peak: observatory })[level.id](g, level.gate.x, level.gate.y);
     return c;
 }
 const COLORS_LINE = '#141d31';

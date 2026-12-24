@@ -1,6 +1,10 @@
 import { PLAYER, TILE, WAND } from './config.js';
 import { floorAt, moveBody, solidAt } from './physics.js';
-const SIZE = { penguin: [12, 14], troll: [16, 19], walrus: [18, 14], bear: [16, 13], sprite: [12, 12] };
+const SIZE = { penguin: [12, 14], troll: [16, 19], walrus: [18, 14], owl: [14, 13], wolf: [18, 14], bear: [16, 13], sprite: [12, 12] };
+/** An arctic wolf trots, crouches, then leaps: up at `up`, and as far as `far` if there's ground to land on. */
+const WOLF = { walk: 28, reach: 104, warn: 0.6, up: 165, far: 74 };
+/** How long an owl's warning and dive last, how fast it flies otherwise, and how far down it goes. */
+const OWL = { warn: 0.65, dive: 1.4, speed: 60, depth: 5 * TILE };
 /** The ones that rush at her: how fast they pace and rush, how near she has to be, and how long the warning and the rush last. */
 const RUSH = {
     troll: { walk: 16, reach: 68, warn: 0.5, last: 0.75, speed: 58 },
@@ -33,6 +37,8 @@ export function createEnemy(spawn) {
         arriving: 0,
         paid: false,
         phase: spawn.id,
+        leap: 0,
+        dive: null,
         stride: 0,
     };
 }
@@ -45,6 +51,18 @@ export function spriteTurning(e) {
 function pathClear(level, e) {
     const ahead = e.facing > 0 ? e.x + e.w + 2 : e.x - 2;
     return floorAt(level, ahead, e.y + e.h + 2) && !solidAt(level, ahead, e.y + e.h - 4);
+}
+/** The longest leap up to `far` that comes down on ground at the same height. */
+function landing(level, e, far) {
+    let good = 0;
+    for (let d = 8; d <= far; d += 8) {
+        const x = e.x + e.w / 2 + e.facing * d;
+        if (solidAt(level, x + e.facing * (e.w / 2), e.y + e.h - 4))
+            break;
+        if (floorAt(level, x - e.w / 2, e.y + e.h + 2) && floorAt(level, x + e.w / 2, e.y + e.h + 2))
+            good = d;
+    }
+    return good;
 }
 function sees(e, target, reach) {
     const dx = target.x + target.w / 2 - (e.x + e.w / 2);
@@ -59,6 +77,14 @@ export function stepEnemy(level, e, target, dt, speed = 1) {
             e.vx = 0;
             e.vy = Math.min(PLAYER.maxFall, e.vy + PLAYER.gravity * dt);
             moveBody(level, e, dt);
+        }
+        if (e.kind === 'wolf')
+            Object.assign(e, { mode: 'walk', timer: 1 });
+        if (e.kind === 'owl') {
+            Object.assign(e, { mode: 'walk', timer: 1.4, dive: null });
+            // Dropped into the clouds: it turns up at home again.
+            if (e.y > e.homeY + 14 * TILE)
+                Object.assign(e, { frozen: 0, arriving: 1, x: e.homeX - e.w / 2, y: e.homeY, vy: 0 });
         }
         return;
     }
@@ -78,6 +104,8 @@ export function stepEnemy(level, e, target, dt, speed = 1) {
             e.facing = e.x > oldX ? 1 : -1;
         return;
     }
+    if (e.kind === 'owl')
+        return stepOwl(e, target, dt);
     let pace = 0;
     const past = (e.x + e.w / 2 - e.homeX) * e.facing > e.range;
     const face = () => (e.facing = target.x + target.w / 2 > e.x + e.w / 2 ? 1 : -1);
@@ -89,6 +117,34 @@ export function stepEnemy(level, e, target, dt, speed = 1) {
         pace = e.mode === 'slide' ? 52 : 22;
         if (past || !pathClear(level, e))
             e.facing = e.facing > 0 ? -1 : 1;
+    }
+    else if (e.kind === 'wolf') {
+        if (e.mode === 'walk') {
+            pace = WOLF.walk;
+            if (past || !pathClear(level, e))
+                e.facing = e.facing > 0 ? -1 : 1;
+            if (e.timer <= 0 && e.grounded && sees(e, target, WOLF.reach)) {
+                face();
+                e.mode = 'warn';
+                e.timer = WOLF.warn;
+                pace = 0;
+            }
+        }
+        else if (e.mode === 'warn') {
+            if (e.timer <= 0) {
+                face();
+                e.mode = 'charge';
+                e.vy = -WOLF.up;
+                e.leap = landing(level, e, WOLF.far) / ((2 * WOLF.up) / PLAYER.gravity);
+                pace = e.leap;
+            }
+        }
+        else if (e.grounded) {
+            e.mode = 'walk';
+            e.timer = 1.7;
+        }
+        else
+            pace = e.leap;
     }
     else {
         const own = RUSH[e.kind];
@@ -126,5 +182,40 @@ export function stepEnemy(level, e, target, dt, speed = 1) {
     e.stride += pace * dt;
     e.vy = Math.min(PLAYER.maxFall, e.vy + PLAYER.gravity * dt);
     moveBody(level, e, dt);
+}
+/** Hovers at one end of its patch, then dives across at her and up to the other end. */
+function stepOwl(e, target, dt) {
+    const end = (dir) => e.homeX + dir * e.range - e.w / 2;
+    e.phase += dt;
+    if (e.mode === 'charge' && e.dive) {
+        const { x0, x1, dip, low } = e.dive;
+        const k = 1 - Math.max(0, e.timer) / OWL.dive;
+        e.x = x0 + (x1 - x0) * k;
+        e.y = e.homeY + Math.sin((k < low ? k / low : 1 + (k - low) / (1 - low)) * (Math.PI / 2)) * dip;
+        if (k < 1)
+            return;
+        Object.assign(e, { mode: 'walk', timer: 1.9, dive: null, facing: e.facing > 0 ? -1 : 1 });
+        return;
+    }
+    const dx = end(-e.facing) - e.x;
+    const dy = e.homeY + Math.sin(e.phase * 2.4) * 2 - e.y;
+    const far = Math.hypot(dx, dy);
+    const go = Math.min(1, (OWL.speed * dt) / Math.max(far, 0.001));
+    e.x += dx * go;
+    e.y += dy * go;
+    const mid = target.x + target.w / 2;
+    if (e.mode === 'warn') {
+        if (e.timer > 0)
+            return;
+        const x1 = end(e.facing);
+        const low = Math.max(0.3, Math.min(0.7, (mid - e.w / 2 - e.x) / (x1 - e.x)));
+        e.dive = { x0: e.x, x1, low, dip: Math.max(TILE, Math.min(OWL.depth, target.y + target.h - e.h - 1 - e.homeY)) };
+        e.mode = 'charge';
+        e.timer = OWL.dive;
+    }
+    else if (e.timer <= 0 && far < 5 && Math.abs(mid - e.homeX) < e.range + 20 && target.y + target.h > e.homeY + e.h && target.y - e.homeY < OWL.depth + 8) {
+        e.mode = 'warn';
+        e.timer = OWL.warn;
+    }
 }
 export const isThawing = (e) => e.frozen > 0 && e.frozen < WAND.thawWarning;

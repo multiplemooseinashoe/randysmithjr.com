@@ -27,7 +27,7 @@ for (const id of LEVELS) test(`${id}: nothing is buried, and everything that sho
   for (const f of level.flakes) assert.ok(!floorAt(level, f.x, f.y), `flake ${f.id} is inside a tile`);
   for (const e of level.enemies) {
     assert.ok(!solidAt(level, e.x, e.y - 4), `${e.kind} ${e.id} is buried`);
-    if (e.kind !== 'sprite') assert.ok(floorAt(level, e.x, e.y + 2), `${e.kind} ${e.id} floats`);
+    if (e.kind !== 'sprite' && e.kind !== 'owl') assert.ok(floorAt(level, e.x, e.y + 2), `${e.kind} ${e.id} floats`);
   }
   for (const i of level.icicles) assert.ok(isSolid(tileAt(level, Math.floor(i.x / TILE), i.y / TILE - 1)), `icicle at ${i.x / TILE}`);
 });

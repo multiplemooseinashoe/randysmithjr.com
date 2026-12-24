@@ -1,6 +1,7 @@
 import { ADVENTURE, ARRIVE, BLAST, ENDING, PLAYER, RETURN_AFTER, SCORE, TILE, WAND } from './config.js';
 import { createEnemy, stepEnemy, type Enemy } from './enemies.js';
 import type { Level } from './level.js';
+import { blowing } from './peak.js';
 import { floorAt, overlaps, solidAt } from './physics.js';
 import { createPlayer, stepPlayer, type Controls, type Player } from './player.js';
 
@@ -9,7 +10,7 @@ export type PlayMode = 'classic' | 'adventure';
 export type SimEvent =
   | { type: 'jump' | 'land' | 'hurt' | 'respawn' | 'checkpoint' | 'gate' | 'down'; x: number; y: number }
   | { type: 'freeze'; x: number; y: number; kind: Enemy['kind'] }
-  | { type: 'splash' | 'cast' | 'fizzle' | 'thaw' | 'icicle' | 'return' | 'charged' | 'blast' | 'blastEnd' | 'mount' | 'dismount' | 'smash' | 'thud'; x: number; y: number }
+  | { type: 'splash' | 'cast' | 'fizzle' | 'thaw' | 'icicle' | 'return' | 'charged' | 'blast' | 'blastEnd' | 'mount' | 'dismount' | 'smash' | 'thud' | 'gust' | 'poof'; x: number; y: number }
   | { type: 'flake'; x: number; y: number; points: number }
   | { type: 'defeat'; x: number; y: number; points: number; shattered: boolean; kind: Enemy['kind'] };
 
@@ -71,6 +72,8 @@ export class Run {
   pet = false;
   /** Remembers a wand press that came a moment before the cooldown ended. */
   private wish = 0;
+  /** Seconds since the wind last had her, so stepping in and out is one gust. */
+  private lull = 9;
 
   constructor(readonly level: Level, readonly mode: PlayMode = 'classic') {
     this.player = createPlayer(level.start.x, level.start.y);
@@ -109,6 +112,7 @@ export class Run {
     this.time += dt;
     if (c.ridePressed) this.ride();
     if (c.downPressed) this.smash(dt);
+    this.feelWind(dt);
     const feetBefore = p.y + p.h;
     const moved = stepPlayer(this.level, p, c, dt);
     if (moved) this.emit(moved);
@@ -146,8 +150,21 @@ export class Run {
     if (this.level.sea !== null && p.y > this.level.sea) {
       this.events.push({ type: 'splash', x: p.x + p.w / 2, y: this.level.sea });
       this.fall();
+    } else if (this.level.mist.some((m) => p.x + p.w > m.x && p.x < m.x + m.w && p.y > m.y)) {
+      this.events.push({ type: 'poof', x: p.x + p.w / 2, y: p.y });
+      this.fall();
     } else if (p.y > this.level.h * TILE + 8) this.fall();
     if (this.phase === 'running' && p.grounded && p.x + p.w / 2 > this.level.gate.x - 44) this.finish();
+  }
+
+  private feelWind(dt: number) {
+    const p = this.player;
+    const mid = p.x + p.w / 2;
+    const feet = p.y + p.h;
+    const w = this.level.winds.find((w) => mid > w.x && mid < w.x + w.w && feet > w.top - 10 && feet < w.bottom + 8 && blowing(w, this.time) === 1);
+    p.wind = w ? w.top : null;
+    if (w && this.lull > 0.5) this.events.push({ type: 'gust', x: mid, y: feet });
+    this.lull = w ? 0 : this.lull + dt;
   }
 
   private emit(type: 'jump' | 'land' | 'hurt' | 'respawn' | 'gate' | 'down') {
@@ -424,6 +441,7 @@ export class Run {
     this.phaseTime = 0;
     this.player.invulnerable = 0;
     this.player.riding = false;
+    this.player.wind = null;
     this.bolts = [];
     const time = this.adventure ? 0 : Math.min(SCORE.maxTime, Math.max(0, SCORE.parTime - Math.floor(this.time)) * SCORE.perSecond);
     this.bonuses = {

@@ -2,6 +2,7 @@
 export const SCORE_KEYS = {
     trail: { classic: 'frostbound:v1:highScores', adventure: 'frostbound:v1:adventureScores' },
     sea: { classic: 'frostbound:v1:seaScores', adventure: 'frostbound:v1:seaAdventureScores' },
+    peak: { classic: 'frostbound:v1:peakScores', adventure: 'frostbound:v1:peakAdventureScores' },
 };
 const LIMIT = 10;
 export function rank(a, b) {
@@ -14,22 +15,22 @@ function valid(v) {
     const s = v;
     return whole(s.score, 1e6) && whole(s.flakes, 1000) && whole(s.seconds, 1e7) && typeof s.completed === 'boolean' && typeof s.at === 'string' && !Number.isNaN(Date.parse(s.at));
 }
-const OPEN_KEY = 'frostbound:v1:secondLevel';
-/** Whether the second level is open. Anyone who had finished the first one before there was a second gets it too. */
-export function secondLevelOpen(getStore, firstBoards) {
-    if (firstBoards.some((b) => b.list.some((s) => s.completed)))
+const OPEN_KEYS = { sea: 'frostbound:v1:secondLevel', peak: 'frostbound:v1:thirdLevel' };
+/** Whether a level is open. Anyone who had finished the one before it, even before this one existed, gets it too. */
+export function levelOpen(getStore, id, boardsBefore) {
+    if (boardsBefore.some((b) => b.list.some((s) => s.completed)))
         return true;
     try {
-        return getStore().getItem(OPEN_KEY) === '1';
+        return getStore().getItem(OPEN_KEYS[id]) === '1';
     }
     catch {
         return false;
     }
 }
 /** Kept apart from the scores, so clearing those doesn't close it again. */
-export function openSecondLevel(getStore) {
+export function openLevel(getStore, id) {
     try {
-        getStore().setItem(OPEN_KEY, '1');
+        getStore().setItem(OPEN_KEYS[id], '1');
     }
     catch {
         // It stays open until the page closes.

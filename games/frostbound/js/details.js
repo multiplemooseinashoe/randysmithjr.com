@@ -4,6 +4,7 @@ import { canvas } from './art.js';
 import { hash, wave } from './noise.js';
 import { ICE } from './level.js';
 import { isSolid, tileAt } from './physics.js';
+import { CUB, domeOpen, DOME_WINDOWS } from './peak.js';
 import { beam, CABIN, LIGHT_WINDOWS, SEAL, SEAL_AT } from './sea.js';
 /** The y of the first solid tile at or below row `from`, or null over a gap. */
 export function surface(level, x, from = 6) {
@@ -28,6 +29,7 @@ const DRIPS = [171, 179, 194, 206];
 const LOOKS = {
     trail: { banners: BANNERS, statues: STATUES, crystals: CRYSTALS, drips: DRIPS, lamps: [-24, 24], windows: WINDOWS },
     sea: { banners: [], statues: [], crystals: [[157.2, 14, 26, 0], [176.3, 13, 24, 0], [194.4, 13, 30, 0]], drips: [159, 171, 186, 192], lamps: [], windows: LIGHT_WINDOWS },
+    peak: { banners: [], statues: [], crystals: [[110.4, 32, 26, 1], [124.2, 26, 28, 0], [133.6, 27, 24, 1], [142.4, 22, 28, 0]], drips: [105, 119, 134, 146], lamps: [-24, 24], windows: DOME_WINDOWS },
 };
 /** Drawn once, behind the ground tiles. */
 export function behind(g, level, art) {
@@ -74,7 +76,7 @@ function statue(g, s, x, y) {
 }
 /** Drawn once, on top of the ground tiles. */
 export function onGround(g, level) {
-    cracks(g, level, ...(level.id === 'sea' ? [90, 101] : [100, 133]));
+    cracks(g, level, ...({ trail: [100, 133], sea: [90, 101], peak: [167, 176] })[level.id]);
     if (level.id !== 'trail')
         return;
     const start = (id) => level.sections.find((s) => s.id === id).x;
@@ -214,6 +216,8 @@ function asleep(g, animal, ax, ay, head, t, calm) {
                 g.fillRect(zx + s - d, zy + d, 1, 1);
         }
 }
+/** Where the snow leopard cub sleeps, on the ledge outside the hollow. */
+const CUB_AT = { x: 96 * TILE, y: 32 * TILE + 1 };
 /** Everything small that moves by itself. */
 export class Details {
     constructor(level) {
@@ -283,6 +287,8 @@ export class Details {
             if (seen(SEAL_AT.x, 60))
                 asleep(g, SEAL, SEAL_AT.x - X, SEAL_AT.y - SEAL.length + 1 - Y, 2, t, calm);
         }
+        if (this.level.id === 'peak' && seen(CUB_AT.x, 60))
+            asleep(g, CUB, CUB_AT.x - X, CUB_AT.y - CUB.length + 1 - Y, 20, t, calm);
         this.look.crystals.forEach(([col, row, tall, kind], i) => {
             const x = col * TILE;
             if (!seen(x, 50))
@@ -395,6 +401,8 @@ export class Details {
             g.fillStyle = age < 0.25 ? '#ffffff' : '#fff3cf';
             g.fillRect(sx + 1, sy + 1, age < 0.25 ? 3 : 1, 6);
         }
+        if (this.level.id === 'peak')
+            domeOpen(g, x - X, y - Y, t);
         if (this.level.id === 'sea')
             beam(g, x - X, y - Y, t, calm);
     }

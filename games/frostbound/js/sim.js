@@ -1,5 +1,6 @@
 import { ADVENTURE, ARRIVE, BLAST, ENDING, PLAYER, RETURN_AFTER, SCORE, TILE, WAND } from './config.js';
 import { createEnemy, stepEnemy } from './enemies.js';
+import { blowing } from './peak.js';
 import { floorAt, overlaps, solidAt } from './physics.js';
 import { createPlayer, stepPlayer } from './player.js';
 /** One run of the level. It knows nothing about the screen, the clock or the page. */
@@ -21,6 +22,8 @@ export class Run {
         this.pet = false;
         /** Remembers a wand press that came a moment before the cooldown ended. */
         this.wish = 0;
+        /** Seconds since the wind last had her, so stepping in and out is one gust. */
+        this.lull = 9;
         this.player = createPlayer(level.start.x, level.start.y);
         this.enemies = level.enemies.map(createEnemy);
         this.icicles = level.icicles.map((i) => ({ x: i.x, top: i.y, y: i.y, vy: 0, state: 'hanging', timer: 0 }));
@@ -58,6 +61,7 @@ export class Run {
             this.ride();
         if (c.downPressed)
             this.smash(dt);
+        this.feelWind(dt);
         const feetBefore = p.y + p.h;
         const moved = stepPlayer(this.level, p, c, dt);
         if (moved)
@@ -99,10 +103,24 @@ export class Run {
             this.events.push({ type: 'splash', x: p.x + p.w / 2, y: this.level.sea });
             this.fall();
         }
+        else if (this.level.mist.some((m) => p.x + p.w > m.x && p.x < m.x + m.w && p.y > m.y)) {
+            this.events.push({ type: 'poof', x: p.x + p.w / 2, y: p.y });
+            this.fall();
+        }
         else if (p.y > this.level.h * TILE + 8)
             this.fall();
         if (this.phase === 'running' && p.grounded && p.x + p.w / 2 > this.level.gate.x - 44)
             this.finish();
+    }
+    feelWind(dt) {
+        const p = this.player;
+        const mid = p.x + p.w / 2;
+        const feet = p.y + p.h;
+        const w = this.level.winds.find((w) => mid > w.x && mid < w.x + w.w && feet > w.top - 10 && feet < w.bottom + 8 && blowing(w, this.time) === 1);
+        p.wind = w ? w.top : null;
+        if (w && this.lull > 0.5)
+            this.events.push({ type: 'gust', x: mid, y: feet });
+        this.lull = w ? 0 : this.lull + dt;
     }
     emit(type) {
         this.events.push({ type, x: this.player.x + this.player.w / 2, y: this.player.y + this.player.h });
@@ -401,6 +419,7 @@ export class Run {
         this.phaseTime = 0;
         this.player.invulnerable = 0;
         this.player.riding = false;
+        this.player.wind = null;
         this.bolts = [];
         const time = this.adventure ? 0 : Math.min(SCORE.maxTime, Math.max(0, SCORE.parTime - Math.floor(this.time)) * SCORE.perSecond);
         this.bonuses = {

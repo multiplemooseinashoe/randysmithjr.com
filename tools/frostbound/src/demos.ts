@@ -3,8 +3,8 @@
 import type { Art, Sprite } from './art.js';
 import type { Mode } from './input.js';
 
-export type DemoId = 'move' | 'jump' | 'wand' | 'perch' | 'blast' | 'ride' | 'smash' | 'troll' | 'walrus' | 'floe' | 'ice' | 'hut' | 'icicle' | 'sprite' | 'bear';
-export const DEMOS: DemoId[] = ['move', 'jump', 'wand', 'perch', 'blast', 'smash', 'ride', 'hut', 'troll', 'ice', 'floe', 'walrus', 'icicle', 'sprite', 'bear'];
+export type DemoId = 'move' | 'jump' | 'wand' | 'perch' | 'blast' | 'ride' | 'smash' | 'troll' | 'walrus' | 'floe' | 'ice' | 'hut' | 'icicle' | 'sprite' | 'bear' | 'wind' | 'wolf' | 'owl';
+export const DEMOS: DemoId[] = ['move', 'jump', 'wand', 'perch', 'blast', 'smash', 'ride', 'hut', 'troll', 'ice', 'floe', 'walrus', 'icicle', 'sprite', 'bear', 'wind', 'wolf', 'owl'];
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -27,6 +27,9 @@ const BOARDS: Record<DemoId, { h: number; loop: number; still: number }> = {
   icicle: { h: 40, loop: 2.8, still: 1 },
   sprite: { h: 40, loop: 3, still: 0.75 },
   bear: { h: 34, loop: 2.8, still: 1.2 },
+  wind: { h: 58, loop: 3.6, still: 1.3 },
+  wolf: { h: 40, loop: 2.8, still: 1.75 },
+  owl: { h: 50, loop: 3, still: 1.5 },
 };
 
 // 3 by 5 letters, one octal digit per row.
@@ -294,6 +297,44 @@ function scene(g: Ctx, art: Art, demo: DemoId, t: number, mode: Mode) {
         g.fillStyle = '#8fb9d3';
         for (let i = 0; i < 3; i++) g.fillRect(Math.round(x - 24 - i * 3), 14 + i * 5, 9, 1);
       }
+      return;
+    }
+    case 'wind': {
+      floor(g, 50, 8);
+      g.fillStyle = '#5a6794';
+      g.fillRect(40, 27, 18, 31);
+      g.fillStyle = '#f3f8fa';
+      g.fillRect(40, 27, 18, 4);
+      g.fillStyle = '#7fb0cc';
+      for (let i = 0; i < 9; i++) g.fillRect(20 + ((i * 7) % 18), Math.round(50 - ((i * 17 + t * 60) % 48)), 1, 7);
+      const lift = Math.min(1, Math.max(0, (t - 0.8) / 0.9));
+      const x = t < 0.8 ? 6 + t * 28 : t < 2 ? 28.5 : Math.min(49, 28.5 + (t - 2) * 28);
+      const feet = 51 - lift * 26 + (t > 2.35 ? 3 : 0);
+      if (t < 0.8 || t > 2.35) {
+        if (x >= 49) return put(g, p.idle[Math.floor(t * 2) % 2], x, feet);
+        return run(x, feet);
+      }
+      return put(g, p.jump, x, feet);
+    }
+    case 'wolf': {
+      floor(g, 34, 6);
+      const k = Math.min(1, Math.max(0, (t - 1.5) / 0.7));
+      const x = t < 0.8 ? 6 + t * 10 : 14 + k * 30;
+      const s = t < 0.8 ? art.wolf.walk[Math.floor(t * 7) % 2] : t < 1.5 ? art.wolf.extra.crouch : k < 1 ? art.wolf.extra.leap : art.wolf.walk[0];
+      put(g, s, x, 35 - Math.sin(k * Math.PI) * 14);
+      if (t > 0.8 && t < 1.5) mark(g, 29, 9);
+      return;
+    }
+    case 'owl': {
+      floor(g, 44, 6);
+      const k = Math.min(1, Math.max(0, (t - 1) / 1.3));
+      if (k > 0 && k < 1) {
+        g.fillStyle = '#6f7fa8';
+        for (let i = 0; i <= 12; i++) g.fillRect(12 + i * 3, Math.round(12 + Math.sin((i / 12) * Math.PI) * 22), 1, 1);
+      }
+      if (t > 0.4 && t < 1) mark(g, 34, 5);
+      const flap = art.owl.walk[Math.floor(t * 7) % 2];
+      put(g, k > 0 && k < 1 ? art.owl.extra.dive : flap, 14 + k * 30, 20 + Math.sin(k * Math.PI) * 22);
       return;
     }
     case 'icicle': {

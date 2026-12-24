@@ -1,6 +1,6 @@
 // Looks for a way to collect all 50 snowflakes in one unhurt Classic run, using
 // the real rules, and saves the buttons it pressed. Run it again after changing
-// a level or the physics: node tools/frostbound/test/find-route.mjs trail (or sea)
+// a level or the physics: node tools/frostbound/test/find-route.mjs trail (or sea, or peak)
 import { writeFileSync } from 'node:fs';
 import { buildLevel, LEVELS } from '../../../games/frostbound/js/level.js';
 import { TILE } from '../../../games/frostbound/js/config.js';

@@ -172,7 +172,8 @@ export class Sidekick {
                 this.launch = null;
                 this.jumped();
             }
-            this.turn(dt * taken);
+            // Hanging in the wind beside her, it still finishes its flip.
+            this.turn(dt * (this.trail.length ? taken : Math.max(1, taken)));
         }
         const moved = this.x - startX;
         this.moving = Math.abs(moved) > 0.05;

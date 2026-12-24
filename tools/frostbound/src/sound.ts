@@ -9,9 +9,15 @@ const KEY = 'frostbound:v1:sound';
 const TUNE = 'BdgE.BceaF.dgfdb.fEcE.d.EgbagEd.BA.dEcgfEdg.....e.bg.ea.gE..cEgf.dgbad..';
 const CHORDS = ['G', 'e', 'C', 'D', 'G', 'b', 'C', 'D', 'e', 'C', 'G', 'D', 'C', 'D', 'G', 'G', 'e', 'G', 'C', 'e', 'C', 'D', 'G', 'D'];
 // Semitones from the G below middle C.
-const NOTE: Record<string, number> = { A: 14, B: 16, c: 17, d: 19, E: 21, e: 21, f: 23, F: 23, g: 24, a: 26, b: 28 };
+const NOTE: Record<string, number> = { G: 12, A: 14, B: 16, c: 17, d: 19, E: 21, e: 21, f: 23, F: 23, g: 24, a: 26, b: 28 };
 const CHORD: Record<string, number[]> = { G: [0, 7, 16], e: [-3, 9, 12], C: [5, 9, 12], D: [7, 11, 14], b: [4, 11, 14] };
 const BEAT = 60 / 116;
+/** The mountain has its own, slow and open, four beats to a bar over 16 bars. */
+const CALM = 'd..Bg...e..dA...B.d.g.f.e.......g..ed...B.d.G...e.g.d.A.B.A.G...';
+const CALM_CHORDS = ['G', 'e', 'C', 'D', 'G', 'e', 'C', 'D', 'C', 'b', 'e', 'C', 'C', 'b', 'D', 'G'];
+/** Low note first, then three that ripple above it. */
+const WIDE: Record<string, number[]> = { G: [-12, 7, 16, 19], e: [-15, 9, 12, 19], C: [-7, 9, 12, 16], D: [-5, 7, 14, 21], b: [-8, 11, 14, 19] };
+const CALM_BEAT = 60 / 66;
 const hertz = (semi: number) => 196 * 2 ** (semi / 12);
 
 export interface SoundChoice {
@@ -31,6 +37,7 @@ export class Sound {
   private nextBeat = 0;
   private shift = 0;
   private pace = BEAT;
+  private calm = false;
   private streak = 0;
   private lastFlake = 0;
 
@@ -113,9 +120,10 @@ export class Sound {
     this.playing = on;
     this.level();
   }
-  /** The second level plays the same tune, lower and slower. */
+  /** The second level plays the first one's tune, lower and slower. The third has its own. */
   restart(level: LevelId = 'trail') {
-    [this.shift, this.pace] = level === 'sea' ? [-5, BEAT * 1.22] : [0, BEAT];
+    [this.shift, this.pace] = ({ trail: [0, BEAT], sea: [-5, BEAT * 1.22], peak: [0, CALM_BEAT] })[level];
+    this.calm = level === 'peak';
     this.beat = 0;
     this.streak = 0;
   }
@@ -133,6 +141,12 @@ export class Sound {
     if (this.nextBeat < ctx.currentTime) this.nextBeat = ctx.currentTime + 0.05;
     while (this.nextBeat < ctx.currentTime + 0.25) {
       const t = this.nextBeat;
+      if (this.calm) {
+        this.calmBeat(t);
+        this.beat++;
+        this.nextBeat += this.pace;
+        continue;
+      }
       const note = TUNE[this.beat % TUNE.length];
       if (note !== '.') {
         this.tone(hertz(NOTE[note] + this.shift), t, 1.1, 'triangle', 0.5, undefined, this.music);
@@ -146,7 +160,23 @@ export class Sound {
     }
   }
 
-  private tone(freq: number, at: number, length: number, type: OscillatorType, loud: number, to?: number, out: AudioNode = this.effects) {
+  /** One beat of the calm tune: a soft voice, a ripple under it, and a long chord at the top of each bar. */
+  private calmBeat(t: number) {
+    const note = CALM[this.beat % CALM.length];
+    const n = this.beat % 4;
+    const chord = WIDE[CALM_CHORDS[Math.floor(this.beat / 4) % CALM_CHORDS.length]];
+    if (note !== '.') {
+      this.tone(hertz(NOTE[note]), t, 3.2, 'sine', 0.42, undefined, this.music, 0.07);
+      this.tone(hertz(NOTE[note] + 12), t, 1.8, 'sine', 0.07, undefined, this.music, 0.05);
+    }
+    this.tone(hertz(chord[1 + (n % 3)]), t, 1.6, 'sine', 0.13, undefined, this.music, 0.03);
+    this.tone(hertz(chord[1 + ((n + 1) % 3)] + 12), t + this.pace / 2, 1.4, 'sine', 0.07, undefined, this.music, 0.03);
+    if (n) return;
+    this.tone(hertz(chord[0]), t, 4.4, 'triangle', 0.3, undefined, this.music, 0.35);
+    for (const c of chord.slice(1)) this.tone(hertz(c), t, 4.4, 'sine', 0.1, undefined, this.music, 0.9);
+  }
+
+  private tone(freq: number, at: number, length: number, type: OscillatorType, loud: number, to?: number, out: AudioNode = this.effects, attack = 0.008) {
     const ctx = this.ctx!;
     const o = ctx.createOscillator();
     const g = ctx.createGain();
@@ -154,7 +184,7 @@ export class Sound {
     o.frequency.setValueAtTime(freq, at);
     if (to) o.frequency.exponentialRampToValueAtTime(to, at + length);
     g.gain.setValueAtTime(0.0001, at);
-    g.gain.linearRampToValueAtTime(loud, at + 0.008);
+    g.gain.linearRampToValueAtTime(loud, at + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, at + length);
     o.connect(g).connect(out);
     o.start(at);
@@ -213,6 +243,10 @@ export class Sound {
         return this.tone(hertz(12), t, 0.16, 'triangle', 0.26, hertz(21));
       case 'dismount':
         return this.tone(hertz(21), t, 0.16, 'triangle', 0.2, hertz(12));
+      case 'gust':
+        return this.noise(t, 0.8, 380, 0.34, 1500);
+      case 'poof':
+        return this.noise(t, 0.5, 900, 0.3, 260);
       case 'smash':
         return this.tone(720, t, 0.2, 'triangle', 0.2, 180);
       case 'thud':

@@ -33,8 +33,11 @@ export const COLORS: Record<string, string> = {
   W: '#a8705c', // walrus
   L: '#7c4d45',
   l: '#d3a68c',
-  B: '#f6ead2', // bear cub
-  e: '#cdb088',
+  B: '#a26d42', // bear cub
+  e: '#74492f',
+  F: '#dfe9f1', // arctic wolf
+  h: '#9db1c6',
+  i: '#5f7896',
   v: '#cbb0f0', // ice sprite
   V: '#8a6bc8',
   o: '#7a5140', // wood
@@ -195,6 +198,34 @@ const WALRUS_BODY: Grid = [
 const WALRUS_FEET: Grid[] = [['LLL.........LLLL......', 'NNN.........NNNNN.....'], ['.LLL.......LLLL.......', '.NNN......NNNNN.......']];
 /** The chest that shows when it rears up. */
 const WALRUS_CHEST: Grid = ['WWWWWWWWW', 'WWWWWWWWW', 'WWWWWWWWW', 'WWWWWWWWW', 'WWWWWWWWW', 'WWWWWWWWW', 'WWWWWWWWW'];
+/** An arctic wolf: head and neck, body, brush of a tail, and legs for each pose. */
+const WOLF_HEAD: Grid = ['..i..i....', '..Fi.Fi...', '..FFFFFF..', '.hFFFFFFF.', 'hFFkFFkFF.', 'hFFkFFkFFF', 'hhFFFwwwkk', 'hhhFFwwww.', 'hhhhFFww..', '.hhFFF....'];
+const WOLF_BODY: Grid = ['...hhhhhhhhhh...', '.hhhFFFFFFFFhh..', '.hhFFFFFFFFFFFh.', '.hFFFFFFFFFFFFFh', '.FFFFFFFFFFFFFFF', '.FFFFwwwwwwFFFFF', '..FFwwwwwwwwFFF.'];
+const WOLF_TAIL: Record<string, Grid> = { low: ['...hh', '..hFF', '.hFF.', 'hFF..', 'FF...', 'w....'], out: ['ww......', '.FFFhh..', '..FFFFhh'] };
+const WOLF_LEGS: Record<string, Grid> = {
+  a: ['..hFF.....hFF...', '..hFF.....hFF...', '..hF.......FF...', '..kk.......kk...'],
+  b: ['.hFF.....hFFF...', '.hF......F..FF..', 'hF......FF...F..', 'kk......kk...kk.'],
+  leap: ['.hFF........FFF.', 'hFF...........FF', 'kk............kk'],
+  low: ['.hhFFF..hhFFFFF.', '.kkk.....kkkk...'],
+};
+function wolf(pose: string): Grid {
+  if (pose === 'low') return stamp(28, 17, [WOLF_TAIL.out, 0, 6], [WOLF_BODY, 4, 8], [WOLF_LEGS.low, 4, 15], [WOLF_HEAD, 17, 6]);
+  if (pose === 'leap') return stamp(30, 17, [WOLF_TAIL.out, 0, 5], [WOLF_BODY, 5, 6], [WOLF_LEGS.leap, 5, 13], [WOLF_HEAD, 19, 1]);
+  return stamp(28, 17, [WOLF_TAIL.low, 0, 7], [WOLF_BODY, 3, 6], [WOLF_LEGS[pose], 3, 13], [WOLF_HEAD, 16, 0]);
+}
+/** A snowy owl, seen from the front with its wings to either side. */
+const OWL_BODY: Grid = ['...wwwwwwww...', '..wwwwwwwwww..', '..wgggwwgggw..', '..wgkgwwgkgw..', '..wgggyygggw..', '..wwwwyywwww..', '..wawwwwwwaw..', '..wwwawwawww..', '..wawwawwwaw..', '..swwwwwwwws..', '...swwwwwws...', '....yy..yy....'];
+const OWL_WINGS: Record<string, Grid> = {
+  up: ['.w........', '.ww.......', '.www......', '.awww.....', '.wawwww...', '..wwawww..', '..swwwwww.', '...sswwww.'],
+  down: ['.....wwww.', '...wwwwww.', '..wwawwww.', '.wwwwwaw..', '.wawwww...', '.wwwas....', '.was......', '.s........'],
+  dive: ['ww........', 'swwww.....', '.sawwwww..', '..swwawww.', '...ssswww.'],
+};
+const OWL_AT: Record<string, number> = { up: 0, down: 5, dive: 3 };
+function owl(wings: string): Grid {
+  const left = OWL_WINGS[wings];
+  const right = left.map((r) => [...r].reverse().join(''));
+  return stamp(30, 16, [left, 0, OWL_AT[wings]], [right, 20, OWL_AT[wings]], [OWL_BODY, 8, 3]);
+}
 const BEAR: Grid = [
   '............eB....Be..',
   '...........eqBBBBBBqB.',
@@ -609,6 +640,8 @@ export function buildArt() {
       up: stamp(24, 22, [WALRUS_BODY, 0, 11], [WALRUS_FEET[0], 0, 20], [WALRUS_CHEST, 11, 7], [WALRUS_HEAD, 11, 0]),
       slide: stamp(27, 14, [WALRUS_BODY, 0, 5], [WALRUS_HEAD, 15, 1]),
     }),
+    wolf: enemy([wolf('a'), wolf('b')], { crouch: wolf('low'), leap: wolf('leap') }),
+    owl: enemy([owl('down'), owl('up')], { dive: owl('dive') }),
     bear: enemy(BEAR_LEGS.map((l) => stamp(22, 15, [BEAR, 0, 0], [l, 0, 13])), { up: BEAR_UP }),
     sprite: enemy([SPRITE, SPRITE.map((r, y) => (y > 6 && y < 9 ? '.' + r.slice(1, 14) + '..' : r))]),
     dog: {

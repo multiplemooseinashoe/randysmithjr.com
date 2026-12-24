@@ -3,12 +3,12 @@ import { buildArt } from './art.js';
 import { ACTIONS, Input } from './input.js';
 import { Cues } from './cues.js';
 import { DEMOS, drawDemo } from './demos.js';
-import { buildLevel } from './level.js';
+import { buildLevel, LEVELS } from './level.js';
 import { loadCrown, saveCrown } from './crown.js';
 import { KINDS, loadSidekick, saveSidekick, Sidekick } from './sidekick.js';
 import { Run } from './sim.js';
 import { Sound } from './sound.js';
-import { openSecondLevel, SCORE_KEYS, Scores, secondLevelOpen } from './storage.js';
+import { levelOpen, openLevel, SCORE_KEYS, Scores } from './storage.js';
 import { View } from './view.js';
 const $ = (id) => {
     const el = document.getElementById(id);
@@ -45,7 +45,10 @@ const HELP = {
     ice: ['Slippery ice', () => 'Let go early, because you’ll slide before you stop.'],
     icicle: ['Icicles', () => 'They shake before they drop. Keep moving or wait them out.'],
     sprite: ['Ice sprite', () => 'It flashes white just before it turns around.'],
-    bear: ['Snow bear cub', () => 'It stands up before it rushes. That’s your chance to freeze it.'],
+    wind: ['Rising wind', () => 'Step into it and it lifts you, then steer off at the top. Some gusts stop and start, so watch the pinwheel. Smashing drops you straight through.'],
+    wolf: ['Arctic wolf', () => 'It crouches, then leaps at you. Freeze it while it’s crouching, or run underneath.'],
+    owl: ['Snowy owl', () => 'It hovers, then swoops down and up again. Jump on its head when it’s low.'],
+    bear: ['Bear cub', () => 'It stands up before it rushes. That’s your chance to freeze it.'],
 };
 const STEP_TEXT = {
     left: 'Press left on the D-pad',
@@ -61,12 +64,13 @@ const STEP_TEXT = {
 const PLACES = {
     trail: { name: 'The Snowflake Trail', won: 'You reached the palace', reached: 'Reached the palace', sum: 'level 1' },
     sea: { name: 'The Frozen Sea', won: 'You lit the lighthouse', reached: 'Reached the lighthouse', sum: 'level 2' },
+    peak: { name: 'The Windy Peak', won: 'You opened the observatory', reached: 'Reached the observatory', sum: 'level 3' },
 };
 /** iPhones have no full screen for web pages, only for ones opened from the Home Screen. */
 const canFill = document.fullscreenEnabled;
 const onPhone = /iPhone|iPod/.test(navigator.userAgent);
 const fromHome = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
-const other = (id) => (id === 'trail' ? 'sea' : 'trail');
+const after = (id) => LEVELS[LEVELS.indexOf(id) + 1];
 class Game {
     boardsFor(id) {
         const board = (m) => new Scores(() => localStorage, SCORE_KEYS[id][m]);
@@ -83,12 +87,13 @@ class Game {
         this.levels = {};
         /** The level being played, or picked last. */
         this.level = this.find('trail');
-        /** Finishing the first level opens the second. */
-        this.open2 = false;
+        /** Finishing a level opens the next. */
+        this.opened = new Set(['trail']);
         this.input = new Input(this.root);
         this.boards = {
             trail: this.boardsFor('trail'),
             sea: this.boardsFor('sea'),
+            peak: this.boardsFor('peak'),
         };
         this.sound = new Sound();
         /** The mode played last, or picked in High Scores. */
@@ -151,7 +156,11 @@ class Game {
             if (this.trail[0] === 'title' || this.panel === 'title')
                 this.view.drawTitle();
         };
-        this.open2 = secondLevelOpen(() => localStorage, Object.values(this.boards.trail));
+        for (const id of LEVELS) {
+            const next = after(id);
+            if (next && levelOpen(() => localStorage, next, Object.values(this.boards[id])))
+                this.opened.add(next);
+        }
         this.view = new View(this.canvas, this.level, art);
         this.run = new Run(this.level);
         this.view.reset(this.run);
@@ -310,20 +319,25 @@ class Game {
             $('won-crown').hidden = !all;
             if (all && loadCrown() === null)
                 this.wearCrown(true);
-            const fresh = !this.open2;
-            if (r.level.id === 'trail') {
-                this.open2 = true;
-                openSecondLevel(() => localStorage);
+            const onward = after(r.level.id);
+            const fresh = !!onward && !this.opened.has(onward);
+            if (onward) {
+                this.opened.add(onward);
+                openLevel(() => localStorage, onward);
+                $('won-new').textContent = `${PLACES[onward].sum.replace('l', 'L')}, ${PLACES[onward].name}, is open.`;
             }
             $('won-name').textContent = PLACES[r.level.id].won;
             $('won').setAttribute('aria-label', PLACES[r.level.id].won);
             $('won-new').hidden = !fresh;
+            // The next thing to do is the next level. After the last one, it's another go or a pick of any.
             const next = $('won-other');
-            next.dataset.level = other(r.level.id);
-            next.textContent = `Play ${PLACES[other(r.level.id)].sum}`;
-            // After the first level the next thing to do is the second. After that, it's another go.
-            const onward = r.level.id === 'trail';
-            for (const [b, first] of [[next, onward], [$('won-again'), !onward]]) {
+            next.dataset.do = onward ? 'start' : 'play';
+            if (onward)
+                next.dataset.level = onward;
+            else
+                delete next.dataset.level;
+            next.textContent = onward ? `Play ${PLACES[onward].sum}` : 'Pick a level';
+            for (const [b, first] of [[next, !!onward], [$('won-again'), !onward]]) {
                 b.classList.toggle('main', first);
                 b.toggleAttribute('data-first', first);
             }
@@ -355,13 +369,18 @@ class Game {
             this.run = new Run(this.level);
             this.view.reset(this.run);
             const best = this.boards[this.level.id][this.mode].best;
-            $('title-best').textContent = best ? `Best ${this.mode === 'classic' ? 'Classic' : 'Adventure'} score${this.open2 ? ` on ${PLACES[this.level.id].sum}` : ''}: ${points(best)}.` : '';
+            $('title-best').textContent = best ? `Best ${this.mode === 'classic' ? 'Classic' : 'Adventure'} score${this.opened.size > 1 ? ` on ${PLACES[this.level.id].sum}` : ''}: ${points(best)}.` : '';
         }
         if (panel === 'scores')
             this.listScores();
         if (panel === 'level')
-            for (const b of this.root.querySelectorAll('#level [data-level]'))
-                b.toggleAttribute('data-first', b.dataset.level === this.level.id);
+            for (const b of this.root.querySelectorAll('#level [data-level]')) {
+                const id = b.dataset.level;
+                b.toggleAttribute('data-first', id === this.level.id);
+                b.disabled = !this.opened.has(id);
+                if (id === 'peak')
+                    $('peak-about').textContent = this.opened.has(id) ? 'Up a mountain on the wind, past wolves and owls, to an observatory under the stars.' : 'Reach the lighthouse in The Frozen Sea to open this one.';
+            }
         if (panel === 'mode')
             for (const b of this.root.querySelectorAll('[data-mode]'))
                 b.toggleAttribute('data-first', b.dataset.mode === this.mode);
@@ -430,7 +449,7 @@ class Game {
         const deeper = this.panel ? [...this.trail, this.panel] : [];
         switch (what) {
             case 'play':
-                return this.open(this.open2 ? 'level' : 'mode', deeper);
+                return this.open(this.opened.size > 1 ? 'level' : 'mode', deeper);
             case 'level':
                 return this.open('mode', deeper);
             case 'start':
@@ -470,7 +489,8 @@ class Game {
                 return this.listScores();
             case 'board-trail':
             case 'board-sea':
-                this.showingLevel = what === 'board-sea' ? 'sea' : 'trail';
+            case 'board-peak':
+                this.showingLevel = what.slice(6);
                 return this.listScores();
             case 'scores':
                 this.showing = this.mode;
@@ -487,7 +507,7 @@ class Game {
             case 'yes':
                 return this.onYes();
             case 'clear':
-                return this.ask(`Clear all of your ${this.showing === 'classic' ? 'Classic' : 'Adventure'} scores${this.open2 ? ` for ${PLACES[this.showingLevel].sum}` : ''}?`, 'Clear scores', () => {
+                return this.ask(`Clear all of your ${this.showing === 'classic' ? 'Classic' : 'Adventure'} scores${this.opened.size > 1 ? ` for ${PLACES[this.showingLevel].sum}` : ''}?`, 'Clear scores', () => {
                     this.boards[this.showingLevel][this.showing].clear();
                     this.back();
                 });
@@ -583,9 +603,11 @@ class Game {
         const timed = this.showing === 'classic';
         for (const m of ['classic', 'adventure'])
             $(`board-${m}`).setAttribute('aria-pressed', String(m === this.showing));
-        for (const l of ['trail', 'sea'])
+        for (const l of LEVELS) {
             $(`board-${l}`).setAttribute('aria-pressed', String(l === this.showingLevel));
-        $('scores-levels').hidden = !this.open2;
+            $(`board-${l}`).hidden = !this.opened.has(l);
+        }
+        $('scores-levels').hidden = this.opened.size < 2;
         $('scores-time').hidden = !timed;
         $('scores-none').hidden = list.length > 0;
         $('scores-table').hidden = !list.length;
@@ -751,7 +773,7 @@ class Game {
     /** Puts the game's own sprites into the page around it. */
     decorate() {
         const a = this.art;
-        const use = { crownGold: a.princess.idle[0], crownFrost: a.princessFrost.idle[0], flake: a.flake[0], heart: a.heart, penguin: a.penguin.walk[0], troll: a.troll.walk[0], walrus: a.walrus.walk[0], bear: a.bear.walk[0], sprite: a.sprite.walk[0], dog: a.dog.sit[0], cheetah: a.cheetah.sit[0], moose: a.moose.stand[0], bison: a.bison.stand[0], bat: a.bat.run[0], pause: a.pause };
+        const use = { crownGold: a.princess.idle[0], crownFrost: a.princessFrost.idle[0], flake: a.flake[0], heart: a.heart, penguin: a.penguin.walk[0], troll: a.troll.walk[0], walrus: a.walrus.walk[0], bear: a.bear.walk[0], wolf: a.wolf.walk[0], owl: a.owl.walk[0], sprite: a.sprite.walk[0], dog: a.dog.sit[0], cheetah: a.cheetah.sit[0], moose: a.moose.stand[0], bison: a.bison.stand[0], bat: a.bat.run[0], pause: a.pause };
         for (const el of document.querySelectorAll('[data-pic]')) {
             const s = use[el.dataset.pic];
             if (s)
