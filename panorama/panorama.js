@@ -93,7 +93,7 @@ function draw(){
   if(!panned)$('read').textContent=hint();
   spots();quiet=performance.now()+120;stage.scrollLeft=X(S.bearing)-w/2;trim();if(had)tag(focusId)?.focus({preventScroll:true});
   document.querySelectorAll('[data-span]').forEach(b=>b.disabled=b.dataset.span==='in'?S.span<=SPANS.at(-1)||!fits(held(),SPANS.find(s=>s<S.span)):S.span>=WIDE);
-  $('whole').textContent=S.span===WIDE?'Return to previous view':SCENE.whole;$('labels').checked=S.names;$('ghost').checked=ghosts();$('dashes').hidden=!ghosts();$('true').checked=!S.tall;if($('town'))$('town').checked=S.town;
+  $('whole').textContent=S.span===WIDE?'Return to previous view':SCENE.whole;$('labels').checked=S.names;$('ghost').checked=ghosts();$('dashes').hidden=!ghosts();$('true').checked=!S.tall;if($('stretch'))$('stretch').checked=S.tall;if($('town'))$('town').checked=S.town;
   $('scale').textContent=!S.tall?'Heights and widths are at the same scale.':SCENE.taller||(S.town&&(D.front||SIZES.length)&&!EVEN()?SCENE.stretched||'The mountains are drawn four times taller than life, and the city and trees 1.5 times.':SCENE.scale?`The hills are drawn ${LAND===2?'twice as tall as':LAND+' times taller than'} life.`:`Heights are drawn ${EVEN()?'three':'four'} times taller than life.`);
   if($('asprint'))$('asprint').hidden=S.tall&&(S.town||!SIZES.length);
 }
@@ -326,7 +326,7 @@ $('labels').onchange=()=>{S.names=!S.names;draw();write()};
 $('ghost').onchange=()=>{S.ghost=!ghosts();draw();write()};
 if($('town'))$('town').onchange=()=>{art.classList.add('fade');setTimeout(()=>art.classList.remove('fade'),1500);S.town=!S.town;const p=peak(S.peak),open=SCENE.lines&&!$('why').hidden;draw();prints();panel();list();write();frame();if(p&&open)why(p);if(p&&WORDS)$('live').textContent=`${p.n}. ${$('say').querySelector('p').textContent}`};
 if($('asprint'))$('asprint').onclick=()=>{if(!S.town)$('town').click();if(!S.tall)$('true').click();$('true').focus({preventScroll:true})};
-$('true').onchange=()=>{const turn=()=>{S.tall=!$('true').checked;draw();write()};if(SIZES.length)first(!$('true').checked).then(turn);else turn()};
+$('true').onchange=()=>{const turn=()=>{S.tall=!$('true').checked;draw();write()};if(SIZES.length)first(!$('true').checked).then(turn);else turn()};if($('stretch'))$('stretch').onchange=$('true').onchange;
 $('reset').onclick=()=>{S={view:start.view,bearing:start.bearing(),span:start.span(),peak:null,tall:SCENE.relief,names:true,ghost:null,town:true};$('q').value='';$('kind').value='all';all=false;$('why').hidden=true;show(S.view)};
 $('copy').onclick=async()=>{clearTimeout(later);write();await new Promise(r=>setTimeout(r,170));let ok=true;try{await navigator.clipboard.writeText(location.href)}catch{ok=false}$('copy').textContent=ok?'Link copied':'Copy it from the address bar';setTimeout(()=>$('copy').textContent='Copy link',2500)};
 $('q').addEventListener('input',list);$('kind').addEventListener('change',list);$('more').onclick=()=>{all=true;list()};

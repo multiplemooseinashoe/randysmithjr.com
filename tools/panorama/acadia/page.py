@@ -11,7 +11,7 @@ NAMES = [by[n] for n in V['labels']]; assert all(p['k'] in ('skyline', 'visible'
 one = by['Sargent Mountain']; assert one['k'] == 'hidden'; NAME = 'Mount Desert Island, From the Cranberry Isles'; FROM, TO = V['from'], V['from'] + V['sweep']
 here = {str(p['id']): FEET[str(p['id'])] for p in D['peaks'] if str(p['id']) in FEET}; trial = sys.argv[1:2] == ['--try']
 SCENE = {'from': FROM, 'to': TO, 'wrap': False, 'units': 'feet', 'high': V['high'], 'low': V['low'], 'unit': [100, 300], 'spans': [180, 120, 60, 30], 'least': 20, 'relief': False, 'scale': [V['relief'], 1], 'tall_art': True, 'taller': 'The land is drawn twice as tall as life. Trees, buildings and the monument keep their true proportions.', 'names': 4.2,
-         'start': {'bearing': [350, 356], 'span': [120, 60]}, 'whole': 'Whole view', 'ask': {'id': one['id'], 'name': 'Sargent Mountain'}, 'heights': here, 'views': [ID], 'name': NAME, 'editions': {ID: 'First proof'}, 'shop': {}, 'printed': {ID: 'First proof.'}, 'trees': '',
+         'start': {'bearing': [350, 356], 'span': [120, 60]}, 'whole': 'Whole view', 'ask': {'id': one['id'], 'name': 'Sargent Mountain'}, 'heights': here, 'views': [ID], 'name': NAME, 'editions': {ID: 'Second proof'}, 'shop': {}, 'printed': {ID: 'Second proof.'}, 'trees': '',
          'bank': {'is': 'Closer land', 'by': 'Land close by', 'ground': 'Land close by', 'top': 'that land', 'where': 'from the water'}}
 
 
@@ -49,8 +49,8 @@ def archive():
 rows = '\n'.join(f'<li><div class="row"><b>{escape(p["n"])}</b><span>{ten(high(p)):,} ft</span><small>{p["d"] / MI:.1f} miles, {deg(p["b"])}</small></div></li>' for p in NAMES)
 x = dict(TAB='Mount Desert Island from the Cranberry Isles', TITLE='Mount Desert Island from the Cranberry Isles', PATH='acadia/', SITE='../../', HERE='../', VIEW=ID, SOCIAL='panorama-acadia-social.png', SOCIALALT='Drawing of the mountains of Mount Desert Island across the water, with the summits labeled',
     ABOUT='A labeled drawing of the mountains of Acadia National Park from the water off the Cranberry Isles, Maine, from Bernard Mountain to Schoodic Head.', OTHERS='<a href="../">City Park</a><a href="../breckenridge/">Breckenridge</a><a href="../glasgow/">Glasgow</a>', INSET=locator(), TOWN='', ROWS=rows, PRINTALT='The Mount Desert Island print',
-    INTRO='<p>From the water north of Little Cranberry Island, you look north to the mountains of Acadia National Park.</p><p>Sargent Mountain is taller than Penobscot, but from here Penobscot hides it.</p>',
-    DISCLOSE='The drawing leaves out boats, buoys, docks and roads. It isn’t for navigation.', RISE='Heights and widths are at the same scale.', PRINTRISE='The land on the print is twice as tall as life. Trees, buildings and the Bunker Ledge monument keep their true proportions.', WHICH='First proof.', SUBJECT='Print%3A%20Mount%20Desert%20Island',
+    INTRO='<p>From the water north of Little Cranberry Island, the mountains of Acadia rise above a narrow strip of forest and granite. Penobscot hides the taller Sargent Mountain behind it.</p>',
+    DISCLOSE='The drawing leaves out boats, buoys, docks and roads. It isn’t for navigation.', RISE='Heights and widths are at the same scale.', PRINTRISE='The land on the print is twice as tall as life. Trees, buildings and the Bunker Ledge monument keep their true proportions.', WHICH='Second proof.', SUBJECT='Print%3A%20Mount%20Desert%20Island',
     SPOT=f'''<p>The view is from 44.2750° N, 68.2300° W, on open water. Your eye is 3 meters, about 10 feet, above mean sea level. NOAA’s tide station at Bar Harbor puts that level about 0.3 feet below zero on the survey’s height scale. With the eye 5 feet higher or lower, about what the tide does, no named summit slips behind closer ground.</p>
 <p>The trees come from a laser survey flown in 2021, and each one stands where the laser found it, at its measured height. Bare rock comes from aerial photographs. The buildings are OpenStreetMap’s outlines with heights from the survey, and their roofs are simplified. The coast and the low ledges come from the same survey and from one NOAA flew in 2022 and 2023.</p>
 <p>The white pyramid at about 45° is the Bunker Ledge monument, half a mile away. Both laser surveys show it, with its top about 25 feet above the zero of the height scale.</p>
@@ -70,7 +70,11 @@ def swap(a, b, whole=None):
 swap('Panorama of the Front Range from south to north.', 'Panorama of Mount Desert Island from west through north to east.')
 swap('The mountains west of Denver, from Pikes Peak in the south, past Mount Blue Sky, to Longs Peak and the Mummy Range in the north', 'The mountains of Mount Desert Island across the water, from Bernard Mountain in the west, past Penobscot, Pemetic and Cadillac, to Champlain Mountain and Schoodic Head in the east')
 swap('<div class="where js" id="view" role="group" aria-label="Where you’re standing" hidden>{{OPTIONS}}</div>\n', ''); swap('<body data-here="{{HERE}}">', '<body data-here="{{HERE}}" class="snow sea">')
-swap('Whole range</button>', 'Whole view</button>'); swap('<section id="peaks">', archive() + '<section id="peaks">')
+swap('Whole range</button>', 'Whole view</button>'); 
+# the old postcard comes first, then the peak panel with the search right under it, then the note about the drawing
+i = t.index('<p class="model">'); j = t.index('</p>\n', i) + 5; note = t[i:j]; t = t[:i] + t[j:]
+swap('<main>\n', '<main>\n' + archive()); swap('<section id="peaks">\n<h2>Find a summit</h2>', '<section id="peaks" class="find-here" aria-label="Find a summit">'); swap('<button type="button" class="link" id="more" hidden></button>\n</section>\n', '<button type="button" class="link" id="more" hidden></button>\n' + note + '</section>\n')
+swap('<label><input type="checkbox" id="true">True proportions</label>', '<span class="scales" role="radiogroup" aria-label="Scale"><label><input type="radio" name="scale" id="true" checked>True scale</label><label><input type="radio" name="scale" id="stretch">Print view (2× terrain)</label></span>')
 swap('For every fiftieth of a degree from south to north, the model walks 112 miles across the ground in steps of about 25 feet and keeps', 'For every fiftieth of a degree from west through north to east, the model walks 61 miles across the land and water, in small steps at first and longer ones farther out, and keeps')
 swap(' Your eye is 5 feet 7 inches off the ground.', ''); swap(' The colors change at 17 and 32 miles.', '')
 swap(' The Flatirons are a row of rock slabs, so their marker is on the Third Flatiron.', '')

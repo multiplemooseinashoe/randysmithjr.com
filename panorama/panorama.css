@@ -213,6 +213,16 @@ body{background:none;font-size:11pt}
 .mark.cut{opacity:0}
 .mark path{fill:none;stroke:var(--pine);stroke-width:.8}
 #over .mark text{font:italic 400 15px "Source Serif 4",Georgia,serif;text-anchor:middle}
+/* A choice of two scales, where a page has one */
+.scales{display:inline-flex;flex-wrap:wrap;gap:0 22px}
+.sets input[type=radio]{border-radius:50%}
+/* The search belongs to the peak panel above it */
+main #then{margin-top:0;padding-top:28px}
+main #then+.pick{padding-top:56px}
+#then h2{font-size:clamp(34px,4vw,52px)}
+#then>p:not(.acts):not(.cite){font-size:20px;line-height:1.5;max-width:44em}
+main #peaks.find-here{margin-top:0;padding-top:20px}
+.find-here .model{margin-top:28px}
 /* An old picture beside the drawing. Until the picture is cleared for use, the drawing has the width to itself */
 .then{margin-top:20px}
 .then figure{margin:0;padding:0;border:0}
