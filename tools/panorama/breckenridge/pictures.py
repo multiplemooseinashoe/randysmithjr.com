@@ -1,6 +1,6 @@
 """The page's drawing, panorama/data/breckenridge-boreas-road.svg: a picture of the finished artwork at 40 pixels to the degree inside an SVG, so that panorama.js can stretch it like the others.
 The artwork itself has 40,000 trees and strokes, too heavy for a phone, and stays in the private print repository. Then the picture for shared links.
-Usage: python3 pictures.py ARTWORK.svg     (from the private kit: data/print/breckenridge-boreas-road-winter.svg)    or: python3 pictures.py --social http://localhost:8000"""
+Usage: python3 pictures.py ARTWORK.svg     (from the private kit: breckenridge/data/print/breckenridge-boreas-road-winter.svg)    or: python3 pictures.py --social http://localhost:8000"""
 import base64, io, json, os, re, sys
 from PIL import Image
 from playwright.sync_api import sync_playwright

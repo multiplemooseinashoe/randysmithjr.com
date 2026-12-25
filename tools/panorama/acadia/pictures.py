@@ -1,7 +1,7 @@
 """The page's drawings, as pictures of the finished artwork at 40 pixels to the degree inside an SVG, so that panorama.js can stretch them like the others:
 panorama/data/acadia-cranberry.svg (true proportions), acadia-cranberry-tall.svg (land twice as tall, trees and buildings true) and acadia-cranberry-detail.webp, the true-scale strip beside the old postcard.
 The artwork itself is too heavy for a phone and stays in the private print repository. Then the picture for shared links.
-Usage: python3 pictures.py TRUE.svg TALL.svg     (made by model/acadia/art.py in the private kit)    or: python3 pictures.py --social http://localhost:8000"""
+Usage: python3 pictures.py TRUE.svg TALL.svg     (made by acadia/model/art.py in the private kit)    or: python3 pictures.py --social http://localhost:8000"""
 import base64, io, json, os, re, sys
 from PIL import Image
 from playwright.sync_api import sync_playwright

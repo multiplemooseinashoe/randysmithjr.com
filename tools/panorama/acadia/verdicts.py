@@ -1,5 +1,5 @@
 """Writes panorama/data/acadia-cranberry.json: the skyline, the summits, their sightlines and the outlines of hidden ridges. The website and the print both read it.
-Usage: python3 verdicts.py WORK_FOLDER     the folder has data/ from model/acadia/ in the private print kit, whose README says how to fill it. Run it with that folder's polar.py and sight.py on PYTHONPATH.
+Usage: python3 verdicts.py WORK_FOLDER     the folder has data/ from acadia/model/ in the private print kit, whose README says how to fill it. Run it with that folder's polar.py and sight.py on PYTHONPATH.
 Bearings are stored running on from 260 to 440, so that north is 360 and nothing jumps in the middle of the picture. The page and its addresses show them as 0 to 360."""
 import json, os, sys
 import numpy as np
