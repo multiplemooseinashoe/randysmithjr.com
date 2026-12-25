@@ -208,3 +208,19 @@ body{background:none;font-size:11pt}
 .range{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 #why,.split{break-inside:avoid}
 }
+/* A view from the water: blue ink in place of green under the drawing, and names for sea marks */
+.sea .range>.ground{background:#2c3f50}
+.mark path{fill:none;stroke:var(--pine);stroke-width:.8}
+#over .mark text{font:italic 400 15px "Source Serif 4",Georgia,serif;text-anchor:middle}
+/* An old picture beside the drawing. Until the picture is cleared for use, the drawing has the width to itself */
+.then{margin-top:20px}
+.then figure{margin:0;padding:0;border:0}
+.then img{display:block;width:100%;height:auto}
+.then .modern img{padding:24px 0;border:solid var(--pine);border-width:1px 0;background:var(--paper)}
+.then .credit{display:block;margin-bottom:6px}
+.then .caption{margin-top:10px;font-size:16px;line-height:1.45}
+#then .cite{font:italic 400 18px/1.45 "Source Serif 4",Georgia,serif}
+#then .acts{margin:12px 0 0}
+@media (min-width:800px){.then.pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:32px;align-items:center}}
+@media (max-width:799px){.then.pair .modern{margin-top:24px}}
+@media print{#then{display:none}}
