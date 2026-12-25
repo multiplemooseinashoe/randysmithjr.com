@@ -9,6 +9,7 @@ const shots=[
   ['panorama-phone','panorama/?bearing=311&span=40',390,0,3,0,true],
   ['panorama-city-park','panorama/?bearing=311&span=30&names=false',840,378,2,70,false],
   ['panorama-museum','panorama/museum/?bearing=266&span=30&names=false',840,378,2,52,false],
+  ['panorama-breckenridge','panorama/breckenridge/?bearing=257&span=60&names=false',840,378,2,46,false],
   ['panorama-glasgow','panorama/glasgow/?bearing=2&span=50&names=false',840,378,2,60,false],
 ];
 const only=process.argv.slice(2);
