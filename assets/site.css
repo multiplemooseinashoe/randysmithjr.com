@@ -109,7 +109,10 @@ main.home,main.home+footer{max-width:1440px}
 .home .lead p{margin:0;max-width:30em;font-size:20px;line-height:1.5}
 .home .wide{display:block;width:100vw;margin:16px 0 40px 50%;transform:translateX(-50%)}
 .home .views,.home .dc{display:grid;gap:36px 40px}
-.home .views{list-style:none;margin:0;padding:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.home .views{list-style:none;margin:0;padding:0;grid-template-columns:repeat(6,minmax(0,1fr))}
+/* Denver's two on top, the other places in a row of three */
+.home .views li{grid-column:span 2}
+.home .views li:nth-child(-n+2){grid-column:span 3}
 .home .views a{display:block;text-decoration:none}
 .home .views b{display:block;padding-top:14px;font:600 23px/1.2 "Source Serif 4",Georgia,serif}
 .home .views a:hover b{text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
@@ -200,6 +203,7 @@ article{margin-bottom:56px}
 .home .denver,.home .lived{margin-bottom:60px}
 .denver p,.home .lead p{font-size:18px}
 .home .views{grid-template-columns:minmax(0,1fr);gap:22px}
+.home .views li:nth-child(n){grid-column:auto}
 .home .views a{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:center}
 .home .views b{padding:0;font-size:20px}
 .home .dc article:not(:first-child){display:grid;grid-template-columns:118px minmax(0,1fr);column-gap:18px}
