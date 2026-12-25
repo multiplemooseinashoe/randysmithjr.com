@@ -19,6 +19,8 @@ const miles=m=>{const v=m/MI;return METRIC&&m<995?`${Math.round(m/10)*10} metres
 const compass=b=>['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(b/22.5)%16];
 const plain=s=>s.normalize('NFD').replace(/[^\p{L}\p{N} ]/gu,'').toLowerCase().trim();
 const also=SCENE.also||{};
+// Rising ground close to the viewer. At City Park it’s the bank behind home plate; a page can name its own in SCENE.bank
+const BANK=SCENE.bank||{is:'The bank',by:'The bank behind home plate',ground:'The ground behind home plate',top:'the bank',where:'behind home plate'};
 const height=p=>SCENE.heights?.[p.id]*FT||p.z;   // a measured height where there is one, for show only
 const peak=id=>D.peaks.find(p=>p.id===id),key=e=>SCENE.lines?e.dataset.id:+e.dataset.id;   // Denver’s ids are numbers, Glasgow’s are names
 // p.t: how far away the tree or building in front of it is. A view with its own answers for the ground alone (g) and with the city on it (s) says so in those instead.
@@ -72,7 +74,7 @@ const TALLEST=780,need=p=>p&&p.y&&p.y!=='h'&&land(p)?Math.max(LOW,p.a-1.2):HIGH,
 function floor(room){if(!SCENE.tiles)return LOW;const most=Math.max(narrow()?500:600,Math.min(780,innerHeight*.72)),px=most-FOOT-room,far=down(HINGE);return Math.max(LOW,Math.min(px>far?HINGE-(px-far)/U:HIGH-px/V,need(peak(S.peak))))}
 function draw(){
   const w=stage.clientWidth;if(!w||!D)return;
-  K=w/S.span;V=K*(S.tall?EVEN()?3:LAND:1);U=S.tall&&!EVEN()?K*CITY:V;const W=(TO-FROM)*K,room=D.front?.1*V+(narrow()?220:288):narrow()?WRAP?188:205:270;
+  K=w/S.span;V=K*(S.tall?EVEN()?3:LAND:1);U=S.tall&&!EVEN()?K*CITY:V;const W=(TO-FROM)*K,room=D.front?.1*V+(narrow()?220:288):(narrow()?WRAP?188:205:270)-(SCENE.names<HIGH&&!WRAP?Math.min(150,(HIGH-SCENE.names)*V):0);
   deep=floor(room);const relief=down(deep),H=Math.round(Math.max(narrow()?300:425,relief+FOOT+room));
   range.style.width=W+'px';range.style.height=H+'px';art.style.aspectRatio='auto';if(WRAP)art.style.top='auto';art.style.height=relief+1+'px';art.style.bottom=FOOT-1+'px';
   base=H-FOOT-relief+HIGH*V;over.setAttribute('viewBox',`0 0 ${W} ${H}`);
@@ -88,7 +90,7 @@ function draw(){
   spots();quiet=performance.now()+120;stage.scrollLeft=X(S.bearing)-w/2;trim();if(had)tag(focusId)?.focus({preventScroll:true});
   document.querySelectorAll('[data-span]').forEach(b=>b.disabled=b.dataset.span==='in'?S.span<=SPANS.at(-1)||!fits(held(),SPANS.find(s=>s<S.span)):S.span>=WIDE);
   $('whole').textContent=S.span===WIDE?'Return to previous view':SCENE.whole;$('labels').checked=S.names;$('ghost').checked=ghosts();$('dashes').hidden=!ghosts();$('true').checked=!S.tall;if($('town'))$('town').checked=S.town;
-  $('scale').textContent=!S.tall?'Heights and widths are at the same scale.':S.town&&(D.front||SIZES.length)&&!EVEN()?SCENE.stretched||'The mountains are drawn four times taller than life, and the city and trees 1.5 times.':SCENE.scale?`The hills are drawn ${LAND===2?'twice as tall as':LAND+' times taller than'} life.`:`Heights are drawn ${EVEN()?'three':'four'} times taller than life.`;
+  $('scale').textContent=!S.tall?'Heights and widths are at the same scale.':SCENE.taller||(S.town&&(D.front||SIZES.length)&&!EVEN()?SCENE.stretched||'The mountains are drawn four times taller than life, and the city and trees 1.5 times.':SCENE.scale?`The hills are drawn ${LAND===2?'twice as tall as':LAND+' times taller than'} life.`:`Heights are drawn ${EVEN()?'three':'four'} times taller than life.`);
   if($('asprint'))$('asprint').hidden=S.tall&&(S.town||!SIZES.length);
 }
 // The bank's own name goes in clear ground inside the bank: above the dashed lines and between the leader lines, or else below them all
@@ -187,10 +189,10 @@ function tell(p){
   if(land(p)){const top=p.k==='skyline'?'Its top is on the skyline.':'Higher ground stands behind it.';
     if(walled(p))return`${S.town?'Nothing outside blocks it':'The ground in between would let you see it'}, but the museum’s own walls are in the way: the terrace doesn’t open this far ${p.b<270?'south':'north'}. The drawing leaves the walls out.`;
     if(D.front&&S.town)return`You can see it from ${from}. ${top}`;
-    return`It clears all the ground between here and there. ${top}`+(p.t?` ${p.by==='b'?'A building':p.by==='t'?'A tree':'A tree or a building'} ${miles(p.t)} away blocks the real view from ${from}.`:D.front?'':' Trees aren’t part of this drawing, and they can block the view.')}
+    return`It clears all the ground between here and there. ${top}`+(p.t?` ${p.by==='b'?'A building':p.by==='t'?'A tree':'A tree or a building'} ${miles(p.t)} away blocks the real view from ${from}.`:D.front?'':' '+(SCENE.trees??'Trees aren’t part of this drawing, and they can block the view.'))}
   if(p.k==='unknown')return'Some of the terrain in between is missing from the model, so I can’t say.';
   if(p.k==='uncertain')return p.vague?'The published spot for this one isn’t on a clear high point, so I haven’t called it either way.':'Too close to call. A small change in the air, the exact spot of the top or the ground nearby flips the answer.';
-  const f=p.f;return f[0]<2000?'Hidden. The bank behind home plate blocks your view.':`Hidden behind ${f[3]?esc(f[3]):'a ridge'}, ${miles(f[0])} away.`;
+  const f=p.f;return f[0]<2000?`Hidden. ${BANK.by} blocks your view.`:`Hidden behind ${f[3]?esc(f[3]):'a ridge'}, ${miles(f[0])} away.`;
 }
 function panel(){
   const p=peak(S.peak),box=$('peak');$('why').hidden=true;$('why').innerHTML='';
@@ -229,16 +231,16 @@ async function why(p){
   if(hid)g+=`<path d="M${P(stop,line(stop))}L${P(end,line(end))}" stroke="#A94F28" stroke-width="2" stroke-dasharray="3 6" fill="none"/>`;
   g+=`<circle cx="${x(0)+3}" cy="${y(eye)}" r="4.5" fill="#A94F28"/><text x="${x(0)}" y="${y(eye)-14}">${SCENE.you||'You'}</text>`;
   const words=(X0,Y0,big,sub,cls='')=>{const e=X0>W*.6?'end':X0<W*.12?'start':'middle';return`<text class="s ${cls}" x="${X0}" y="${Y0}" text-anchor="${e}">${esc(big)}</text><text class="m" x="${X0}" y="${Y0+18}" text-anchor="${e}">${sub}</text>`};
-  if(hid){const X0=x(f[0]),Y0=y(low(f[0],f[1])),n=near?'The bank':WORDS?WORDS.block(f):f[3]||'First ridge in the way';g+=`<path d="M${X0} ${Y0-3}V${near?Y0-16:small?64:46}" stroke="#16301F"/><circle cx="${X0}" cy="${Y0}" r="4" fill="#16301F"/>`+words(X0,near?Y0-40:small?40:22,n,`${near?Math.round(f[0]/FT)+' feet away':miles(f[0])+', '+tall(f[1])}`)}
+  if(hid){const X0=x(f[0]),Y0=y(low(f[0],f[1])),n=near?BANK.is:WORDS?WORDS.block(f):f[3]||'First ridge in the way';g+=`<path d="M${X0} ${Y0-3}V${near?Y0-16:small?64:46}" stroke="#16301F"/><circle cx="${X0}" cy="${Y0}" r="4" fill="#16301F"/>`+words(X0,near?Y0-40:small?40:22,n,`${near?Math.round(f[0]/FT)+' feet away':miles(f[0])+', '+tall(f[1])}`)}
   if(near)g+=words(W-2,y(line(end))-46<16?16:y(line(end))-30,`To ${p.n}`,miles(p.d),'clay');
   else{const X0=x(end),Y0=y(line(end)),close=hid&&W-x(f[0])<340;g+=`<circle cx="${X0-3}" cy="${Y0}" r="5" fill="#F5F2E8" stroke="#A94F28" stroke-width="2.5"/>`+(hid&&close?`<path d="M${X0-3} ${Y0+7}V${H-m.b-46}" stroke="#F5F2E8"/><g style="--c:#fff">${words(W-10,H-m.b-28,p.n,tall(height(p))).replace(/<text /g,'<text style="fill:#fff" ')}</g>`:words(W-2,Math.max(16,Y0-40),p.n,tall(height(p)),'clay'))}
   g+=ticks.map(v=>`<path d="M${x(v*unit)} ${H-m.b}v6" stroke="#16301F"/><text class="m" x="${x(v*unit)}" y="${H-m.b+22}" text-anchor="middle">${v}${v===ticks[0]?near?' ft':walk?' m':' mi':''}</text>`).join('')+`<path d="M0 ${H-m.b}H${W}" stroke="#16301F"/>`;
   const times=Math.round(((H-m.t-m.b)/(hi-lo+pad))/((W-m.l-m.r)/end)),short=hid?(Math.tan(f[2]*Math.PI/180)-Math.tan(p.a*Math.PI/180))*p.d/FT:0,rnd=v=>v>200?Math.round(v/50)*50:Math.round(v/10)*10;
   const who=near?'this bank':f?.[3]?`${f[3]}’s ridge`:'this ridge';
-  const text=WORDS?WORDS.line(p):hid?near?`The ground behind home plate rises about ${Math.round((f[1]-D.ground)/FT)} feet, and that’s enough. ${p.n} is far taller, but it’s ${miles(p.d)} off, so it only reaches ${p.a.toFixed(1)}° above level. The top of the bank reaches ${f[2].toFixed(1)}°.`
+  const text=WORDS?WORDS.line(p):hid?near?`${BANK.ground} rises about ${Math.round((f[1]-D.ground)/FT)} feet, and that’s enough. ${p.n} is far taller, but it’s ${miles(p.d)} off, so it only reaches ${p.a.toFixed(1)}° above level. The top of ${BANK.top} reaches ${f[2].toFixed(1)}°.`
     :`${p.n} is ${p.z>f[1]?`about ${rnd((p.z-f[1])/FT).toLocaleString('en-US')} feet higher than`:'lower than'} the ridge in front of it${p.z>f[1]?', but it’s farther away':''}. If you look just over ${who}, your line of sight passes about ${rnd(short).toLocaleString('en-US')} feet above ${p.n}.`
     :p.k==='uncertain'?`The line to ${p.n} only just clears, or only just misses, the ground in between.`:`Nothing between you and ${p.n} reaches the line.`;
-  box.innerHTML=`<figure><h3>${hid?`Why you can’t see ${esc(p.n)}`:`The line to ${esc(p.n)}`}</h3><p>${esc(text)}</p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Side view of the ground between you and ${esc(p.n)}. ${esc(text)}">${g}</svg><figcaption class="caption">${near?`About the first ${Math.round(end/FT/10)*10} feet behind home plate. `:''}Heights are drawn ${times>1?`about ${times} times taller than life`:'at the same scale as distances'}${near?'.':', and distant ground sits lower because the earth curves.'}</figcaption></figure>${SCENE.tiles?closeup(p):''}`;
+  box.innerHTML=`<figure><h3>${hid?`Why you can’t see ${esc(p.n)}`:`The line to ${esc(p.n)}`}</h3><p>${esc(text)}</p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Side view of the ground between you and ${esc(p.n)}. ${esc(text)}">${g}</svg><figcaption class="caption">${near?`About the first ${Math.round(end/FT/10)*10} feet ${BANK.where}. `:''}Heights are drawn ${times>1?`about ${times} times taller than life`:'at the same scale as distances'}${near?'.':', and distant ground sits lower because the earth curves.'}</figcaption></figure>${SCENE.tiles?closeup(p):''}`;
   box.hidden=false;if(btn){btn.setAttribute('aria-expanded',true);btn.textContent=hid?'Hide the explanation':'Hide the sightline'}
   if(SCENE.lines)write();
 }

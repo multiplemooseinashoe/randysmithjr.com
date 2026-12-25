@@ -1,0 +1,6 @@
+{
+ "id": "breckenridge-lodge", "title": "The Tenmile Range from Breckenridge", "short": "Sky View Deck", "stand": "the Sky View Deck",
+ "spot": [-106.032363, 39.47285], "deck": 3078.75, "eye": 1.6, "low": -10.6, "high": 12.4,
+ "behind_trees": ["Mount Lincoln", "Quandary Peak", "Mount Helen", "Father Dyer Peak", "Peak Ten", "Peak Nine", "Peak Six"],
+ "labels": ["Peak 8", "Peak 10", "Peak 9", "Peak 7", "Peak 6", "Quandary Peak", "Mount Helen", "Father Dyer Peak", "Mount Lincoln", "Mount Bross"]
+}
