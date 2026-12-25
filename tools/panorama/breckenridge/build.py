@@ -1,8 +1,7 @@
-"""Writes panorama/data/breckenridge-lodge.json with the shared model: skyline, summits, sightlines and the outlines of hidden ranges.
-Usage: python3 build.py DATA_FOLDER GNIS_TEXT_FILE [OUT_FOLDER]     DATA_FOLDER holds dem.npy and dem.json (USGS 1/3 arc-second, from fetch_dem.py) and near.npz (1 meter ground around the lodge)"""
+"""Writes panorama/data/breckenridge-boreas-road.json with the shared model: skyline, summits, sightlines and the outlines of hidden ranges.
+Usage: python3 build.py DATA_FOLDER GNIS_TEXT_FILE [OUT_FOLDER]     DATA_FOLDER holds dem.npy and dem.json (USGS 1/3 arc-second, from fetch_dem.py) and near.npz (1 meter ground around the viewpoint)"""
 import json, os, sys
 import numpy as np
-from shapely import LineString
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..'))
 if len(sys.argv) > 3: os.environ['OUT'] = sys.argv[3]
 import build, drawing, model
@@ -19,13 +18,13 @@ def numeral(name):
 
 
 dem = model.Dem.load(sys.argv[1]); J = build.judge(dem, sys.argv[2], VIEW); J['front'] = None; build.build(dem, VIEW['id'], VIEW, J, set())
-path = f'{build.OUT}/{VIEW["id"]}.json'; D = json.load(open(path)); lon, lat = VIEW['spot']
+path = f'{build.OUT}/{VIEW["id"]}.json'; D = json.load(open(path)); 
 for p in D['peaks']:
     n = p['n']; p['n'] = numeral(n)
     if p['n'] != n: p['gnis'] = n; p['al'] = n.lower()
     if len(p.get('f') or []) > 3: p['f'][3] = numeral(p['f'][3])
-    if n in VIEW['behind_trees'] and p['k'] in ('skyline', 'visible'): p['near_trees'] = 1; p['note'] = 'In the 2016 laser survey, trees beside the lodge stand in front of it. The drawing leaves them out.'
-    if p['k'] == 'hidden' and p['f'][0] < 2000:          # the hill beside the lodge: a close-up as far as its other side
-        d, e = model.ray(dem, lon, lat, p['b'], p['d']); k = d <= 270; p['near'] = [[round(a, 1), round(b / 10, 2)] for a, b in LineString(np.c_[d[k], e[k] * 10]).simplify(.8).coords]
+    if n in VIEW['behind_trees']['25'] and p['k'] in ('skyline', 'visible'): p['near_trees'] = 1; p['note'] = 'In the 2016 laser survey, a tree beside the road stands in front of it. The drawing leaves that tree out.'
+    if n in VIEW['behind_trees']['far'] and p['k'] in ('skyline', 'visible'): p['near_trees'] = 1; p['note'] = 'The forest on a ridge in between may cover it.'
+    p.pop('near', None)          # the shared close-up is for a bank within 500 feet, and there isn't one here
 json.dump(D, open(path, 'w'), separators=(',', ':'), ensure_ascii=False); os.remove(path[:-4] + 'svg')          # pictures.py makes the drawing
-seen = [p['n'] for p in D['peaks'] if p['k'] in ('skyline', 'visible')]; print(len(D['peaks']), 'summits; in view:', ', '.join(seen)); print({p['n']: p['f'] for p in D['peaks'] if p['n'] in ('Peak 1', 'Peak 4', 'Tenmile Peak')})
+seen = [p['n'] for p in D['peaks'] if p['k'] in ('skyline', 'visible')]; print(len(D['peaks']), 'summits; in view:', ', '.join(seen)); print({p['n']: p['f'] for p in D['peaks'] if p['k'] == 'hidden' and (p['z'] > 3950 and p['d'] < 25000 or p['f'][0] < 3000)})
