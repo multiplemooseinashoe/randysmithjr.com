@@ -98,7 +98,7 @@ function draw(){
   if($('asprint'))$('asprint').hidden=S.tall&&(S.town||!SIZES.length);
 }
 // A landmark that isn't a summit, such as a sea mark, keeps its own height, and its name sits just above it
-function landmark(){const m=D.landmark;if(!m||!S.names||K<5)return'';const foot=Math.atan2(m.foot-D.ground-D.eye-C*m.d*m.d/(2*R),m.d)*180/Math.PI,x=X(m.b),y=Y(foot)-(m.a-foot)*U;return`<g class="mark"><path d="M${x} ${y-4}v-22"/><text x="${x}" y="${y-32}">${esc(m.name)}</text></g>`}
+function landmark(){const m=D.landmark;if(!m||!S.names||K<5)return'';const foot=Math.atan2(m.foot-D.ground-D.eye-C*m.d*m.d/(2*R),m.d)*180/Math.PI,x=X(m.b),y=Y(foot)-(m.a-foot)*U;return`<g class="mark" data-l="${x-m.name.length*3.7}" data-r="${x+m.name.length*3.7}"><path d="M${x} ${y-4}v-22"/><text x="${x}" y="${y-32}">${esc(m.name)}</text></g>`}
 // Where the land is stretched and the trees aren't, stretching one picture won't do, so the taller view has a drawing of its own
 function swap(){const d=D,want=S.tall?'tall':'svg';if(art.dataset.now===want+d.view)return;
   if(S.tall&&!d.tall){d.tall=fetch(`${HERE}data/${d.view}-tall.svg`).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{d.tall=t;if(D===d)swap()}).catch(()=>{d.tall=null});return}
@@ -119,7 +119,7 @@ function spots(){
 }
 function place(){const t=$('bank');if(!t)return;const l=stage.scrollLeft,w=stage.clientWidth,s=bank.find(s=>s.x>l+10&&s.x+s.w<l+w-10);t.setAttribute('visibility',s?'visible':'hidden');if(s){t.setAttribute('x',s.x);t.setAttribute('y',s.y)}}
 // Names that would be cut off at the edge fade out until there is room for them
-function trim(){place();tiles();alive();const l=stage.scrollLeft,w=stage.clientWidth;over.querySelectorAll('.name').forEach(e=>e.classList.toggle('cut',+e.dataset.l<l+2||+e.dataset.r>l+w-2))}
+function trim(){place();tiles();alive();const l=stage.scrollLeft,w=stage.clientWidth;over.querySelectorAll('.name,.mark').forEach(e=>e.classList.toggle('cut',+e.dataset.l<l+2||+e.dataset.r>l+w-2))}
 // Of the three copies of each name, only the one nearest the middle can be reached with the keyboard or a screen reader
 function alive(){
   if(!WRAP)return;const m=X(middle()),half=180*K,on=document.activeElement?.closest?.('.name');

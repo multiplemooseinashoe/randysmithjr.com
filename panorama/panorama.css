@@ -210,6 +210,7 @@ body{background:none;font-size:11pt}
 }
 /* A view from the water: blue ink in place of green under the drawing, and names for sea marks */
 .sea .range>.ground{background:#2c3f50}
+.mark.cut{opacity:0}
 .mark path{fill:none;stroke:var(--pine);stroke-width:.8}
 #over .mark text{font:italic 400 15px "Source Serif 4",Georgia,serif;text-anchor:middle}
 /* An old picture beside the drawing. Until the picture is cleared for use, the drawing has the width to itself */
