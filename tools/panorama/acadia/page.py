@@ -1,7 +1,8 @@
 """Writes panorama/acadia/index.html and panorama/data/acadia-sources.json. The page is the shared ../page.html with this view's words in place of Denver's.
 The old postcard shows only when viewpoint.json has `archive.shown` true (permission is on file, with the private production records) and `archive.asset` names a picture that exists in panorama/archive/. Otherwise the page links to the record and asks for no picture.
 `archive.match` stays null until the photograph and the model have been compared side by side. With [left, right] bearings there, the page gets the two buttons that open that part of the view and put the whole of it back.
-Usage: python3 page.py     or, to look at the other state without publishing it: python3 page.py --try PICTURE [--match LEFT,RIGHT] OUT.html"""
+`archive.horizon` is how far down the postcard its waterline is, as a share of its height. Measure it when the picture arrives, and the two waterlines line up. Show the whole postcard, with its handwriting and edges: never crop, clean or retouch it.
+Usage: python3 page.py     or, to look at the other state without publishing it: python3 page.py --try PICTURE [--match LEFT,RIGHT] [--horizon SHARE] OUT.html"""
 import base64, json, math, os, re, sys
 from html import escape
 from PIL import Image
@@ -25,7 +26,7 @@ def locator():
 def archive():
     """The section about the old postcard. The copy, caption and credit are Randy's; don't reword them."""
     A = dict(V['archive']); folder = f'{P}/archive'; src = '{{HERE}}archive/' + str(A['asset'])
-    if trial: A.update(shown=True, asset=sys.argv[2], match=[int(v) for v in sys.argv[4].split(',')] if '--match' in sys.argv else None); folder = ''
+    if trial: A.update(shown=True, asset=sys.argv[2], match=[int(v) for v in sys.argv[sys.argv.index('--match') + 1].split(',')] if '--match' in sys.argv else None, horizon=float(sys.argv[sys.argv.index('--horizon') + 1]) if '--horizon' in sys.argv else None); folder = ''
     file = os.path.join(folder, A['asset'] or ''); src = 'data:image/png;base64,' + base64.b64encode(open(file, 'rb').read()).decode() if trial else src; licensed = bool(A['shown'] and A['asset'] and os.path.isfile(file)); l, r = A['match'] or A['detail']
     seen = [p['n'] for p in sorted((by[n] for n in V['labels']), key=lambda p: p['b']) if l < p['b'] < r]; w, h = Image.open(f'{P}/data/{ID}-detail.webp').size; span = f'{l % 360:03d}° through north to {r % 360:03d}°'
     card = ''
@@ -34,13 +35,15 @@ def archive():
         # if the picture doesn't arrive, the page falls back to the link to the record
         card = (f'<figure class="card"><img src="{src}" width="{W}" height="{H}" loading="lazy" alt="A schooner at the right edge of a rocky cove, with a line of rounded mountains across the water and a handwritten note in the sky." onerror="this.closest(\'.then\').classList.remove(\'pair\');this.parentNode.remove()">'
                 '<figcaption class="caption"><span class="credit">Collections of <a href="https://www.jesuplibrary.org/">Jesup Memorial Library</a></span>Mount Desert Island, ca. 1900<br>C. A. Townsend • Postcard • Maine Memory Network #24973 • JML PC 24973</figcaption></figure>')
-    note = '' if A['match'] else ' This is a wide stretch of it. I haven’t matched it to the postcard peak by peak, so I left the names off.'
+    style = ''
+    if licensed and A['horizon']:          # side by side, the two waterlines sit at one height: how far down each picture's is, in widths
+        W, H = Image.open(file).size; sea = V['high'] / (V['high'] + 2.4) * h / w; style = f' style="--drop:{A["horizon"] * H / W - sea:.4f}"'
     acts = f'<button type="button" class="link" data-find="{l},{r}" data-says="{span}">Find this view</button><button type="button" class="link" data-all>Show all 180°</button>' if A['match'] else ''
     cite = '' if licensed else '<p class="cite">Mount Desert Island, ca. 1900<br>C. A. Townsend • Postcard • Maine Memory Network #24973 • JML PC 24973</p>'
     return f'''<section id="then">
 <h2>Acadia around 1900</h2>
 <p>C. A. Townsend photographed Mount Desert Island from Little Cranberry Island around 1900. The drawing looks back at the same mountains from a little farther out on the water. Follow the dips in the skyline to see how the peaks line up as the viewpoint shifts.</p>
-{cite}<div class="then{' pair' if licensed else ''}">{card}<figure class="modern"><img src="{{{{HERE}}}}data/{ID}-detail.webp" width="{w}" height="{h}" loading="lazy" alt="Drawing of the mountains across the water at true scale. From left to right: {', '.join(seen[:-1])} and {seen[-1]}."><figcaption class="caption">The skyline today, drawn from survey data at true proportions, {span}.{note}</figcaption></figure></div>
+{cite}<div class="then{' pair' if licensed else ''}"{style}>{card}<figure class="modern"><a class="enlarge" href="{{{{HERE}}}}data/{ID}-detail-large.webp"><img src="{{{{HERE}}}}data/{ID}-detail.webp" width="{w}" height="{h}" loading="lazy" alt="Drawing of the mountains across the water at true scale. From left to right: {', '.join(seen[:-1])} and {seen[-1]}."><span>Enlarge</span></a><figcaption class="caption">The modern skyline at true scale, looking northwest through northeast. The two views were taken from slightly different positions.</figcaption></figure></div>
 <p class="acts">{acts}<a href="https://www.mainememory.net/record/24973">View the original postcard</a></p>
 </section>
 '''

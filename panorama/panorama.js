@@ -322,6 +322,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 });
 const keep=()=>S.bearing=WRAP?mod(S.bearing):Math.max(FROM+S.span/2,Math.min(TO-S.span/2,S.bearing));
 $('whole').onclick=()=>{if(S.span===WIDE){S.span=back?.span??start.span();S.bearing=back?.bearing??start.bearing()}else{back={span:S.span,bearing:S.bearing};S.span=WIDE}keep();draw();write();frame()};
+// a link to a bigger picture opens it here, to scroll sideways; without a script it's a plain link
+document.querySelectorAll('a.enlarge').forEach(a=>a.onclick=e=>{if(!window.HTMLDialogElement||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();
+  const d=document.createElement('dialog'),im=new Image(),s=a.querySelector('img');d.className='large';d.setAttribute('aria-label','The modern skyline, enlarged');
+  d.innerHTML='<header><span>Scroll sideways to see all of it</span><button type="button" class="link">Close</button></header><div class="scroll" tabindex="0" role="region" aria-label="Enlarged drawing. Scroll sideways."></div>';
+  const box=d.querySelector('.scroll'),middle=()=>{box.scrollLeft=(box.scrollWidth-box.clientWidth)/2};im.alt=s.alt;im.width=s.naturalWidth;im.height=s.naturalHeight;im.onload=middle;im.src=a.href;box.append(im);
+  d.querySelector('button').onclick=()=>d.close();d.onclick=e=>{if(e.target===d)d.close()};d.onclose=()=>{d.remove();a.focus({preventScroll:true})};document.body.append(d);d.showModal();box.focus();middle()});
 $('labels').onchange=()=>{S.names=!S.names;draw();write()};
 $('ghost').onchange=()=>{S.ghost=!ghosts();draw();write()};
 if($('town'))$('town').onchange=()=>{art.classList.add('fade');setTimeout(()=>art.classList.remove('fade'),1500);S.town=!S.town;const p=peak(S.peak),open=SCENE.lines&&!$('why').hidden;draw();prints();panel();list();write();frame();if(p&&open)why(p);if(p&&WORDS)$('live').textContent=`${p.n}. ${$('say').querySelector('p').textContent}`};

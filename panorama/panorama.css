@@ -232,6 +232,15 @@ main #peaks.find-here{margin-top:0;padding-top:20px}
 .then .caption{margin-top:10px;font-size:16px;line-height:1.45}
 #then .cite{font:italic 400 18px/1.45 "Source Serif 4",Georgia,serif}
 #then .acts{margin:12px 0 0}
-@media (min-width:800px){.then.pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:32px;align-items:center}}
+/* The postcard gets half the width and is shown whole. --drop, from its measured waterline, puts the two waterlines at one height; the 24px is the drawing's own margin and the 1px its rule */
+@media (min-width:800px){.then.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}.then.pair .modern{margin-top:calc(var(--drop,.2)*100% - 25px)}}
+.enlarge{display:block;color:inherit}
+.enlarge span{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
+.then .enlarge+.caption{margin-top:0}
+.large{box-sizing:border-box;width:100%;max-width:100%;max-height:none;margin:auto 0;padding:8px 0 24px;border:0;background:var(--paper);color:var(--pine)}
+.large::backdrop{background:rgba(22,48,31,.8)}
+.large header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 16px;font-size:16px}
+.large .scroll{overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pinch-zoom}
+.large img{display:block;width:auto;height:clamp(150px,22vh,268px);max-width:none}
 @media (max-width:799px){.then.pair .modern{margin-top:24px}}
 @media print{#then{display:none}}

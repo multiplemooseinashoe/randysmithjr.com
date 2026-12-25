@@ -1,5 +1,5 @@
 """The page's drawings, as pictures of the finished artwork at 40 pixels to the degree inside an SVG, so that panorama.js can stretch them like the others:
-panorama/data/acadia-cranberry.svg (true proportions), acadia-cranberry-tall.svg (land twice as tall, trees and buildings true) and acadia-cranberry-detail.webp, the true-scale strip beside the old postcard.
+panorama/data/acadia-cranberry.svg (true proportions), acadia-cranberry-tall.svg (land twice as tall, trees and buildings true) and acadia-cranberry-detail.webp, the true-scale strip beside the old postcard, with -detail-large.webp for its enlarged view.
 The artwork itself is too heavy for a phone and stays in the private print repository. Then the picture for shared links.
 Usage: python3 pictures.py TRUE.svg TALL.svg     (made by acadia/model/art.py in the private kit)    or: python3 pictures.py --social http://localhost:8000"""
 import base64, io, json, os, re, sys
@@ -28,4 +28,5 @@ with sync_playwright() as p:
             out = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="none"><image width="{W}" height="{H}" preserveAspectRatio="none" href="data:image/webp;base64,{base64.b64encode(f.getvalue()).decode()}"/></svg>\n'
             open(f'{ROOT}/panorama/data/{V["id"]}{name}.svg', 'w').write(out); print(im.size, len(out) // 1024, 'KB')
         l, r = V['archive']['detail']; im = shoot(b, sys.argv[1], 1, 2000 / (r - l), l, r - l, -2.4, False).convert('RGB'); im.save(f'{ROOT}/panorama/data/{V["id"]}-detail.webp', quality=80, method=6); print('detail', im.size)
+        im = shoot(b, sys.argv[1], 1, PER, l, r - l, -2.4, False).convert('RGB'); im.save(f'{ROOT}/panorama/data/{V["id"]}-detail-large.webp', quality=80, method=6); print('enlarged', im.size)          # no finer than the drawing on the page
     b.close()
