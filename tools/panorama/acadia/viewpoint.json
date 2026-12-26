@@ -1,8 +1,0 @@
-{
- "id": "acadia-cranberry", "title": "Mount Desert Island from the Cranberry Isles", "short": "Eastern Way", "stand": "the water north of Little Cranberry Island",
- "spot": [-68.2300, 44.2750], "eye": 3.0, "sea": -0.09, "from": 260, "sweep": 180, "low": -6, "high": 4.2, "relief": 2,
- "sea_note": "Local mean sea level, metres NAVD 88. NOAA's Bar Harbor station (8413320, 1983-2001 epoch) puts mean sea level 0.002 m above mean tide level, and the Maine Geological Survey puts NAVD 88 0.31 feet above mean tide level there.",
- "labels": ["Cadillac Mountain", "Pemetic Mountain", "Penobscot Mountain", "Champlain Mountain", "Dorr Mountain", "Bernard Mountain", "Norumbega Mountain", "Acadia Mountain", "Gorham Mountain", "Beech Mountain", "Mansell Mountain", "The Triad", "South Bubble", "Saint Sauveur Mountain", "Schoodic Head", "North Bubble"],
- "landmark": {"id": 563186, "name": "Bunker Ledge monument", "gnis": "Bunker Ledge Monument", "spot": [-68.22305, 44.27993], "top": 7.75, "foot": 3.0, "note": "A square pyramid of white stone on the southwest islet of East Bunker Ledge."},
- "archive": {"shown": false, "asset": null, "match": null, "horizon": null, "detail": [318, 392]}
-}

@@ -1,6 +1,0 @@
-{
- "id": "breckenridge-boreas-road", "title": "The Tenmile Range from Breckenridge", "short": "Boreas Pass Road", "stand": "Boreas Pass Road",
- "spot": [-106.035499, 39.473809], "eye": 1.6, "low": -6.6, "high": 14,
- "behind_trees": {"25": ["Ophir Mountain", "Williams Peak", "Flat Top", "Lake Hill", "Prairie Mountain", "Ute Peak"], "far": ["Mount Bross"]},
- "labels": ["Peak 8", "Peak 10", "Quandary Peak", "Peak 1", "Peak 9", "Peak 7", "Peak 6", "Peak 5", "Peak 4", "Peak 3", "Tenmile Peak", "Mount Helen", "Father Dyer Peak"]
-}
