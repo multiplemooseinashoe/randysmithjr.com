@@ -1,6 +1,6 @@
 import { PLAYER, TILE, WAND } from './config.js';
 import { floorAt, moveBody, solidAt } from './physics.js';
-const SIZE = { penguin: [12, 14], troll: [16, 19], walrus: [18, 14], owl: [14, 13], wolf: [18, 14], bear: [16, 13], sprite: [12, 12] };
+const SIZE = { penguin: [12, 14], troll: [16, 19], walrus: [18, 14], owl: [14, 13], wolf: [18, 14], bear: [16, 13], sprite: [12, 12], hedgehog: [14, 11] };
 /** An arctic wolf trots, crouches, then leaps: up at `up`, and as far as `far` if there's ground to land on. */
 const WOLF = { walk: 28, reach: 104, warn: 0.6, up: 165, far: 74 };
 /** How long an owl's warning and dive last, how fast it flies otherwise, and how far down it goes. */
@@ -11,6 +11,8 @@ const RUSH = {
     bear: { walk: 0, reach: 86, warn: 0.7, last: 0.65, speed: 84 },
     // It flops on its belly and slides, fast at first.
     walrus: { walk: 12, reach: 90, warn: 0.7, last: 0.9, speed: 100 },
+    // It curls up, then rolls.
+    hedgehog: { walk: 14, reach: 92, warn: 0.6, last: 0.95, speed: 88 },
 };
 export function createEnemy(spawn) {
     const [w, h] = SIZE[spawn.kind];

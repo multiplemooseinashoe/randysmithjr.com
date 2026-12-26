@@ -32,6 +32,7 @@ const CUES: Record<CueId, (m: Mode) => string> = {
   shatter: (m) => `${PRESS(m, 'wand')} again to shatter it.`,
   icicle: () => 'Watch out for the icicle.',
   ride: (m) => `${{ keys: 'Press C', pad: 'Press the top button', touch: 'Tap Ride' }[m]} to ride your sidekick and jump higher.`,
+  bell: (m) => `${PRESS(m, 'wand')} to freeze the bell. Then you can stand on it.`,
 };
 const HELP: Record<DemoId, [string, (m: Mode) => string]> = {
   move: ['Walk', (m) => WALK[m]],
@@ -51,6 +52,8 @@ const HELP: Record<DemoId, [string, (m: Mode) => string]> = {
   wind: ['Rising wind', () => 'Step into it and it lifts you, then steer off at the top. Some gusts stop and start, so watch the pinwheel. Smashing drops you straight through.'],
   wolf: ['Arctic wolf', () => 'It crouches, then leaps at you. Freeze it while it’s crouching, or run underneath.'],
   owl: ['Snowy owl', () => 'It hovers, then swoops down and up again. Jump on its head when it’s low.'],
+  bell: ['Swinging bell', () => 'Freeze it and it stops, so you can climb on top. A moving one knocks you over, but land on top and you’ll bounce.'],
+  hedgehog: ['Hedgehog', () => 'It curls into a ball, then rolls at you. Freeze it or hop over.'],
   bear: ['Bear cub', () => 'It stands up before it rushes. That’s your chance to freeze it.'],
 };
 const STEP_TEXT: Record<Action, string> = {
@@ -69,6 +72,7 @@ const PLACES: Record<LevelId, { name: string; won: string; reached: string; sum:
   trail: { name: 'The Snowflake Trail', won: 'You reached the palace', reached: 'Reached the palace', sum: 'level 1' },
   sea: { name: 'The Frozen Sea', won: 'You lit the lighthouse', reached: 'Reached the lighthouse', sum: 'level 2' },
   peak: { name: 'The Windy Peak', won: 'You opened the observatory', reached: 'Reached the observatory', sum: 'level 3' },
+  tower: { name: 'The Bell Tower', won: 'You rang the great bell', reached: 'Rang the great bell', sum: 'level 4' },
 };
 /** iPhones have no full screen for web pages, only for ones opened from the Home Screen. */
 const canFill = document.fullscreenEnabled;
@@ -90,6 +94,7 @@ class Game {
     trail: this.boardsFor('trail'),
     sea: this.boardsFor('sea'),
     peak: this.boardsFor('peak'),
+    tower: this.boardsFor('tower'),
   };
   private readonly sound = new Sound();
   /** The mode played last, or picked in High Scores. */
@@ -137,6 +142,7 @@ class Game {
     this.run = new Run(this.level);
     this.view.reset(this.run);
     this.view.onWindow = (i) => this.sound.window(i);
+    this.view.onToll = () => this.sound.toll();
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     this.view.calm = calm.matches;
     const stop = new AbortController();
@@ -369,6 +375,7 @@ class Game {
       b.toggleAttribute('data-first', id === this.level.id);
       (b as HTMLButtonElement).disabled = !this.opened.has(id);
       if (id === 'peak') $('peak-about').textContent = this.opened.has(id) ? 'Up a mountain on the wind, past wolves and owls, to an observatory under the stars.' : 'Reach the lighthouse in The Frozen Sea to open this one.';
+      if (id === 'tower') $('tower-about').textContent = this.opened.has(id) ? 'Up the tower, using its bells as steps, to wake a sleeping village.' : 'Reach the observatory on The Windy Peak to open this one.';
     }
     if (panel === 'mode') for (const b of this.root.querySelectorAll<HTMLElement>('[data-mode]')) b.toggleAttribute('data-first', b.dataset.mode === this.mode);
     if (panel === 'setup') this.setupController();
@@ -464,6 +471,7 @@ class Game {
       case 'board-trail':
       case 'board-sea':
       case 'board-peak':
+      case 'board-tower':
         this.showingLevel = what.slice(6) as LevelId;
         return this.listScores();
       case 'scores':
@@ -735,7 +743,7 @@ class Game {
   /** Puts the game's own sprites into the page around it. */
   private decorate() {
     const a = this.art;
-    const use = { crownGold: a.princess.idle[0], crownFrost: a.princessFrost.idle[0], flake: a.flake[0], heart: a.heart, penguin: a.penguin.walk[0], troll: a.troll.walk[0], walrus: a.walrus.walk[0], bear: a.bear.walk[0], wolf: a.wolf.walk[0], owl: a.owl.walk[0], sprite: a.sprite.walk[0], dog: a.dog.sit[0], cheetah: a.cheetah.sit[0], moose: a.moose.stand[0], bison: a.bison.stand[0], bat: a.bat.run[0], pause: a.pause };
+    const use = { crownGold: a.princess.idle[0], crownFrost: a.princessFrost.idle[0], flake: a.flake[0], heart: a.heart, penguin: a.penguin.walk[0], troll: a.troll.walk[0], walrus: a.walrus.walk[0], bear: a.bear.walk[0], wolf: a.wolf.walk[0], owl: a.owl.walk[0], hedgehog: a.hedgehog.walk[0], sprite: a.sprite.walk[0], dog: a.dog.sit[0], cheetah: a.cheetah.sit[0], moose: a.moose.stand[0], bison: a.bison.stand[0], bat: a.bat.run[0], pause: a.pause };
     for (const el of document.querySelectorAll<HTMLElement>('[data-pic]')) {
       const s = use[el.dataset.pic as keyof typeof use];
       if (s) el.append(View.picture(s, 4));

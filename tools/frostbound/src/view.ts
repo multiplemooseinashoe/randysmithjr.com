@@ -13,6 +13,7 @@ import type { Level, LevelId } from './level.js';
 import { drawFloe, frontWater, daybreak } from './sea.js';
 import { SEAT, type Sidekick } from './sidekick.js';
 import type { Run, SimEvent } from './sim.js';
+import { drawBells, drawGreatBell, drawKeeper, tolls } from './tower.js';
 
 interface Bit {
   x: number;
@@ -66,6 +67,8 @@ export class View {
   cue: CueId | null = null;
   /** Called as each window at the end lights up. */
   onWindow: (i: number) => void = () => {};
+  /** Called each time the great bell rings at the end. */
+  onToll: () => void = () => {};
 
   constructor(readonly el: HTMLCanvasElement, private level: Level, private readonly art: Art) {
     el.width = VIEW_W;
@@ -103,7 +106,7 @@ export class View {
   private target(run: Run): [number, number] {
     const p = run.player;
     // The ending looks up at the whole building.
-    if (run.phase === 'entering' || run.phase === 'won') return [Math.min(this.level.w * TILE - VIEW_W, this.level.gate.x - VIEW_W / 2), this.level.gate.y - VIEW_H + 24];
+    if (run.phase === 'entering' || run.phase === 'won') return [Math.min(this.level.w * TILE - VIEW_W, this.level.gate.x - (this.level.lookBack ?? VIEW_W / 2)), this.level.gate.y - VIEW_H + 24];
     const x = p.x + p.w / 2 - VIEW_W * 0.42 + this.lookX;
     const y = p.y + p.h - VIEW_H * 0.66;
     return [Math.max(0, Math.min(this.level.w * TILE - VIEW_W, x)), Math.max(0, Math.min(this.level.h * TILE - VIEW_H, y))];
@@ -114,9 +117,11 @@ export class View {
     const p = run.player;
     if (run.phase === 'entering' || run.phase === 'won') {
       const lit = this.here.details.lit(this.ending);
+      const rung = tolls(this.ending);
       this.ending = Math.max(0, this.ending) + dt;
       const now = this.here.details.lit(this.ending);
       if (now !== lit && now >= 0 && now < this.here.details.windows) this.onWindow(now);
+      if (this.level.id === 'tower' && run.phase === 'entering' && tolls(this.ending) > rung) this.onToll();
     }
     this.sidekick?.update(p, dt, run.floes);
     this.lookX += ((p.facing > 0 ? 0 : -44) - this.lookX) * Math.min(1, dt * 2);
@@ -193,6 +198,9 @@ export class View {
       case 'poof':
         this.burst(22, e.x, e.y, 60, ['#ffffff', '#e6f3f8', '#c4dbea'], 0.6, 20, 3);
         break;
+      case 'ring':
+        this.burst(8, e.x, e.y, 60, ['#fff0bd', '#e9c36a'], 0.4, 0);
+        break;
       case 'smash':
         this.burst(6, e.x, e.y - 10, 30, ice, 0.3, 0);
         break;
@@ -200,7 +208,7 @@ export class View {
         this.burst(12, e.x, e.y, 60, ['#f3f8fa', '#c4e4ef'], 0.4, 160, 2);
         break;
       case 'defeat': {
-        const fur = { penguin: ['#25313f', '#f3f8fa', '#d2555f'], troll: ['#5f9088', '#96c0ac', '#f3f8fa'], walrus: ['#a8705c', '#d3a68c', '#f3f8fa'], owl: ['#f3f8fa', '#cfd3d6', '#e3cd92'], bear: ['#a26d42', '#74492f', '#f3f8fa'], wolf: ['#dfe9f1', '#9db1c6', '#f3f8fa'], sprite: ['#cbb0f0', '#8a6bc8', '#f3f8fa'] }[e.kind];
+        const fur = { penguin: ['#25313f', '#f3f8fa', '#d2555f'], troll: ['#5f9088', '#96c0ac', '#f3f8fa'], walrus: ['#a8705c', '#d3a68c', '#f3f8fa'], owl: ['#f3f8fa', '#cfd3d6', '#e3cd92'], bear: ['#a26d42', '#74492f', '#f3f8fa'], wolf: ['#dfe9f1', '#9db1c6', '#f3f8fa'], sprite: ['#cbb0f0', '#8a6bc8', '#f3f8fa'], hedgehog: ['#92674b', '#6b4635', '#f3f8fa'] }[e.kind];
         this.burst(e.shattered ? 30 : 16, e.x, e.y, e.shattered ? 120 : 80, e.shattered ? ice : fur, 0.75, 260, 3);
         this.labels.push({ x: e.x, y: e.y - 12, text: `+${e.points}`, life: 0.9 });
         if (!e.points) this.labels.pop();
@@ -246,7 +254,7 @@ export class View {
     sky.draw(g, X, Y);
     const gold = run.taken.size === this.level.flakes.length;
     if (this.ending >= 0 && id === 'peak') starfall(g, this.calm ? ENDING.windows + 3 : this.ending, gold);
-    if (this.ending >= 0 && id === 'sea') daybreak(g, this.calm ? 3 : t, gold && this.ending > ENDING.spiral);
+    if (this.ending >= 0 && (id === 'sea' || id === 'tower')) daybreak(g, this.calm ? 3 : t, gold && this.ending > ENDING.spiral);
     if (this.ending >= 0 && id === 'trail') aurora(g, this.calm ? 1 : t, Math.min(1, Math.max(0, (this.ending - ENDING.spiral) / 2.6)), gold);
     if (!this.calm) this.snowfall(X, Y, 0.45, 17, 20, '#c4e4ef', 1);
     this.water(X, Y);
@@ -254,6 +262,10 @@ export class View {
     this.smoke(X, Y);
     details.draw(g, X, Y, t, this.calm);
     for (const f of run.floes) if (f.x < X + VIEW_W && f.x + f.w > X) drawFloe(g, f, X, Y);
+
+    drawBells(g, this.level, run.bells, X, Y, t, this.calm);
+    drawGreatBell(g, this.level, X, Y, this.ending, this.calm);
+    drawKeeper(g, this.level, X, Y, t, this.ending, this.calm);
 
     for (const w of this.level.winds) {
       drawWind(g, w, run.time, X, Y, t, this.calm);
@@ -355,7 +367,7 @@ export class View {
       const drift = Math.sin(this.clock * 0.8 + i) * 8;
       const sx = (((hash(i, 21) * 400 + drift - X * depth) % 360) + 360) % 360 - 20;
       const sy = (((hash(i, 22) * 220 + this.clock * speed * (0.7 + hash(i, 23) * 0.6) - Y * depth) % 200) + 200) % 200 - 10;
-      if (sx + X > cave.x && sx + X < cave.x + cave.w) continue; // no snow indoors
+      if (sx + X > cave.x && sx + X < cave.x + cave.w && sy + Y > (cave.y ?? 0)) continue; // no snow indoors
       const size = hash(i, 24) > 0.8 ? big : 1;
       g.fillRect(Math.round(sx), Math.round(sy), size, size);
     }
@@ -440,6 +452,8 @@ export class View {
     if (e.kind === 'wolf' && !e.grounded) s = set.extra.leap;
     if (e.kind === 'wolf' && e.mode === 'warn') s = set.extra.crouch;
     if (e.kind === 'walrus' && e.mode === 'charge') s = set.extra.slide;
+    if (e.kind === 'hedgehog' && e.mode === 'warn') s = set.extra.ball;
+    if (e.kind === 'hedgehog' && e.mode === 'charge') s = Math.floor(e.stride / 7) % 2 ? set.extra.ball : set.extra.roll;
     if ((e.kind === 'bear' || e.kind === 'walrus') && e.mode === 'warn') s = set.extra.up;
     if (e.mode === 'warn') {
       dx = this.calm ? 0 : Math.floor(this.clock * 20) % 2;

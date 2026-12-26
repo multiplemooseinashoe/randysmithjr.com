@@ -1,5 +1,6 @@
 // The animated pictures in How to play, which opens from the pause menu and Controls.
-export const DEMOS = ['move', 'jump', 'wand', 'perch', 'blast', 'smash', 'ride', 'hut', 'troll', 'ice', 'floe', 'walrus', 'icicle', 'sprite', 'bear', 'wind', 'wolf', 'owl'];
+import { demoBell } from './tower.js';
+export const DEMOS = ['move', 'jump', 'wand', 'perch', 'blast', 'smash', 'ride', 'hut', 'troll', 'ice', 'floe', 'walrus', 'icicle', 'sprite', 'bear', 'wind', 'wolf', 'owl', 'bell', 'hedgehog'];
 const W = 58;
 const DEMO_H = 58;
 /** Inside height of each picture, and how long it takes to play. */
@@ -22,6 +23,8 @@ const BOARDS = {
     wind: { h: 58, loop: 3.6, still: 1.3 },
     wolf: { h: 40, loop: 2.8, still: 1.75 },
     owl: { h: 50, loop: 3, still: 1.5 },
+    bell: { h: 58, loop: 4, still: 2.6 },
+    hedgehog: { h: 34, loop: 2.8, still: 1.2 },
 };
 // 3 by 5 letters, one octal digit per row.
 const LETTERS = { A: '25755', B: '65656', L: '44447', T: '72222', V: '55552', C: '34443', D: '65556', E: '74647', J: '11152', M: '57755', N: '65555', P: '65644', R: '65655', I: '72227', S: '34216', U: '55557', W: '55775', X: '55255' };
@@ -311,12 +314,13 @@ function scene(g, art, demo, t, mode) {
         }
         case 'troll':
         case 'walrus':
+        case 'hedgehog':
         case 'bear': {
             floor(g, 28, 6);
             const set = art[demo];
             const warn = t > 0.9 && t < 1.6;
             const x = t < 0.9 ? 8 + t * 6 : warn ? 13 : 13 + (t - 1.6) * (demo === 'troll' ? 44 : 62);
-            const s = warn && demo !== 'troll' ? set.extra.up : t > 1.6 && demo === 'walrus' ? set.extra.slide : set.walk[Math.floor(t * (t > 1.6 ? 12 : 5)) % 2];
+            const s = demo === 'hedgehog' && t > 0.9 ? (warn || Math.floor(t * 11) % 2 ? set.extra.ball : set.extra.roll) : warn && demo !== 'troll' ? set.extra.up : t > 1.6 && demo === 'walrus' ? set.extra.slide : set.walk[Math.floor(t * (t > 1.6 ? 12 : 5)) % 2];
             put(g, s, x + (warn ? Math.floor(t * 20) % 2 : 0), 29);
             if (warn)
                 mark(g, 29, 9);
@@ -368,6 +372,24 @@ function scene(g, art, demo, t, mode) {
                 mark(g, 34, 5);
             const flap = art.owl.walk[Math.floor(t * 7) % 2];
             put(g, k > 0 && k < 1 ? art.owl.extra.dive : flap, 14 + k * 30, 20 + Math.sin(k * Math.PI) * 22);
+            return;
+        }
+        case 'bell': {
+            floor(g, 53, 5);
+            const frozen = t > 1;
+            const lean = Math.sin(Math.min(t, 1) * 3.1 + 2) * 0.6;
+            demoBell(g, 34, 0, lean, frozen);
+            const x = 34 + Math.sin(lean) * 27;
+            const top = Math.cos(lean) * 27;
+            if (t > 0.65 && !frozen)
+                put(g, art.bolt[Math.floor(t * 12) % 2], 14 + (t - 0.65) * 42, 44);
+            const k = Math.min(1, Math.max(0, (t - 1.5) / 0.7));
+            if (t < 1.5)
+                put(g, t > 0.5 ? p.cast : p.idle[0], 9, 54);
+            else if (k < 1)
+                put(g, k < 0.6 ? p.jump : p.fall, 9 + k * (x - 9), 54 + (top + 1 - 54) * k - Math.sin(k * Math.PI) * 9);
+            else
+                put(g, p.idle[Math.floor(t * 2) % 2], x, top + 1);
             return;
         }
         case 'icicle': {
