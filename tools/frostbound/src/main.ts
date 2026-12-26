@@ -751,7 +751,7 @@ class Game {
   /** Puts the game's own sprites into the page around it. */
   private decorate() {
     const a = this.art;
-    const use = { crownGold: a.princess.idle[0], crownFrost: a.princessFrost.idle[0], flake: a.flake[0], heart: a.heart, penguin: a.penguin.walk[0], troll: a.troll.walk[0], walrus: a.walrus.walk[0], bear: a.bear.walk[0], wolf: a.wolf.walk[0], owl: a.owl.walk[0], hedgehog: a.hedgehog.walk[0], sprite: a.sprite.walk[0], dog: a.dog.sit[0], cheetah: a.cheetah.sit[0], moose: a.moose.stand[0], bison: a.bison.stand[0], bat: a.bat.run[0], pause: a.pause };
+    const use = { crownGold: a.princess.idle[0], crownFrost: a.princessFrost.idle[0], flake: a.flake[0], heart: a.heart, penguin: a.penguin.walk[0], troll: a.troll.walk[0], walrus: a.walrus.walk[0], bear: a.bear.walk[0], wolf: a.wolf.walk[0], owl: a.owl.walk[0], hedgehog: a.hedgehog.walk[0], sprite: a.sprite.walk[0], dog: a.dog.sit[0], cheetah: a.cheetah.sit[0], moose: a.moose.stand[0], bison: a.bison.stand[0], kangaroo: a.kangaroo.stand[0], bat: a.bat.run[0], pause: a.pause };
     for (const el of document.querySelectorAll<HTMLElement>('[data-pic]')) {
       const s = use[el.dataset.pic as keyof typeof use];
       if (s) el.append(View.picture(s, 4));

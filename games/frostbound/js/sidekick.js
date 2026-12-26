@@ -1,7 +1,7 @@
 // A companion that follows, and carries her when she gets on. The riding rules are in sim.ts.
 import { floorAt, solidAt } from './physics.js';
 /** Every animal there is. Each needs a matching set of sprites in art.ts and a button in the picker. */
-export const KINDS = ['dog', 'cheetah', 'moose', 'bison', 'bat'];
+export const KINDS = ['dog', 'cheetah', 'moose', 'bison', 'kangaroo', 'bat'];
 const KEY = 'frostbound:v1:sidekick';
 export function loadSidekick() {
     try {
@@ -24,9 +24,9 @@ export function saveSidekick(kind) {
     }
 }
 /** How far behind each one likes to be, in pixels along the path. */
-const GAPS = { dog: 23, cheetah: 27, moose: 26, bison: 25, bat: 23 };
-/** From the ground to where she sits. The bat holds on to her hood instead. */
-export const SEAT = { dog: 5, cheetah: 6, moose: 9, bison: 9, bat: 0 };
+const GAPS = { dog: 23, cheetah: 27, moose: 26, bison: 25, kangaroo: 26, bat: 23 };
+/** From the ground to where she sits. The bat holds on to her hood instead, and the kangaroo carries her in its pouch. */
+export const SEAT = { dog: 5, cheetah: 6, moose: 9, bison: 9, kangaroo: 0, bat: 0 };
 /** How high above her feet the bat flies. */
 const HOVER = 17;
 /** A little faster than the princess, so it catches up. */

@@ -317,8 +317,11 @@ export class View {
     }
     // Riding, the animal goes in front so she sits down into its back.
     if (this.sidekick && !p.riding) this.companion(this.sidekick);
-    this.princess(run);
-    if (this.sidekick && p.riding) this.companion(this.sidekick);
+    if (this.sidekick?.kind === 'kangaroo' && p.riding) this.inPouch(run, this.sidekick);
+    else {
+      this.princess(run);
+      if (this.sidekick && p.riding) this.companion(this.sidekick);
+    }
     g.restore();
     drawMist(g, this.level, X, Y, this.calm ? 0 : t, (x) => cloudColors(this.level, x));
     frontWater(g, this.level, run.floes, X, Y, this.calm ? 0 : t);
@@ -486,12 +489,39 @@ export class View {
     const set = this.art[s.kind];
     if (s.flip > 0 && !this.calm) return this.backflip(s.flies ? set.run[0] : set.air, s);
     if (s.flies) return this.put(set.run[Math.floor(this.clock * (this.calm ? 3 : 9)) % 2], s.facing, s.x, s.feet + (this.calm ? 0 : Math.round(Math.sin(this.clock * 3) * 2)));
+    if (s.kind === 'kangaroo') {
+      const { pic, up } = this.hop(s);
+      return this.put(pic, s.facing, s.x, s.feet + 1 - up);
+    }
     const wag = this.calm ? 0 : Math.floor(this.clock * 7) % 2;
     let pic = set.stand[wag];
     if (!s.grounded) pic = set.air;
     else if (s.moving) pic = set.run[Math.floor(s.stride / 7) % 2];
     else if (s.idle > 1.2) pic = set.sit[this.calm ? 0 : Math.floor(this.clock * 4) % 2];
     this.put(pic, s.facing, s.x, s.feet + 1);
+  }
+
+  /** A kangaroo doesn't walk. It goes along in small hops, which are only for show. */
+  private hop(s: Sidekick): { pic: Sprite; up: number } {
+    const set = this.art.kangaroo;
+    if (!s.grounded) return { pic: set.air, up: 0 };
+    if (!s.moving) return { pic: set.stand[this.calm ? 0 : Math.floor(this.clock * 1.6) % 2], up: 0 };
+    const along = (s.stride / 30) % 1;
+    if (this.calm) return { pic: along < 0.5 ? set.run[0] : set.stand[0], up: 0 };
+    return { pic: set.run[along < 0.2 || along > 0.85 ? 0 : 1], up: Math.round(Math.sin(along * Math.PI) * 5) };
+  }
+
+  /** The princess between the kangaroo and the front of its pouch. */
+  private inPouch(run: Run, s: Sidekick) {
+    const p = run.player;
+    const { pic, up } = this.hop(s);
+    const her = (this.frostCrown ? this.art.princessFrost : this.art.princess).pouch;
+    const feet = s.feet + 1 - up;
+    // Breathing in, the kangaroo's standing picture drops a pixel and she goes with it.
+    const sunk = pic === this.art.kangaroo.stand[1] ? 1 : 0;
+    this.put(pic, s.facing, s.x, feet);
+    if (!(p.invulnerable > 0 && run.phase === 'running' && Math.floor(p.invulnerable * 14) % 2)) this.put(p.casting > 0 ? her.cast : p.grounded ? her.rest : her.up, s.facing, s.x, feet + sunk);
+    this.put(this.art.pouch, s.facing, s.x, feet);
   }
 
   /** Head over heels in eighths of a turn, which keeps the pixels looking like pixels. */
