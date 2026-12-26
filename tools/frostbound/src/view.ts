@@ -10,6 +10,7 @@ import { buildGround, cloudColors, dither, Sky } from './scenery.js';
 import { drawCue, type CueId } from './cues.js';
 import { charging, mark } from './demos.js';
 import type { Level, LevelId } from './level.js';
+import { drawFalls, drawWheels, millWheel, rainbow, turning } from './mill.js';
 import { drawFloe, frontWater, daybreak } from './sea.js';
 import { SEAT, type Sidekick } from './sidekick.js';
 import type { Run, SimEvent } from './sim.js';
@@ -67,6 +68,8 @@ export class View {
   cue: CueId | null = null;
   /** Called as each window at the end lights up. */
   onWindow: (i: number) => void = () => {};
+  /** Called when the mill starts turning at the end. */
+  onMill: () => void = () => {};
   /** Called each time the great bell rings at the end. */
   onToll: () => void = () => {};
 
@@ -118,10 +121,12 @@ export class View {
     if (run.phase === 'entering' || run.phase === 'won') {
       const lit = this.here.details.lit(this.ending);
       const rung = tolls(this.ending);
+      const idle = turning(this.ending) <= 0;
       this.ending = Math.max(0, this.ending) + dt;
       const now = this.here.details.lit(this.ending);
       if (now !== lit && now >= 0 && now < this.here.details.windows) this.onWindow(now);
       if (this.level.id === 'tower' && run.phase === 'entering' && tolls(this.ending) > rung) this.onToll();
+      if (this.level.id === 'mill' && run.phase === 'entering' && idle && turning(this.ending) > 0) this.onMill();
     }
     this.sidekick?.update(p, dt, run.floes);
     this.lookX += ((p.facing > 0 ? 0 : -44) - this.lookX) * Math.min(1, dt * 2);
@@ -255,13 +260,19 @@ export class View {
     const gold = run.taken.size === this.level.flakes.length;
     if (this.ending >= 0 && id === 'peak') starfall(g, this.calm ? ENDING.windows + 3 : this.ending, gold);
     if (this.ending >= 0 && (id === 'sea' || id === 'tower')) daybreak(g, this.calm ? 3 : t, gold && this.ending > ENDING.spiral);
+    if (this.ending >= 0 && id === 'mill') rainbow(g, Math.min(1, Math.max(0, (this.ending - ENDING.spiral) / 2)), gold);
     if (this.ending >= 0 && id === 'trail') aurora(g, this.calm ? 1 : t, Math.min(1, Math.max(0, (this.ending - ENDING.spiral) / 2.6)), gold);
     if (!this.calm) this.snowfall(X, Y, 0.45, 17, 20, '#c4e4ef', 1);
     this.water(X, Y);
     g.drawImage(ground, X, Y, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
     this.smoke(X, Y);
     details.draw(g, X, Y, t, this.calm);
-    for (const f of run.floes) if (f.x < X + VIEW_W && f.x + f.w > X) drawFloe(g, f, X, Y);
+    if (id === 'mill') {
+      millWheel(g, this.level, X, Y, this.ending, t, this.calm);
+      drawFalls(g, this.level, run.falls, X, Y, t, this.calm);
+      drawWheels(g, this.level, run, X, Y);
+    }
+    for (const [i, f] of run.floes.entries()) if (this.level.floes[i].wheel === undefined && f.x < X + VIEW_W && f.x + f.w > X) drawFloe(g, f, X, Y);
 
     drawBells(g, this.level, run.bells, X, Y, t, this.calm);
     drawGreatBell(g, this.level, X, Y, this.ending, this.calm);
@@ -379,7 +390,7 @@ export class View {
       const l = Math.max(0, w.x - X);
       const r = Math.min(VIEW_W, w.x + w.w - X);
       if (r <= l) continue;
-      const top = 15 * TILE + 6 - Y;
+      const top = (w.y ?? 15 * TILE + 6) - Y;
       g.fillStyle = '#23507c';
       g.fillRect(l, top, r - l, VIEW_H);
       for (let sx = Math.floor(l); sx < r; sx++) {

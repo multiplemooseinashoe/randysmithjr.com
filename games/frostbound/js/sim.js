@@ -1,11 +1,13 @@
-import { ADVENTURE, ARRIVE, BELL, BLAST, ENDING, PLAYER, RETURN_AFTER, SCORE, TILE, WAND } from './config.js';
+import { ADVENTURE, ARRIVE, BELL, BLAST, ENDING, FALL, PLAYER, RETURN_AFTER, SCORE, TILE, WAND, WHEEL } from './config.js';
 import { createEnemy, stepEnemy } from './enemies.js';
-import { bellAt } from './level.js';
+import { bellAt, boardAt } from './level.js';
 import { blowing } from './peak.js';
 import { floorAt, overlaps, solidAt } from './physics.js';
 import { createPlayer, stepPlayer } from './player.js';
 /** What a spell has to touch to freeze a bell. It reaches below the bell, so one on its way up can still be hit from the ground. */
 const target = (b) => ({ x: b.x - 3, y: b.y, w: b.w + 6, h: b.h + 10 });
+/** A waterfall is easy to hit: anywhere from its spout to the ground will do. */
+const curtain = (f) => ({ x: f.x, y: f.top, w: f.w, h: f.bottom - f.top });
 /** One run of the level. It knows nothing about the screen, the clock or the page. */
 export class Run {
     constructor(level, mode = 'classic') {
@@ -27,12 +29,15 @@ export class Run {
         this.wish = 0;
         /** Whether she was already standing on something frozen. */
         this.onBell = false;
+        this.onStairs = false;
         /** Seconds since the wind last had her, so stepping in and out is one gust. */
         this.lull = 9;
         this.player = createPlayer(level.start.x, level.start.y);
         this.enemies = level.enemies.map(createEnemy);
         this.icicles = level.icicles.map((i) => ({ x: i.x, top: i.y, y: i.y, vy: 0, state: 'hanging', timer: 0 }));
         this.floes = level.floes.map((f) => ({ x: f.x, w: f.w, y: 0, phase: f.start * Math.PI * 2, dip: 0 }));
+        this.falls = level.falls.map(() => 0);
+        this.wheels = level.wheels.map(() => 0);
         this.stepFloes(0);
         this.bells = level.bells.map((b) => {
             const phase = b.start * Math.PI * 2;
@@ -50,6 +55,7 @@ export class Run {
         this.phaseTime += dt;
         if (this.finished)
             return;
+        this.thaw(dt);
         this.stepFloes(this.adventure ? dt * ADVENTURE.enemySpeed : dt);
         this.stepBells(dt);
         if (this.phase === 'down') {
@@ -100,6 +106,7 @@ export class Run {
         }
         this.perch(feetBefore);
         this.touchBells(feetBefore);
+        this.climb(feetBefore);
         this.touchEnemies(feetBefore);
         this.stepBolts(dt);
         this.stepIcicles(this.adventure ? dt * ADVENTURE.enemySpeed : dt);
@@ -112,6 +119,10 @@ export class Run {
         });
         if (this.level.sea !== null && p.y > this.level.sea) {
             this.events.push({ type: 'splash', x: p.x + p.w / 2, y: this.level.sea });
+            this.fall();
+        }
+        else if (this.level.water.some((w) => w.y !== undefined && p.x + p.w > w.x && p.x < w.x + w.w && p.y > w.y)) {
+            this.events.push({ type: 'splash', x: p.x + p.w / 2, y: p.y });
             this.fall();
         }
         else if (this.level.mist.some((m) => p.x + p.w > m.x && p.x < m.x + m.w && p.y > m.y)) {
@@ -200,6 +211,7 @@ export class Run {
         for (const l of this.bells)
             if (overlaps(box, target(l)) && l.frozen <= BELL.blast - 0.5)
                 this.freezeBell(l, BELL.blast);
+        this.freezeWater(box, FALL.blast, WHEEL.blast);
         if (b.travelled < BLAST.range && !solidAt(this.level, b.x, b.y))
             return true;
         this.events.push({ type: 'blastEnd', x: b.x, y: b.y });
@@ -230,6 +242,8 @@ export class Run {
                 this.freezeBell(bell, BELL.freeze);
                 return false;
             }
+            if (this.freezeWater(box, FALL.freeze, WHEEL.freeze))
+                return false;
             if (solidAt(this.level, b.x, b.y) || b.travelled >= WAND.range) {
                 this.events.push({ type: 'fizzle', x: b.x, y: b.y });
                 return false;
@@ -237,17 +251,80 @@ export class Run {
             return true;
         });
     }
+    /** Freezes any waterfall or wheel a spell touches, or keeps it frozen for longer. */
+    freezeWater(box, fall, wheel) {
+        let hit = false;
+        const freeze = (left, i, seconds, kind) => {
+            hit = true;
+            // A blast touches it for many steps, but that's one freeze.
+            if (left[i] > seconds - 0.5)
+                return;
+            left[i] = seconds;
+            this.events.push({ type: 'freeze', x: box.x + box.w / 2, y: box.y + box.h / 2, kind });
+        };
+        this.level.falls.forEach((f, i) => overlaps(box, curtain(f)) && freeze(this.falls, i, fall, 'fall'));
+        this.level.wheels.forEach((w, i) => Math.hypot(box.x + box.w / 2 - w.x, box.y + box.h / 2 - w.y) < WHEEL.r + 6 && freeze(this.wheels, i, wheel, 'wheel'));
+        return hit;
+    }
+    thaw(dt) {
+        const melt = (left, at) => left.forEach((s, i) => {
+            if (s <= 0)
+                return;
+            left[i] = Math.max(0, s - dt);
+            if (left[i] <= 0)
+                this.events.push({ type: 'thaw', ...at(i) });
+        });
+        melt(this.falls, (i) => ({ x: this.level.falls[i].x + this.level.falls[i].w / 2, y: this.level.falls[i].steps[0].y }));
+        melt(this.wheels, (i) => ({ x: this.level.wheels[i].x, y: this.level.wheels[i].y }));
+    }
+    /** A frozen waterfall is a flight of stairs. Like logs, they only stop her from above. */
+    climb(feetBefore) {
+        const p = this.player;
+        const was = this.onStairs;
+        this.onStairs = false;
+        if (p.vy < 0 || p.grounded)
+            return;
+        for (const [i, f] of this.level.falls.entries()) {
+            if (this.falls[i] <= 0)
+                continue;
+            const s = f.steps.find((s) => p.x + p.w > s.x && p.x < s.x + s.w && feetBefore <= s.y + 3 && p.y + p.h >= s.y);
+            if (!s)
+                continue;
+            if (p.smash > 0)
+                this.events.push({ type: 'thud', x: p.x + p.w / 2, y: s.y });
+            else if (!was)
+                this.emit('land');
+            Object.assign(p, { y: s.y - p.h, vy: 0, smash: 0, grounded: true, perched: true, onIce: false });
+            this.onStairs = true;
+            return;
+        }
+    }
     /** The blocks rise and sink, and take whoever is on them along. */
     stepFloes(dt) {
         const p = this.player;
         this.floes.forEach((f, i) => {
-            const { y, rise, period } = this.level.floes[i];
+            const { y, rise, period, wheel } = this.level.floes[i];
+            if (wheel !== undefined)
+                return this.turn(f, i, wheel, this.wheels[wheel] > 0 ? 0 : dt);
             f.phase += (dt * Math.PI * 2) / period;
             f.dip += ((p.floe === i ? 3 : 0) - f.dip) * Math.min(1, dt * 8);
             f.y = y + Math.sin(f.phase) * rise + f.dip;
             if (p.floe === i)
                 p.y = f.y - p.h;
         });
+    }
+    /** A wheel's boards go round and stay level, and carry her sideways too. */
+    turn(f, i, wheel, dt) {
+        const p = this.player;
+        const was = f.x;
+        f.phase += (dt * Math.PI * 2) / this.level.floes[i].period;
+        Object.assign(f, boardAt(this.level.wheels[wheel], f.phase));
+        if (p.floe !== i)
+            return;
+        p.y = f.y - p.h;
+        const x = p.x + f.x - was;
+        if (![x, x + p.w].some((at) => [p.y + 2, p.y + p.h - 2].some((y) => solidAt(this.level, at, y))))
+            p.x = x;
     }
     /** Lands her on a floating block, or keeps her on it. Like a log, it only stops her from above. */
     board(feetBefore) {

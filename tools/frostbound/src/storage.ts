@@ -12,6 +12,7 @@ export const SCORE_KEYS = {
   sea: { classic: 'frostbound:v1:seaScores', adventure: 'frostbound:v1:seaAdventureScores' },
   peak: { classic: 'frostbound:v1:peakScores', adventure: 'frostbound:v1:peakAdventureScores' },
   tower: { classic: 'frostbound:v1:towerScores', adventure: 'frostbound:v1:towerAdventureScores' },
+  mill: { classic: 'frostbound:v1:millScores', adventure: 'frostbound:v1:millAdventureScores' },
 };
 const LIMIT = 10;
 
@@ -28,8 +29,8 @@ function valid(v: unknown): v is HighScore {
 }
 
 /** The levels that start out closed. */
-export type LaterLevel = 'sea' | 'peak' | 'tower';
-const OPEN_KEYS: Record<LaterLevel, string> = { sea: 'frostbound:v1:secondLevel', peak: 'frostbound:v1:thirdLevel', tower: 'frostbound:v1:fourthLevel' };
+export type LaterLevel = 'sea' | 'peak' | 'tower' | 'mill';
+const OPEN_KEYS: Record<LaterLevel, string> = { sea: 'frostbound:v1:secondLevel', peak: 'frostbound:v1:thirdLevel', tower: 'frostbound:v1:fourthLevel', mill: 'frostbound:v1:fifthLevel' };
 /** Whether a level is open. Anyone who had finished the one before it, even before this one existed, gets it too. */
 export function levelOpen(getStore: () => Store, id: LaterLevel, boardsBefore: Scores[]): boolean {
   if (boardsBefore.some((b) => b.list.some((s) => s.completed))) return true;

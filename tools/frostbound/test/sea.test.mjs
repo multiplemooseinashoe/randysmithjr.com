@@ -205,5 +205,5 @@ test('finishing the first level opens the second for good, for earlier winners t
   adventure.clear();
   assert.equal(levelOpen(() => s, 'sea', boards(s)), true, 'clearing scores keeps it');
   assert.equal(levelOpen(() => { throw new Error('denied'); }, 'sea', []), false);
-  assert.equal(new Set(Object.values(SCORE_KEYS).flatMap(Object.values)).size, 8);
+  assert.equal(new Set(Object.values(SCORE_KEYS).flatMap(Object.values)).size, 10);
 });

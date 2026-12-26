@@ -11,9 +11,9 @@ export class Cues {
     /** Call after every step, before the run's events are cleared. */
     update(run) {
         const { level, player: p } = run;
-        // Past the first level, only the first bell needs a prompt.
+        // Past the first level, only the first bell and the first waterfall need a prompt.
         if (!level.lessons)
-            return this.bell(run);
+            return level.falls.length ? this.waterfall(run) : this.bell(run);
         const { step, penguin, flake, icicle, ride } = level.lessons;
         const x = centre(p);
         const feet = p.y + p.h;
@@ -46,6 +46,15 @@ export class Cues {
         if (run.events.some((e) => e.type === 'freeze' && e.kind === 'bell') || centre(p) > run.level.bells[0].x + 90)
             this.done.add('bell');
         this.now = run.phase === 'running' && !this.done.has('bell') && away > 0 && away < WAND.range ? 'bell' : null;
+    }
+    /** Shows when a spell cast right now would hit the first waterfall. */
+    waterfall(run) {
+        const f = run.level.falls[0];
+        const p = run.player;
+        const away = f.x - centre(p);
+        if (run.falls[0] > 0 || centre(p) > f.x + f.w + TILE)
+            this.done.add('fall');
+        this.now = run.phase === 'running' && !this.done.has('fall') && p.facing > 0 && away > -f.w && away < WAND.range ? 'fall' : null;
     }
     pick(run, x, feet, penguin, iceX) {
         const has = (c) => this.done.has(c);
@@ -129,6 +138,7 @@ export function drawCue(g, art, cue, run, X, Y, t, mode, calm) {
             return button(g, mode, 'jump', mid, top + 3, down);
         case 'freeze':
         case 'bell':
+        case 'fall':
             return button(g, mode, 'wand', mid, top + 3, down);
         case 'shatter': {
             button(g, mode, 'wand', left + (mode === 'touch' ? 12 : 9), top + 3, down);

@@ -134,13 +134,13 @@ export function drawFloe(g: Ctx, f: { x: number; y: number; w: number }, X: numb
 
 /** The water in front, so whatever is in it looks wet. */
 export function frontWater(g: Ctx, level: Level, floes: { x: number; y: number; w: number }[], X: number, Y: number, t: number) {
-  if (level.sea === null) return;
-  const top = Math.round(level.sea) - Y;
   const swell = (x: number) => Math.round(Math.sin(x / 7 + t * 2) * 1.2);
   for (const w of level.water) {
     const l = Math.max(0, w.x - X);
     const r = Math.min(VIEW_W, w.x + w.w - X);
-    if (r <= l) continue;
+    const y = w.y ?? level.sea;
+    if (r <= l || y === null) continue;
+    const top = Math.round(y) - Y;
     g.globalAlpha = 0.72;
     g.fillStyle = '#23507c';
     for (let sx = l; sx < r; sx++) g.fillRect(sx, top + swell(sx + X) + 1, 1, VIEW_H);
@@ -148,6 +148,8 @@ export function frontWater(g: Ctx, level: Level, floes: { x: number; y: number; 
     g.fillStyle = '#c4ebf5';
     for (let sx = l; sx < r; sx++) g.fillRect(sx, top + swell(sx + X), 1, 1);
   }
+  if (level.sea === null) return;
+  const top = Math.round(level.sea) - Y;
   // A little foam where each block meets the water.
   g.fillStyle = '#ffffff';
   for (const f of floes) {

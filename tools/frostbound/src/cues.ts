@@ -8,7 +8,7 @@ import type { Enemy } from './enemies.js';
 import type { Mode } from './input.js';
 import type { Run } from './sim.js';
 
-export type CueId = 'move' | 'jump' | 'freeze' | 'climb' | 'shatter' | 'icicle' | 'ride' | 'bell';
+export type CueId = 'move' | 'jump' | 'freeze' | 'climb' | 'shatter' | 'icicle' | 'ride' | 'bell' | 'fall';
 
 const centre = (b: { x: number; w: number }) => b.x + b.w / 2;
 
@@ -19,8 +19,8 @@ export class Cues {
   /** Call after every step, before the run's events are cleared. */
   update(run: Run): void {
     const { level, player: p } = run;
-    // Past the first level, only the first bell needs a prompt.
-    if (!level.lessons) return this.bell(run);
+    // Past the first level, only the first bell and the first waterfall need a prompt.
+    if (!level.lessons) return level.falls.length ? this.waterfall(run) : this.bell(run);
     const { step, penguin, flake, icicle, ride } = level.lessons;
     const x = centre(p);
     const feet = p.y + p.h;
@@ -45,6 +45,15 @@ export class Cues {
     const away = (centre(b) - centre(p)) * p.facing;
     if (run.events.some((e) => e.type === 'freeze' && e.kind === 'bell') || centre(p) > run.level.bells[0].x + 90) this.done.add('bell');
     this.now = run.phase === 'running' && !this.done.has('bell') && away > 0 && away < WAND.range ? 'bell' : null;
+  }
+
+  /** Shows when a spell cast right now would hit the first waterfall. */
+  private waterfall(run: Run) {
+    const f = run.level.falls[0];
+    const p = run.player;
+    const away = f.x - centre(p);
+    if (run.falls[0] > 0 || centre(p) > f.x + f.w + TILE) this.done.add('fall');
+    this.now = run.phase === 'running' && !this.done.has('fall') && p.facing > 0 && away > -f.w && away < WAND.range ? 'fall' : null;
   }
 
   private pick(run: Run, x: number, feet: number, penguin: Enemy, iceX: number): CueId | null {
@@ -122,6 +131,7 @@ export function drawCue(g: Ctx, art: Art, cue: CueId, run: Run, X: number, Y: nu
       return button(g, mode, 'jump', mid, top + 3, down);
     case 'freeze':
     case 'bell':
+    case 'fall':
       return button(g, mode, 'wand', mid, top + 3, down);
     case 'shatter': {
       button(g, mode, 'wand', left + (mode === 'touch' ? 12 : 9), top + 3, down);
