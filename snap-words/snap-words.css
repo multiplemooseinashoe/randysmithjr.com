@@ -1,7 +1,9 @@
 /* A box of old school flashcards: buff paper, cream card, navy ink, green and strawberry red.
    Card corners are 11px, buttons 9px, small printed things 3px. No gradients, no glows. */
-:root{color-scheme:light;--paper:#f2ead9;--card:#fffdf6;--navy:#1c2d4a;--soft:#535a66;--green:#24523b;--red:#a63641;--amber:#c4851c;--rule:#cfc2a5;--edge:#bfb08f;--head:Fraunces,Georgia,serif;--ui:"DM Sans",system-ui,sans-serif;--read:Andika,"Comic Sans MS",sans-serif}
-[data-letters=book]{--read:"Atkinson Hyperlegible Next",Verdana,sans-serif}
+/* Both reading faces have a t with a straight stem, no curl at the foot. Any replacement needs one too. */
+:root{color-scheme:light;--paper:#f2ead9;--card:#fffdf6;--navy:#1c2d4a;--soft:#535a66;--green:#24523b;--red:#a63641;--amber:#c4851c;--rule:#cfc2a5;--edge:#bfb08f;--head:Fraunces,Georgia,serif;--ui:"DM Sans",system-ui,sans-serif;--read:Lexend,Futura,"Century Gothic",sans-serif;--track:0}
+[data-letters=book]{--read:Jost,Futura,"Century Gothic",sans-serif;--track:.03em}
+:is(#word,.words,.drawn,.fields .word,.tile,.order ol,tbody th){letter-spacing:var(--track)}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--paper);-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--navy);font:17px/1.5 var(--ui);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -57,7 +59,7 @@ nav .text::before{content:"‹ "}
 .bag:last-child{border-bottom:1.5px solid var(--navy)}
 .bag h2{font-size:1.7rem}
 .bag .row{margin-top:8px}
-.words,.drawn{font:700 1.08rem/1.6 var(--read);display:flex;flex-wrap:wrap;gap:0 16px;overflow-wrap:anywhere}
+.words,.drawn{font:600 1.08rem/1.6 var(--read);display:flex;flex-wrap:wrap;gap:0 16px;overflow-wrap:anywhere}
 .note-block{display:grid;gap:8px;border-top:1.5px solid var(--navy);padding-top:16px}
 footer{border-top:1.5px solid var(--rule);padding-top:10px;display:grid;gap:2px}
 footer div{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center}
@@ -92,7 +94,7 @@ summary{cursor:pointer;color:var(--green);font-weight:700;min-height:48px;paddin
 #choose{display:grid;gap:10px}
 #choose:empty{display:none}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.tile{background:var(--card);border-radius:4px;box-shadow:inset 0 0 0 1px var(--edge),0 2px 0 var(--edge);display:grid;grid-template-columns:20px 1fr;gap:10px;align-items:center;text-align:left;padding:8px 12px;min-height:52px;font:700 1.2rem/1.3 var(--read);overflow-wrap:anywhere}
+.tile{background:var(--card);border-radius:4px;box-shadow:inset 0 0 0 1px var(--edge),0 2px 0 var(--edge);display:grid;grid-template-columns:20px 1fr;gap:10px;align-items:center;text-align:left;padding:8px 12px;min-height:52px;font:600 1.2rem/1.3 var(--read);overflow-wrap:anywhere}
 .tile[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--green),0 2px 0 var(--green)}
 output{font:650 1.35rem var(--head);width:1.9em;text-align:center}
 .stepper{display:inline-flex;align-items:center}
@@ -108,11 +110,11 @@ output{font:650 1.35rem var(--head);width:1.9em;text-align:center}
 @media(hover:hover) and (pointer:fine){.laptop{display:inline}}
 .letters{display:flex;gap:8px}
 .letters label{position:relative}
-.letters span{display:grid;place-items:center;width:64px;height:48px;border:1.5px solid var(--edge);border-radius:4px;background:var(--card);font:700 1.3rem/1 Andika,sans-serif;word-spacing:-.05em}
-.letters .book{font-family:"Atkinson Hyperlegible Next",Verdana,sans-serif}
+.letters span{display:grid;place-items:center;width:64px;height:48px;border:1.5px solid var(--edge);border-radius:4px;background:var(--card);font:600 1.3rem/1 Lexend,sans-serif;word-spacing:-.05em}
+.letters .book{font-family:Jost,sans-serif}
 .letters input:checked+span{border:2.5px solid var(--green)}
 .order{margin-top:-14px}
-.order ol{margin:0;padding:0 0 6px 1.6em;columns:2;font:700 1.1rem/1.7 var(--read)}
+.order ol{margin:0;padding:0 0 6px 1.6em;columns:2;font:600 1.1rem/1.7 var(--read)}
 .order li::marker{font:500 .85rem var(--ui);color:var(--soft)}
 .start{position:sticky;bottom:0;z-index:1;margin:0 -20px -40px;padding:10px 20px calc(12px + env(safe-area-inset-bottom));background:var(--paper);border-top:1.5px solid var(--navy);display:grid;gap:8px}
 .start p{text-align:center;font-weight:500}
@@ -125,7 +127,7 @@ thead th{font-size:.88rem;line-height:1.25;color:var(--soft);border-bottom:1.5px
 thead small{display:block;font-size:.8rem;white-space:nowrap}
 abbr{text-decoration:none}
 th:first-child{text-align:left;padding-left:0}
-tbody th{font:700 1.15rem/1.3 var(--read);white-space:nowrap}
+tbody th{font:600 1.15rem/1.3 var(--read);white-space:nowrap}
 .record{background:var(--card);border-top:1.5px solid var(--navy)}
 .record :is(th,td){border-right:1px solid var(--rule)}
 .record :is(th,td):last-child{border-right:0}
@@ -170,7 +172,7 @@ tbody th{font:700 1.15rem/1.3 var(--read);white-space:nowrap}
 .card{grid-area:card;position:relative;background:var(--card);border-radius:11px;box-shadow:inset 0 0 0 1px var(--edge),0 2px 0 var(--edge),0 4px 0 -1px var(--card),0 5px 0 -1px var(--edge);margin-bottom:5px;display:grid;place-items:center;padding:24px 28px;overflow:hidden}
 .card::before,.card::after{content:"";position:absolute;inset:11px;border:1.5px solid var(--green);border-radius:4px;opacity:.55;pointer-events:none}
 .card::after{border-color:#d0606a;opacity:.3;transform:translate(1.5px,1.5px)}
-#word{font:700 100px/1.5 var(--read);white-space:nowrap;width:max-content}
+#word{font:600 100px/1.5 var(--read);white-space:nowrap;width:max-content}
 .place{grid-area:place;text-align:center;color:var(--soft);font-weight:500;font-size:.95rem}
 .marks{display:flex;justify-content:center;gap:8px;margin-top:6px}
 .score{grid-area:score;display:grid;grid-template-columns:1fr 1fr;gap:12px}
