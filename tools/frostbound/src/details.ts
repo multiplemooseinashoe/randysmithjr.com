@@ -6,6 +6,7 @@ import { hash, wave } from './noise.js';
 import { ICE, type Level, type LevelId } from './level.js';
 import { isSolid, tileAt } from './physics.js';
 import { CUB, domeOpen, DOME_WINDOWS } from './peak.js';
+import { COTTAGE_WINDOWS } from './tower.js';
 import { beam, CABIN, LIGHT_WINDOWS, SEAL, SEAL_AT } from './sea.js';
 
 type Ctx = CanvasRenderingContext2D;
@@ -45,6 +46,7 @@ const LOOKS: Record<LevelId, Look> = {
   trail: { banners: BANNERS, statues: STATUES, crystals: CRYSTALS, drips: DRIPS, lamps: [-24, 24], windows: WINDOWS },
   sea: { banners: [], statues: [], crystals: [[157.2, 14, 26, 0], [176.3, 13, 24, 0], [194.4, 13, 30, 0]], drips: [159, 171, 186, 192], lamps: [], windows: LIGHT_WINDOWS },
   peak: { banners: [], statues: [], crystals: [[110.4, 32, 26, 1], [124.2, 26, 28, 0], [133.6, 27, 24, 1], [142.4, 22, 28, 0]], drips: [105, 119, 134, 146], lamps: [-24, 24], windows: DOME_WINDOWS },
+  tower: { banners: [], statues: [], crystals: [], drips: [], lamps: [-24, 24], windows: COTTAGE_WINDOWS },
 };
 
 /** Drawn once, behind the ground tiles. */
@@ -91,7 +93,7 @@ function statue(g: Ctx, s: Sprite, x: number, y: number) {
 
 /** Drawn once, on top of the ground tiles. */
 export function onGround(g: Ctx, level: Level) {
-  cracks(g, level, ...(({ trail: [100, 133], sea: [90, 101], peak: [167, 176] })[level.id] as [number, number]));
+  cracks(g, level, ...(({ trail: [100, 133], sea: [90, 101], peak: [167, 176], tower: [0, 0] })[level.id] as [number, number]));
   if (level.id !== 'trail') return;
   const start = (id: string) => level.sections.find((s) => s.id === id)!.x;
   /** Nothing grows where a snowflake hangs. */

@@ -48,6 +48,9 @@ export const SMASH = { hang: 0.1, speed: 300 };
 /** Rising wind: how fast it lifts her, how quickly it takes hold, and how far below its top it starts to ease off. */
 export const WIND = { rise: 125, push: 1300, ease: 40 };
 
+/** A bell on a rope. Its box hangs from its top, where she can stand once it's frozen. Landing on a moving one rings it and throws her up at `bounce`. */
+export const BELL = { w: 22, h: 20, clapperW: 26, clapperH: 24, bounce: 200, ring: 1.6 };
+
 export const SCORE = {
   flake: 25,
   penguin: 100,
@@ -56,6 +59,7 @@ export const SCORE = {
   owl: 200,
   wolf: 250,
   bear: 250,
+  hedgehog: 150,
   sprite: 150,
   palace: 1000,
   heart: 250,

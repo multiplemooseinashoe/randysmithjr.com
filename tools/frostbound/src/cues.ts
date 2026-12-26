@@ -8,7 +8,7 @@ import type { Enemy } from './enemies.js';
 import type { Mode } from './input.js';
 import type { Run } from './sim.js';
 
-export type CueId = 'move' | 'jump' | 'freeze' | 'climb' | 'shatter' | 'icicle' | 'ride';
+export type CueId = 'move' | 'jump' | 'freeze' | 'climb' | 'shatter' | 'icicle' | 'ride' | 'bell';
 
 const centre = (b: { x: number; w: number }) => b.x + b.w / 2;
 
@@ -19,8 +19,8 @@ export class Cues {
   /** Call after every step, before the run's events are cleared. */
   update(run: Run): void {
     const { level, player: p } = run;
-    // Only the first level teaches.
-    if (!level.lessons) return;
+    // Past the first level, only the first bell needs a prompt.
+    if (!level.lessons) return this.bell(run);
     const { step, penguin, flake, icicle, ride } = level.lessons;
     const x = centre(p);
     const feet = p.y + p.h;
@@ -35,6 +35,16 @@ export class Cues {
     const ice = run.icicles[icicle];
     if (ice.state === 'falling' || ice.state === 'gone' || x > ice.x + 24) this.done.add('icicle');
     this.now = run.phase === 'running' ? this.pick(run, x, feet, run.enemies[penguin], ice.x) : null;
+  }
+
+  /** Shows when a spell cast right now would hit the first bell. */
+  private bell(run: Run) {
+    const b = run.bells[0];
+    if (!b) return;
+    const p = run.player;
+    const away = (centre(b) - centre(p)) * p.facing;
+    if (run.events.some((e) => e.type === 'freeze' && e.kind === 'bell') || centre(p) > run.level.bells[0].x + 90) this.done.add('bell');
+    this.now = run.phase === 'running' && !this.done.has('bell') && away > 0 && away < WAND.range ? 'bell' : null;
   }
 
   private pick(run: Run, x: number, feet: number, penguin: Enemy, iceX: number): CueId | null {
@@ -76,8 +86,7 @@ function hop(g: Ctx, X: number, Y: number, from: [number, number], to: [number, 
 /** Draws the prompt over her head, and the path to jump when there is one. */
 export function drawCue(g: Ctx, art: Art, cue: CueId, run: Run, X: number, Y: number, t: number, mode: Mode, calm: boolean) {
   const p = run.player;
-  if (!run.level.lessons) return;
-  const { step, penguin, flake } = run.level.lessons;
+  const { step, penguin, flake } = run.level.lessons ?? { step: { x: 0, y: 0 }, penguin: 0, flake: 0 };
   if (cue === 'jump') hop(g, X, Y, [step.x - 20, step.y + TILE - 9], [step.x + 12, step.y - 9], 20, t, calm);
   if (cue === 'climb') {
     const e = run.enemies[penguin];
@@ -112,6 +121,7 @@ export function drawCue(g: Ctx, art: Art, cue: CueId, run: Run, X: number, Y: nu
     case 'climb':
       return button(g, mode, 'jump', mid, top + 3, down);
     case 'freeze':
+    case 'bell':
       return button(g, mode, 'wand', mid, top + 3, down);
     case 'shatter': {
       button(g, mode, 'wand', left + (mode === 'touch' ? 12 : 9), top + 3, down);

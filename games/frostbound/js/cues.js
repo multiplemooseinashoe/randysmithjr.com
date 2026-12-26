@@ -11,9 +11,9 @@ export class Cues {
     /** Call after every step, before the run's events are cleared. */
     update(run) {
         const { level, player: p } = run;
-        // Only the first level teaches.
+        // Past the first level, only the first bell needs a prompt.
         if (!level.lessons)
-            return;
+            return this.bell(run);
         const { step, penguin, flake, icicle, ride } = level.lessons;
         const x = centre(p);
         const feet = p.y + p.h;
@@ -35,6 +35,17 @@ export class Cues {
         if (ice.state === 'falling' || ice.state === 'gone' || x > ice.x + 24)
             this.done.add('icicle');
         this.now = run.phase === 'running' ? this.pick(run, x, feet, run.enemies[penguin], ice.x) : null;
+    }
+    /** Shows when a spell cast right now would hit the first bell. */
+    bell(run) {
+        const b = run.bells[0];
+        if (!b)
+            return;
+        const p = run.player;
+        const away = (centre(b) - centre(p)) * p.facing;
+        if (run.events.some((e) => e.type === 'freeze' && e.kind === 'bell') || centre(p) > run.level.bells[0].x + 90)
+            this.done.add('bell');
+        this.now = run.phase === 'running' && !this.done.has('bell') && away > 0 && away < WAND.range ? 'bell' : null;
     }
     pick(run, x, feet, penguin, iceX) {
         const has = (c) => this.done.has(c);
@@ -78,9 +89,7 @@ function hop(g, X, Y, from, to, rise, t, calm) {
 /** Draws the prompt over her head, and the path to jump when there is one. */
 export function drawCue(g, art, cue, run, X, Y, t, mode, calm) {
     const p = run.player;
-    if (!run.level.lessons)
-        return;
-    const { step, penguin, flake } = run.level.lessons;
+    const { step, penguin, flake } = run.level.lessons ?? { step: { x: 0, y: 0 }, penguin: 0, flake: 0 };
     if (cue === 'jump')
         hop(g, X, Y, [step.x - 20, step.y + TILE - 9], [step.x + 12, step.y - 9], 20, t, calm);
     if (cue === 'climb') {
@@ -119,6 +128,7 @@ export function drawCue(g, art, cue, run, X, Y, t, mode, calm) {
         case 'climb':
             return button(g, mode, 'jump', mid, top + 3, down);
         case 'freeze':
+        case 'bell':
             return button(g, mode, 'wand', mid, top + 3, down);
         case 'shatter': {
             button(g, mode, 'wand', left + (mode === 'touch' ? 12 : 9), top + 3, down);

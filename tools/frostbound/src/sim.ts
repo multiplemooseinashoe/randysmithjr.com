@@ -1,6 +1,6 @@
-import { ADVENTURE, ARRIVE, BLAST, ENDING, PLAYER, RETURN_AFTER, SCORE, TILE, WAND } from './config.js';
+import { ADVENTURE, ARRIVE, BELL, BLAST, ENDING, PLAYER, RETURN_AFTER, SCORE, TILE, WAND } from './config.js';
 import { createEnemy, stepEnemy, type Enemy } from './enemies.js';
-import type { Level } from './level.js';
+import { bellAt, type Level } from './level.js';
 import { blowing } from './peak.js';
 import { floorAt, overlaps, solidAt } from './physics.js';
 import { createPlayer, stepPlayer, type Controls, type Player } from './player.js';
@@ -9,8 +9,8 @@ export type PlayMode = 'classic' | 'adventure';
 
 export type SimEvent =
   | { type: 'jump' | 'land' | 'hurt' | 'respawn' | 'checkpoint' | 'gate' | 'down'; x: number; y: number }
-  | { type: 'freeze'; x: number; y: number; kind: Enemy['kind'] }
-  | { type: 'splash' | 'cast' | 'fizzle' | 'thaw' | 'icicle' | 'return' | 'charged' | 'blast' | 'blastEnd' | 'mount' | 'dismount' | 'smash' | 'thud' | 'gust' | 'poof'; x: number; y: number }
+  | { type: 'freeze'; x: number; y: number; kind: Enemy['kind'] | 'bell' }
+  | { type: 'splash' | 'cast' | 'fizzle' | 'thaw' | 'icicle' | 'return' | 'charged' | 'blast' | 'blastEnd' | 'mount' | 'dismount' | 'smash' | 'thud' | 'gust' | 'poof' | 'ring'; x: number; y: number }
   | { type: 'flake'; x: number; y: number; points: number }
   | { type: 'defeat'; x: number; y: number; points: number; shattered: boolean; kind: Enemy['kind'] };
 
@@ -34,6 +34,20 @@ export interface Floe {
   dip: number;
 }
 
+/** A swinging bell. x and y are its top left corner. */
+export interface Bell {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** How far round its swing it is, and how far it leans, in radians. */
+  phase: number;
+  lean: number;
+  frozen: number;
+  /** Seconds it goes on trembling after being rung. */
+  ringing: number;
+}
+
 export interface Icicle {
   x: number;
   top: number;
@@ -52,6 +66,9 @@ export interface Bonuses {
 
 export type Phase = 'running' | 'down' | 'entering' | 'over' | 'won';
 
+/** What a spell has to touch to freeze a bell. It reaches below the bell, so one on its way up can still be hit from the ground. */
+const target = (b: Bell) => ({ x: b.x - 3, y: b.y, w: b.w + 6, h: b.h + 10 });
+
 /** One run of the level. It knows nothing about the screen, the clock or the page. */
 export class Run {
   player: Player;
@@ -59,6 +76,7 @@ export class Run {
   bolts: Bolt[] = [];
   icicles: Icicle[];
   floes: Floe[];
+  bells: Bell[];
   taken = new Set<number>();
   score = 0;
   time = 0;
@@ -72,6 +90,8 @@ export class Run {
   pet = false;
   /** Remembers a wand press that came a moment before the cooldown ended. */
   private wish = 0;
+  /** Whether she was already standing on something frozen. */
+  private onBell = false;
   /** Seconds since the wind last had her, so stepping in and out is one gust. */
   private lull = 9;
 
@@ -81,6 +101,10 @@ export class Run {
     this.icicles = level.icicles.map((i) => ({ x: i.x, top: i.y, y: i.y, vy: 0, state: 'hanging', timer: 0 }));
     this.floes = level.floes.map((f) => ({ x: f.x, w: f.w, y: 0, phase: f.start * Math.PI * 2, dip: 0 }));
     this.stepFloes(0);
+    this.bells = level.bells.map((b) => {
+      const phase = b.start * Math.PI * 2;
+      return { ...bellAt(b, phase), phase, frozen: 0, ringing: 0 };
+    });
   }
 
   get adventure(): boolean {
@@ -96,6 +120,7 @@ export class Run {
     this.phaseTime += dt;
     if (this.finished) return;
     this.stepFloes(this.adventure ? dt * ADVENTURE.enemySpeed : dt);
+    this.stepBells(dt);
     if (this.phase === 'down') {
       if (this.phaseTime > 1.1) this.phase = 'over';
       return;
@@ -137,6 +162,7 @@ export class Run {
       this.events.push({ type: 'thud', x: p.x + p.w / 2, y: p.y + p.h });
     }
     this.perch(feetBefore);
+    this.touchBells(feetBefore);
     this.touchEnemies(feetBefore);
     this.stepBolts(dt);
     this.stepIcicles(this.adventure ? dt * ADVENTURE.enemySpeed : dt);
@@ -228,6 +254,7 @@ export class Run {
       e.arriving = 0;
       this.events.push({ type: 'freeze', x: e.x + e.w / 2, y: e.y + e.h / 2, kind: e.kind });
     }
+    for (const l of this.bells) if (overlaps(box, target(l)) && l.frozen <= BLAST.freeze - 0.5) this.freezeBell(l, BLAST.freeze);
     if (b.travelled < BLAST.range && !solidAt(this.level, b.x, b.y)) return true;
     this.events.push({ type: 'blastEnd', x: b.x, y: b.y });
     return false;
@@ -248,6 +275,11 @@ export class Run {
           e.arriving = 0;
           this.events.push({ type: 'freeze', x: e.x + e.w / 2, y: e.y + e.h / 2, kind: e.kind });
         }
+        return false;
+      }
+      const bell = this.bells.find((l) => overlaps(box, target(l)));
+      if (bell) {
+        this.freezeBell(bell, WAND.freeze);
         return false;
       }
       if (solidAt(this.level, b.x, b.y) || b.travelled >= WAND.range) {
@@ -284,6 +316,54 @@ export class Run {
     p.grounded = true;
     // There's snow on top, so she doesn't slide.
     p.onIce = false;
+  }
+
+  /** They swing on their ropes. A frozen one stops where it is. */
+  private stepBells(dt: number) {
+    this.bells.forEach((b, i) => {
+      b.ringing = Math.max(0, b.ringing - dt);
+      if (b.frozen > 0) {
+        b.frozen = Math.max(0, b.frozen - dt);
+        if (b.frozen <= 0) this.events.push({ type: 'thaw', x: b.x + b.w / 2, y: b.y + b.h / 2 });
+        return;
+      }
+      const spec = this.level.bells[i];
+      b.phase += (dt * (this.adventure ? ADVENTURE.enemySpeed : 1) * Math.PI * 2) / spec.period;
+      Object.assign(b, bellAt(spec, b.phase));
+    });
+  }
+  /** Ice doesn't break a bell. Another spell just keeps it frozen for longer. */
+  private freezeBell(b: Bell, seconds: number) {
+    b.frozen = Math.max(b.frozen, seconds);
+    this.events.push({ type: 'freeze', x: b.x + b.w / 2, y: b.y + b.h / 2, kind: 'bell' });
+  }
+  private ring(b: Bell) {
+    b.ringing = BELL.ring;
+    this.events.push({ type: 'ring', x: b.x + b.w / 2, y: b.y + b.h / 2 });
+  }
+  /** Frozen, a bell is a step. Swinging, it knocks her over, unless she comes down on top of it. */
+  private touchBells(feetBefore: number) {
+    const p = this.player;
+    for (const b of this.bells) {
+      if (p.x + p.w <= b.x - 2 || p.x >= b.x + b.w + 2) continue;
+      const feet = p.y + p.h;
+      if (b.frozen > 0) {
+        if (p.vy < 0 || p.grounded || feetBefore > b.y + 3 || feet < b.y) continue;
+        if (p.smash > 0) {
+          this.ring(b);
+          this.events.push({ type: 'thud', x: p.x + p.w / 2, y: b.y });
+        } else if (!this.onBell) this.emit('land');
+        Object.assign(p, { y: b.y - p.h, vy: 0, smash: 0, grounded: true, perched: true, onIce: false });
+      } else if (!p.grounded && p.vy >= 0 && feetBefore <= b.y + 8 && feet >= b.y) {
+        p.y = b.y - p.h;
+        this.bounce(BELL.bounce);
+        this.ring(b);
+      } else if (p.invulnerable <= 0 && overlaps(p, { x: b.x + 3, y: b.y + 3, w: b.w - 6, h: b.h - 4 })) {
+        this.ring(b);
+        this.hurt(b.x + b.w / 2);
+      }
+    }
+    this.onBell = p.perched;
   }
 
   /** A frozen creature is a block of ice, so she can stand on it until it thaws, or smash it from above. */
@@ -334,8 +414,8 @@ export class Run {
     }
   }
 
-  private bounce() {
-    this.player.vy = -PLAYER.stompBounce;
+  private bounce(speed = PLAYER.stompBounce) {
+    this.player.vy = -speed;
     this.player.jumping = false;
     this.player.smash = 0;
   }
@@ -351,6 +431,7 @@ export class Run {
     this.events.push({ type: 'defeat', x: e.x + e.w / 2, y: e.y + e.h / 2, points, shattered, kind: e.kind });
     if (!shattered) return;
     // The shards freeze whatever is close by.
+    for (const b of this.bells) if (b.frozen <= 0 && Math.hypot(b.x + b.w / 2 - e.x - e.w / 2, b.y + b.h / 2 - e.y - e.h / 2) <= WAND.shards) this.freezeBell(b, WAND.freeze);
     for (const n of this.enemies) {
       if (!n.alive || n.frozen > 0 || Math.hypot(n.x + n.w / 2 - e.x - e.w / 2, n.y + n.h / 2 - e.y - e.h / 2) > WAND.shards) continue;
       n.frozen = WAND.freeze;

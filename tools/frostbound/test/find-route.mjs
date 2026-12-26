@@ -1,6 +1,6 @@
 // Looks for a way to collect all 50 snowflakes in one unhurt Classic run, using
 // the real rules, and saves the buttons it pressed. Run it again after changing
-// a level or the physics: node tools/frostbound/test/find-route.mjs trail (or sea, or peak)
+// a level or the physics: node tools/frostbound/test/find-route.mjs trail (or sea, peak or tower)
 import { writeFileSync } from 'node:fs';
 import { buildLevel, LEVELS } from '../../../games/frostbound/js/level.js';
 import { TILE } from '../../../games/frostbound/js/config.js';
@@ -17,6 +17,7 @@ function copy(run) {
   r.bolts = run.bolts.map((b) => ({ ...b }));
   r.icicles = run.icicles.map((i) => ({ ...i }));
   r.floes = run.floes.map((f) => ({ ...f }));
+  r.bells = run.bells.map((b) => ({ ...b }));
   r.taken = new Set(run.taken);
   r.events = [];
   return r;
@@ -76,7 +77,7 @@ function search(start, target, done) {
       const next = { run, m, n: node.n + 1, from: node };
       if (done(run) && safe(run)) return next;
       const p = run.player;
-      const ice = run.enemies.filter((e) => Math.abs(e.x - p.x) < 130).map((e) => (e.alive ? Math.ceil(e.frozen) : 'x')).join('');
+      const ice = run.enemies.filter((e) => Math.abs(e.x - p.x) < 130).map((e) => (e.alive ? Math.ceil(e.frozen) : 'x')).join('') + run.bells.map((b) => (Math.abs(b.x - p.x) < 130 ? Math.ceil(b.frozen) : '')).join();
       const key = `${Math.round(p.x / 6)},${Math.round(p.y / 6)},${Math.round(p.vx / 40)},${Math.round(p.vy / 60)},${m & 4},${ice},${next.n >> 3}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -91,7 +92,8 @@ if (!LEVELS.includes(id)) throw new Error(`Pick a level: ${LEVELS.join(' or ')}`
 const level = buildLevel(id);
 let run = new Run(level);
 let route = [];
-const order = [...level.flakes].sort((a, b) => a.x - b.x);
+// The tower goes back and forth, so there the order is the one they were placed in.
+const order = id === 'tower' ? level.flakes : [...level.flakes].sort((a, b) => a.x - b.x);
 const goals = [...order.map((f) => [f, (r) => r.taken.has(f.id) && r.player.grounded]), [level.gate, (r) => r.phase === 'entering']];
 for (const [target, done] of goals) {
   if (done(run)) continue;

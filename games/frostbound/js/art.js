@@ -224,6 +224,11 @@ function owl(wings) {
     const right = left.map((r) => [...r].reverse().join(''));
     return stamp(30, 16, [left, 0, OWL_AT[wings]], [right, 20, OWL_AT[wings]], [OWL_BODY, 8, 3]);
 }
+/** A hedgehog with frost on its spines, and curled into a ball two ways up. */
+const HEDGEHOG = ['....w..w..w......', '..w.MM.MM.MMw....', '...MMNMMNMMNM....', 'w.MNMMNMMNMMMU...', '.MMMMNMMNMMMUUU..', 'wMNMMMMMMMNUUkUU.', '.MMMNMMNMMMUUkUUk', 'wNMMMMMMMMUUqUUU.', '.MMNMMNMMUUUUUU..', '..UUUUUUUUUUU....'];
+const HEDGEHOG_FEET = [['...qq.....qq.....'], ['....qq...qq......']];
+const HEDGEHOG_BALL = ['...w..w..w...', '.w.MMNMMNM.w.', '..MMMMMMMMM..', 'wMNMMNMMNMMMw', '.MMMMMMMMMMM.', 'wMMNMUUUMNMMw', '.NMMUUqUUMMN.', 'wMMMMUUUMMMMw', '.MMNMMMMMNMM.', 'wMMMMNMMNMMMw', '..MNMMMMMMN..', '.w.MMNMMNM.w.', '...w..w..w...'];
+const HEDGEHOG_ROLL = ['..w..w..w....', '....MMMMM..w.', 'w.MNMMNMMNM..', '..MMMMMMMMM.w', '.MMNMMNMMNMM.', 'wMMMMMMMMMMMw', '.MNMMNMMUUMM.', 'wMMMMMMUUqUMw', '.MMNMMNMUUMM.', '..MMMMMMMMM..', 'w.NMMNMMNMM.w', '...MMMMMMM...', '..w..w..w..w.'];
 const BEAR = [
     '............eB....Be..',
     '...........eqBBBBBBqB.',
@@ -642,6 +647,7 @@ export function buildArt() {
         wolf: enemy([wolf('a'), wolf('b')], { crouch: wolf('low'), leap: wolf('leap') }),
         owl: enemy([owl('down'), owl('up')], { dive: owl('dive') }),
         bear: enemy(BEAR_LEGS.map((l) => stamp(22, 15, [BEAR, 0, 0], [l, 0, 13])), { up: BEAR_UP }),
+        hedgehog: enemy(HEDGEHOG_FEET.map((f) => stamp(17, 11, [f, 0, 10], [HEDGEHOG, 0, 0])), { ball: HEDGEHOG_BALL, roll: HEDGEHOG_ROLL }),
         sprite: enemy([SPRITE, SPRITE.map((r, y) => (y > 6 && y < 9 ? '.' + r.slice(1, 14) + '..' : r))]),
         dog: {
             stand: [paint(dog('stand', 'mid')), paint(dog('stand', 'up'))],

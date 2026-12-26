@@ -1,4 +1,4 @@
-import { TILE } from './config.js';
+import { BELL, TILE } from './config.js';
 // Tile kinds
 export const EMPTY = 0;
 export const SNOW = 1; // solid ground
@@ -7,8 +7,10 @@ export const ROCK = 3; // solid cave rock
 export const LOG = 4; // one-way platform
 export const SHELF = 5; // one-way platform, slippery
 export const HULL = 6; // solid ship's timber
+export const BRICK = 7; // solid tower wall
+export const KEEPER = 8; // solid, and drawn as the sleeping bell keeper
 /** In the order they're played. Finishing one opens the next. */
-export const LEVELS = ['trail', 'sea', 'peak'];
+export const LEVELS = ['trail', 'sea', 'peak', 'tower'];
 /** An empty level, and the tools to fill it in. Everything is given in tiles. */
 function sketch(W, H) {
     const tiles = new Uint8Array(W * H);
@@ -48,9 +50,11 @@ function sketch(W, H) {
     const mist = [];
     const bridges = [];
     const cairns = [];
-    return { fill, ground, platform, flake, enemy, checkpoint, icicle, tree, floe, done: { w: W, h: H, tiles, flakes, enemies, checkpoints, icicles, trees, floes, winds, mist, bridges, cairns } };
+    const bells = [];
+    const houses = [];
+    return { fill, ground, platform, flake, enemy, checkpoint, icicle, tree, floe, done: { w: W, h: H, tiles, flakes, enemies, checkpoints, icicles, trees, floes, winds, mist, bridges, cairns, bells, houses, keeper: null } };
 }
-export const buildLevel = (id = 'trail') => ({ trail: buildTrail, sea: buildSea, peak: buildPeak })[id]();
+export const buildLevel = (id = 'trail') => ({ trail: buildTrail, sea: buildSea, peak: buildPeak, tower: buildTower })[id]();
 /** Level 1, The Snowflake Trail: from the meadow to the palace. */
 function buildTrail() {
     const W = 290;
@@ -544,4 +548,180 @@ function buildPeak() {
         water: [],
         cave: { x: 102 * TILE, w: 47 * TILE },
     };
+}
+/** Level 4, The Bell Tower: across a sleeping village, up inside the tower and over the roofs, to wake everyone with the great bell. */
+function buildTower() {
+    const W = 224;
+    const H = 52;
+    const { fill, ground: raw, platform: shelf, flake: spot, enemy: put, checkpoint: lantern, tree: plant, done } = sketch(W, H);
+    // Heights count up from the village street, in tiles.
+    const row = (up) => 47 - up;
+    const ground = (x0, x1, up, kind = SNOW) => raw(x0, x1, row(up), kind);
+    const platform = (x, up, w, kind = LOG) => shelf(x, row(up), w, kind);
+    /** A tower floor, one tile thick. */
+    const storey = (x0, x1, up) => fill(x0, x1, row(up), row(up), BRICK);
+    const wall = (x0, x1, from, to) => fill(x0, x1, row(to), row(from) - 1, BRICK);
+    /** A snowflake in the `over`th tile above height `up`. */
+    const flake = (x, up, over = 1) => spot([x, row(up + over)]);
+    const enemy = (kind, x, up, range) => put(kind, x, row(up), range);
+    const checkpoint = (x, up, classic = false) => lantern(x, row(up), classic);
+    const tree = (up, ...at) => plant(row(up), ...at);
+    const mist = (x, w, up) => done.mist.push({ x: x * TILE, w: w * TILE, y: row(up) * TILE + 50 });
+    /** `over` is how far the top of the bell passes above height `up` at its lowest, in pixels: low enough to freeze from there, high enough to be a step. */
+    const bell = (x, up, start = 0, over = 30, period = 3.6) => done.bells.push({ x: x * TILE, y: row(up) * TILE - over - 60, long: 60, swing: 0.85, period, start, clapper: false });
+    const house = (x, w, up, roof) => {
+        platform(x, roof, w);
+        done.houses.push({ x: x * TILE, w: w * TILE, roof: row(roof) * TILE, y: row(up) * TILE });
+    };
+    // 1. Sleepy Village: the first bell swings over flat ground, with a snowflake that needs it.
+    ground(0, 19, 0);
+    flake(6, 0);
+    flake(7, 0);
+    bell(14.5, 0);
+    flake(14, 0, 5);
+    ground(20, 47, 1);
+    enemy('hedgehog', 24, 1, 2.4);
+    flake(24, 1, 3);
+    platform(27, 3, 2);
+    flake(28, 3);
+    house(30, 6, 1, 5);
+    flake(32, 5);
+    flake(34, 5);
+    house(38, 6, 1, 7);
+    flake(40, 7);
+    flake(42, 7);
+    enemy('penguin', 40, 1, 3);
+    flake(37, 1);
+    tree(0, [2, 58], [10, 44], [18, 50]);
+    tree(1, [22, 62], [36, 40], [45, 56]);
+    // 2. Foggy Square: bells as stepping stones, one and then two.
+    checkpoint(46, 1);
+    mist(48, 7, 1);
+    bell(51.5, 1, 0.2, 26);
+    flake(51, 1, 5);
+    ground(55, 66, 1);
+    enemy('hedgehog', 60, 1, 3);
+    flake(58, 1);
+    platform(62, 3, 3);
+    flake(63, 3);
+    flake(65, 1);
+    mist(67, 11, 1);
+    bell(70.2, 1, 0, 26);
+    flake(72, 1, 6);
+    bell(75, 2, 0.4, 28);
+    ground(78, 90, 2);
+    flake(80, 2);
+    enemy('bear', 85, 2, 2);
+    flake(85, 2, 3);
+    flake(88, 2);
+    tree(1, [57, 60], [65, 46]);
+    tree(2, [79, 52], [82, 40], [88, 64]);
+    // 3. Winding Stair: up through the floors of the tower, back and forth. A slip only drops her a floor.
+    ground(91, 124, 2, BRICK);
+    wall(91, 93, 6, 36);
+    wall(122, 124, 2, 28);
+    wall(122, 124, 33, 36);
+    wall(94, 121, 35, 36);
+    checkpoint(95, 2);
+    flake(98, 2);
+    enemy('hedgehog', 102, 2, 3);
+    bell(110, 2);
+    flake(110, 2, 5);
+    platform(119, 4, 3);
+    platform(116, 6, 3);
+    flake(117, 6);
+    platform(119, 8, 3);
+    flake(120, 8);
+    storey(99, 115, 9);
+    flake(111, 9);
+    enemy('penguin', 108, 9, 3);
+    bell(101.5, 9, 0.5);
+    storey(94, 97, 13);
+    flake(95, 13);
+    platform(100, 15, 3);
+    flake(101, 15);
+    storey(104, 117, 16);
+    checkpoint(105, 16, true);
+    enemy('sprite', 110, 17, 1.6);
+    flake(108, 16);
+    flake(113, 16, 3);
+    platform(119, 18, 3);
+    platform(115, 20, 3);
+    flake(116, 20);
+    storey(98, 112, 22);
+    bell(106, 22, 0.3);
+    flake(109, 22);
+    flake(100, 22);
+    platform(94, 24, 3);
+    flake(95, 24);
+    platform(97, 26, 3);
+    platform(101, 28, 6);
+    flake(104, 28);
+    bell(110.5, 28, 0.6, 26);
+    flake(110, 28, 5);
+    platform(114, 28, 8);
+    flake(118, 28);
+    // 4. Tower Roofs: high above the fog.
+    ground(125, 133, 28, BRICK);
+    checkpoint(126, 28);
+    flake(129, 28);
+    flake(131, 28, 3);
+    mist(134, 7, 28);
+    bell(137.5, 28, 0.7, 26);
+    flake(137, 28, 5);
+    ground(141, 147, 29, BRICK);
+    enemy('penguin', 144, 29, 2);
+    flake(144, 29, 3);
+    mist(148, 12, 29);
+    bell(151.2, 29, 0.1, 26, 3.4);
+    flake(153, 29, 6);
+    bell(156.4, 30, 0.6, 28, 3.4);
+    flake(156, 30, 5);
+    ground(160, 171, 31, BRICK);
+    enemy('bear', 164, 31, 2);
+    flake(162, 31);
+    // Too tall a step to jump, so this bell is the way up.
+    bell(168.5, 31, 0.3);
+    flake(168, 31, 5);
+    // 5. The Belfry: a bell in the way, then the great bell's clapper and the sleeper under it.
+    ground(172, W - 1, 35, BRICK);
+    checkpoint(173, 35);
+    flake(175, 35);
+    enemy('hedgehog', 180, 35, 3);
+    flake(180, 35, 3);
+    flake(183, 35);
+    bell(187, 35, 0.4);
+    flake(187, 35, 5);
+    flake(191, 35);
+    done.bells.push({ x: 199.5 * TILE, y: row(35) * TILE - 32 - 84, long: 84, swing: 0.5, period: 4.2, start: 0, clapper: true });
+    flake(196, 35);
+    fill(203, 205, row(38), row(35) - 1, KEEPER);
+    flake(204, 35, 5);
+    flake(207, 35);
+    return {
+        ...done,
+        id: 'tower',
+        sea: null,
+        paved: W * TILE,
+        start: { x: 3 * TILE, y: row(0) * TILE },
+        hut: null,
+        lookBack: 262,
+        keeper: { x: 204.5 * TILE, y: row(35) * TILE },
+        gate: { x: 213 * TILE, y: row(35) * TILE },
+        sections: [
+            { id: 'village', name: 'Sleepy Village', x: 0 },
+            { id: 'square', name: 'Foggy Square', x: 47 * TILE },
+            { id: 'stair', name: 'Winding Stair', x: 91 * TILE },
+            { id: 'roofs', name: 'Tower Roofs', x: 125 * TILE },
+            { id: 'belfry', name: 'The Belfry', x: 172 * TILE },
+        ],
+        water: [],
+        cave: { x: 91 * TILE, w: 34 * TILE, y: row(36) * TILE },
+    };
+}
+/** Where a bell is, `phase` radians into its swing. */
+export function bellAt(b, phase) {
+    const lean = Math.sin(phase) * b.swing;
+    const [w, h] = b.clapper ? [BELL.clapperW, BELL.clapperH] : [BELL.w, BELL.h];
+    return { x: b.x + Math.sin(lean) * b.long - w / 2, y: b.y + Math.cos(lean) * b.long, w, h, lean };
 }

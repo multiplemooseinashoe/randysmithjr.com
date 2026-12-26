@@ -13,6 +13,10 @@ const CALM_CHORDS = ['G', 'e', 'C', 'D', 'G', 'e', 'C', 'D', 'C', 'b', 'e', 'C',
 /** Low note first, then three that ripple above it. */
 const WIDE = { G: [-12, 7, 16, 19], e: [-15, 9, 12, 19], C: [-7, 9, 12, 16], D: [-5, 7, 14, 21], b: [-8, 11, 14, 19] };
 const CALM_BEAT = 60 / 66;
+/** The tower's is for bells, like a carillon: four beats to a bar over 16 bars. */
+const PEAL = 'g.d.e.B.c.e.d...B.d.g.e.e.c.A...c.egd.B.c.egA.d.g.fec.e.d.A.G...';
+const PEAL_CHORDS = ['G', 'e', 'C', 'D', 'G', 'e', 'C', 'D', 'C', 'G', 'C', 'D', 'e', 'C', 'D', 'G'];
+const PEAL_BEAT = 60 / 104;
 const hertz = (semi) => 196 * 2 ** (semi / 12);
 export class Sound {
     constructor() {
@@ -23,7 +27,7 @@ export class Sound {
         this.nextBeat = 0;
         this.shift = 0;
         this.pace = BEAT;
-        this.calm = false;
+        this.tune = 'waltz';
         this.streak = 0;
         this.lastFlake = 0;
         try {
@@ -116,10 +120,10 @@ export class Sound {
         this.playing = on;
         this.level();
     }
-    /** The second level plays the first one's tune, lower and slower. The third has its own. */
+    /** The second level plays the first one's tune, lower and slower. The third and fourth have their own. */
     restart(level = 'trail') {
-        [this.shift, this.pace] = ({ trail: [0, BEAT], sea: [-5, BEAT * 1.22], peak: [0, CALM_BEAT] })[level];
-        this.calm = level === 'peak';
+        [this.shift, this.pace] = ({ trail: [0, BEAT], sea: [-5, BEAT * 1.22], peak: [0, CALM_BEAT], tower: [0, PEAL_BEAT] })[level];
+        this.tune = level === 'peak' ? 'calm' : level === 'tower' ? 'peal' : 'waltz';
         this.beat = 0;
         this.streak = 0;
     }
@@ -139,8 +143,11 @@ export class Sound {
             this.nextBeat = ctx.currentTime + 0.05;
         while (this.nextBeat < ctx.currentTime + 0.25) {
             const t = this.nextBeat;
-            if (this.calm) {
-                this.calmBeat(t);
+            if (this.tune !== 'waltz') {
+                if (this.tune === 'calm')
+                    this.calmBeat(t);
+                else
+                    this.pealBeat(t);
                 this.beat++;
                 this.nextBeat += this.pace;
                 continue;
@@ -173,6 +180,25 @@ export class Sound {
         this.tone(hertz(chord[0]), t, 4.4, 'triangle', 0.3, undefined, this.music, 0.35);
         for (const c of chord.slice(1))
             this.tone(hertz(c), t, 4.4, 'sine', 0.1, undefined, this.music, 0.9);
+    }
+    /** One beat of the bells: a struck note with a bell's overtones, over a low one at the top of each bar and a light one off the beat. */
+    pealBeat(t) {
+        const note = PEAL[this.beat % PEAL.length];
+        const n = this.beat % 4;
+        const chord = WIDE[PEAL_CHORDS[Math.floor(this.beat / 4) % PEAL_CHORDS.length]];
+        if (note !== '.')
+            this.bell(hertz(NOTE[note]), t, 1.9, 0.4, this.music);
+        if (n % 2)
+            this.tone(hertz(chord[1 + (n >> 1)] + 12), t, 0.6, 'sine', 0.1, undefined, this.music);
+        if (n === 0)
+            this.bell(hertz(chord[0]), t, 2.6, 0.42, this.music);
+        if (n === 2)
+            this.tone(hertz(chord[2]), t, 1.1, 'sine', 0.15, undefined, this.music);
+    }
+    /** A struck bell: the note and three overtones that fade sooner. */
+    bell(freq, at, length, loud, out = this.effects) {
+        for (const [times, share, last] of [[1, 1, 1], [2, 0.4, 0.7], [2.76, 0.22, 0.45], [5.4, 0.07, 0.2]])
+            this.tone(freq * times, at, length * last, 'sine', loud * share, undefined, out);
     }
     tone(freq, at, length, type, loud, to, out = this.effects, attack = 0.008) {
         const ctx = this.ctx;
@@ -244,6 +270,8 @@ export class Sound {
                 return this.tone(hertz(21), t, 0.16, 'triangle', 0.2, hertz(12));
             case 'gust':
                 return this.noise(t, 0.8, 380, 0.34, 1500);
+            case 'ring':
+                return this.bell(hertz(16), t, 1.8, 0.4);
             case 'poof':
                 return this.noise(t, 0.5, 900, 0.3, 260);
             case 'smash':
@@ -297,6 +325,11 @@ export class Sound {
                     this.tone(hertz(n + 12), t + at, long, 'sine', 0.1);
                 });
         }
+    }
+    /** The great bell at the end of the tower. */
+    toll() {
+        if (this.ctx?.state === 'running' && this.choice.effects)
+            this.bell(hertz(0), this.ctx.currentTime, 3.2, 0.6);
     }
     /** One soft bell per palace window. */
     window(i) {

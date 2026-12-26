@@ -108,7 +108,6 @@ main{max-width:none;padding:0}
 .modes button{display:grid;align-content:start;gap:6px;padding:14px 16px;text-align:left}
 .modes button:disabled{opacity:.6;cursor:default}
 .modes button:disabled:hover{background:#28435b}
-#level .modes{grid-template-columns:repeat(3,minmax(0,1fr))}
 #level .card{width:min(100%,780px)}
 .modes b{font-weight:400;font-size:32px;color:#e3cd92}
 .modes span{font-size:21px;line-height:1.15}
