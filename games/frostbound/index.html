@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A Snowflake Trail</title>
+<meta name="description" content="Play Princess Imogen, whose wand freezes things. Cross the woods, a frozen stream and a crystal cave to reach the palace. A free browser game by Randy Smith.">
+<link rel="canonical" href="https://randysmithjr.com/games/frostbound/">
+<meta property="og:title" content="A Snowflake Trail">
+<meta property="og:description" content="An 8-bit platformer about Princess Imogen, a wand and 50 snowflakes.">
+<meta property="og:url" content="https://randysmithjr.com/games/frostbound/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://randysmithjr.com/img/frostbound-social.png">
+<meta property="og:image:alt" content="The title, A Snowflake Trail, over a snowy pixel-art meadow with an ice princess">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&amp;family=Jersey+10&amp;family=Source+Serif+4:ital,wght@0,600;1,400&amp;display=swap">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="frostbound.css">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Snowflake Trail">
+<link rel="modulepreload" href="js/main.js">
+</head>
+<body>
+<header class="top"><h1>A Snowflake Trail</h1><a href="../../">Home page</a></header>
+<main>
+<section id="game" aria-label="A Snowflake Trail game">
+<div id="stage">
+<canvas id="screen" width="320" height="180" tabindex="-1" role="img" aria-label="The game: Princess Imogen on a snowy trail"></canvas>
+<p id="loading" role="status">Waiting for snow…</p>
+<noscript><p id="noscript">This game needs JavaScript.</p></noscript>
+</div>
+<div id="hud">
+<dl>
+<div><dt>Score</dt><dd id="hud-score">0</dd></div>
+<div><dt><span class="pic" data-pic="flake"></span><span class="sr">Snowflakes</span></dt><dd id="hud-flakes">0/50</dd></div>
+<div id="hud-hearts-box"><dt class="sr">Hearts</dt><dd id="hud-hearts" role="img" aria-label="3 of 3 hearts"><i data-pic="heart"></i><i data-pic="heart"></i><i data-pic="heart"></i></dd></div>
+<div id="hud-time-box"><dt>Time</dt><dd id="hud-time">0:00</dd></div>
+<div class="best"><dt>Best</dt><dd id="hud-best">0</dd></div>
+</dl>
+<button type="button" id="hud-pause" data-do="pause" data-pic="pause" aria-label="Pause"></button>
+</div>
+<p id="hint" class="sr" role="status"></p>
+<p id="full-note" role="status" hidden>A controller can’t turn on full screen by itself. Press F, or click or tap the button.</p>
+<p id="sound-note" role="status" hidden>No sound yet. Tap the screen or press a key to turn it on.</p>
+<div id="pad-move" class="pad"><button type="button" tabindex="-1" data-act="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4v16L6 12z"/></svg></button><button type="button" tabindex="-1" data-act="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16l10-8z"/></svg></button><button type="button" tabindex="-1" data-act="down" aria-label="Down, to smash ice from the air"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-8 10z"/></svg></button></div>
+<div id="pad-act" class="pad"><button type="button" tabindex="-1" data-act="ride">Ride</button><button type="button" tabindex="-1" data-act="blast">Blast</button><button type="button" tabindex="-1" data-act="wand">Wand</button><button type="button" tabindex="-1" data-act="jump">Jump</button></div>
+
+<div class="panel" id="title" hidden>
+<div class="row"><button type="button" class="main" data-do="play" data-first>Play</button><button type="button" data-do="sidekick">Sidekick</button><button type="button" data-do="scores">High scores</button><button type="button" data-do="controls">Controls</button><button type="button" data-do="sound">Sound</button><button type="button" data-do="full">Full screen</button></div>
+<div class="notes"><p id="title-best"></p><p id="pad-note"></p><p id="store-note" hidden>This browser won’t save scores, so they’ll last until you close the page.</p></div>
+</div>
+<div class="panel" id="level" role="dialog" aria-label="Pick a level" hidden><div class="card wide"><h2>Pick a level</h2>
+<div class="modes"><button type="button" data-do="level" data-level="trail"><b>1. The Snowflake Trail</b><span>Over the meadow, through the woods and a crystal cave to the palace.</span></button><button type="button" data-do="level" data-level="sea"><b>2. The Frozen Sea</b><span>Across floating ice, past a stuck ship, to the lighthouse by sunrise.</span></button><button type="button" data-do="level" data-level="peak"><b>3. The Windy Peak</b><span id="peak-about"></span></button><button type="button" data-do="level" data-level="tower"><b>4. The Bell Tower</b><span id="tower-about"></span></button></div>
+<div class="row"><button type="button" data-do="back">Back</button></div></div></div>
+<div class="panel" id="mode" role="dialog" aria-label="Pick a mode" hidden><div class="card wide"><h2>How do you want to play?</h2>
+<div class="modes"><button type="button" data-do="start" data-mode="adventure"><b>Adventure</b><span>Try as many times as you like. There’s a lantern in every section, the creatures are slower and there’s no clock.</span></button><button type="button" data-do="start" data-mode="classic"><b>Classic</b><span>Three hearts, one lantern about halfway, and points for finishing quickly.</span></button></div>
+<div class="row"><button type="button" data-do="back">Back</button></div></div></div>
+<div class="panel" id="sound" role="dialog" aria-label="Sound" hidden><div class="card"><h2>Sound</h2>
+<button type="button" id="sound-effects" data-do="effects" aria-pressed="true">Sound effects: on</button><button type="button" id="sound-music" data-do="music" aria-pressed="true">Music: on</button><button type="button" data-do="test-sound">Test sound</button><p id="sound-result" role="status"></p><button type="button" class="main" data-do="back" data-first>Back</button></div></div>
+<div class="panel" id="pause" role="dialog" aria-label="Paused" hidden><div class="card"><h2>Paused</h2>
+<p id="pause-note" hidden></p>
+<button type="button" class="main" data-do="resume" data-first>Resume</button><button type="button" data-do="help">How to play</button><button type="button" data-do="controls">Controls</button><button type="button" data-do="sound">Sound</button><button type="button" data-do="full">Full screen</button><button type="button" data-do="restart">Start over</button><button type="button" data-do="title">Exit game</button></div></div>
+<div class="panel" id="over" role="dialog" aria-label="Game over" hidden><div class="card"><h2>Game over</h2>
+<p class="big" id="over-score">0</p><p id="over-best"></p><p id="over-flakes"></p>
+<button type="button" class="main" data-do="retry" data-first>Try again</button><button type="button" data-do="scores">High scores</button><button type="button" data-do="title">Back to title</button></div></div>
+<div class="panel" id="won" role="dialog" aria-label="You reached the palace" hidden><div class="card wide"><h2 id="won-name">You reached the palace</h2>
+<div class="result"><div><p class="big" id="won-score">0</p><p id="won-best"></p><p id="won-crown" hidden>You found every snowflake, so Imogen has a new crown.</p><p id="won-new" hidden>Level 2, The Frozen Sea, is open.</p></div><dl id="won-rows"></dl></div>
+<div class="row"><button type="button" id="won-other" data-do="start">Play level 2</button><button type="button" id="won-again" data-do="retry">Play again</button><button type="button" data-do="scores">High scores</button><button type="button" data-do="title">Back to title</button></div></div></div>
+<div class="panel" id="scores" role="dialog" aria-label="High scores" hidden><div class="card wide"><h2>High scores</h2>
+<div class="row tabs" id="scores-levels" hidden><button type="button" id="board-trail" data-do="board-trail">Level 1</button><button type="button" id="board-sea" data-do="board-sea">Level 2</button><button type="button" id="board-peak" data-do="board-peak">Level 3</button><button type="button" id="board-tower" data-do="board-tower">Level 4</button></div>
+<div class="row tabs"><button type="button" id="board-classic" data-do="board-classic">Classic</button><button type="button" id="board-adventure" data-do="board-adventure">Adventure</button></div>
+<p id="scores-none">Finish a run and it’ll show up here, win or lose.</p>
+<table id="scores-table"><thead><tr><th scope="col"><span class="sr">Place</span></th><th scope="col">Score</th><th scope="col">Flakes</th><th scope="col" id="scores-time">Time</th><th scope="col">Finished</th><th scope="col">Date</th></tr></thead><tbody id="scores-body"></tbody></table>
+<div class="row"><button type="button" class="main" data-do="back" data-first>Back</button><button type="button" id="scores-clear" data-do="clear">Clear scores</button></div></div></div>
+<div class="panel" id="sidekick" role="dialog" aria-label="Pick a sidekick" hidden><div class="card wide"><h2>Pick a sidekick</h2>
+<p>It follows Imogen and stays out of trouble. She can ride it to jump higher.</p>
+<div class="pets"><button type="button" data-do="back" data-pet="dog"><span class="pic" data-pic="dog"></span>Little dog</button><button type="button" data-do="back" data-pet="cheetah"><span class="pic" data-pic="cheetah"></span>Cheetah</button><button type="button" data-do="back" data-pet="moose"><span class="pic" data-pic="moose"></span>Baby moose</button><button type="button" data-do="back" data-pet="bison"><span class="pic" data-pic="bison"></span>Baby bison</button><button type="button" data-do="back" data-pet="bat"><span class="pic" data-pic="bat"></span>Flying bat</button><button type="button" data-do="back" data-pet="">No sidekick</button></div>
+<div id="crowns" hidden><h3>Crown</h3><div class="row"><button type="button" data-do="crown" data-crown="gold"><span class="pic" data-pic="crownGold"></span>Gold</button><button type="button" data-do="crown" data-crown="frost"><span class="pic" data-pic="crownFrost"></span>Snowflake</button></div></div>
+<div class="row"><button type="button" data-do="back">Back</button></div></div></div>
+<div class="panel" id="controls" role="dialog" aria-label="Controls" hidden><div class="card wide"><h2>Controls</h2>
+<table class="keys"><thead><tr><td></td><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead><tbody>
+<tr><th scope="row">Walk</th><td>Arrows or A, D</td><td>D-pad or left stick</td></tr>
+<tr><th scope="row">Jump</th><td>Space, Up or W</td><td>Bottom button (B on an SN30 Pro)</td></tr>
+<tr><th scope="row">Smash</th><td>Down or S, in the air</td><td>Down on the D-pad or stick, in the air</td></tr>
+<tr><th scope="row">Wand</th><td>X or J</td><td>Left button (Y on an SN30 Pro)</td></tr>
+<tr><th scope="row">Ice blast</th><td>Hold V or L, let go</td><td>Hold the right button (A on an SN30 Pro), let go</td></tr>
+<tr><th scope="row">Ride</th><td>C or K</td><td>Top button (X on an SN30 Pro)</td></tr>
+<tr><th scope="row">Pause</th><td>Esc or P</td><td>Start</td></tr>
+<tr id="full-key"><th scope="row">Full screen</th><td>F</td><td></td></tr>
+</tbody></table>
+<div class="row"><button type="button" class="main" data-do="back" data-first>Back</button><button type="button" data-do="help">How to play</button><button type="button" data-do="setup">Set up controller</button><button type="button" id="touch-toggle" data-do="touch" hidden>Show touch buttons</button></div></div></div>
+<div class="panel" id="help" role="dialog" aria-label="How to play" hidden><div class="card wide">
+<div class="demo"><canvas id="help-pic" width="58" height="58" aria-hidden="true"></canvas><div role="status"><h2 id="help-name"></h2><p id="help-text"></p><p id="help-count"></p></div></div>
+<div class="row"><button type="button" data-do="help-prev">Previous</button><button type="button" class="main" data-do="help-next" data-first>Next</button><button type="button" data-do="back">Back</button></div></div></div>
+<div class="panel" id="setup" role="dialog" aria-label="Set up controller" hidden><div class="card"><h2>Set up controller</h2>
+<p id="setup-text" role="status"></p><p id="setup-steps"></p>
+<button type="button" class="main" data-do="back" data-first>Back</button><button type="button" id="setup-reset" data-do="reset-pad" hidden>Use the usual buttons</button></div></div>
+<div class="panel" id="home" role="dialog" aria-label="Full screen on an iPhone" hidden><div class="card"><h2>Full screen</h2>
+<p>iPhones only show web pages full screen from the Home Screen. In Safari, tap Share, then Add to Home Screen, and open the game from there.</p><p>It keeps its own scores there, so you’ll start fresh.</p>
+<button type="button" class="main" data-do="back" data-first>Back</button></div></div>
+<div class="panel" id="confirm" role="alertdialog" aria-labelledby="confirm-text" hidden><div class="card"><p id="confirm-text"></p>
+<button type="button" class="main" data-do="back" data-first>Cancel</button><button type="button" id="confirm-yes" data-do="yes">Yes</button></div></div>
+</section>
+
+<div class="below">
+<section>
+<h2>How to play</h2>
+<p>Get Princess Imogen to the palace. Use the wand once to freeze a creature and again to shatter it. It thaws after four seconds. Jumping on its head works too.</p>
+<p>A frozen creature is solid enough to stand on. A few snowflakes are too high to reach any other way. If you shatter one, the flying ice freezes anything close by.</p>
+<p>You can also smash the ice from above. Jump over a frozen creature and press Down while you’re in the air. On a phone, it’s the down arrow.</p>
+<p>Hold V, or the right button on a controller (A on an SN30 Pro), until the wand glows. Let go for a giant ice blast. It freezes every creature in its way for seven seconds, and it won’t break one that’s already frozen.</p>
+<p>Reach the palace once and a second level opens: The Frozen Sea. From then on you can pick any level you’ve opened. Its blocks of ice float up and down in deep water, so time your jumps, and get to the lighthouse.</p>
+<p>The lighthouse opens the third level, The Windy Peak. Columns of wind carry you up the mountain. Step in, let it lift you and steer off at the top. Some gusts stop and start.</p>
+<p>The observatory opens the fourth level, The Bell Tower. Everyone in the village has overslept, the bell keeper included. Freeze the swinging bells to use them as steps, climb the tower and ring the great bell.</p>
+<p>Press F for full screen, or use the button on the title screen or the pause menu.</p>
+<p>To see any of this acted out, pause and pick How to play.</p>
+<p>In Classic you have three hearts. Falling costs one and sends you back to the start, or to the lantern about halfway once you’ve lit it. In Adventure you can’t lose, there’s a lantern in every section and the creatures are slower. Either way you keep your snowflakes and your score.</p>
+<p>You can pick a sidekick on the title screen: a little dog, a cheetah, a baby moose, a baby bison or a bat. Press C, or the top button on a controller (X on an SN30 Pro), to ride it. You’ll jump much higher, high enough for some snowflakes that usually take a frozen creature. Press again to get off. Getting hit knocks you off too.</p>
+</section>
+<section>
+<h2>Who’s out there</h2>
+<ul class="cast">
+<li><span class="pic" data-pic="penguin"></span><div><h3>Snow penguin</h3><p>Paces back and forth, and sometimes slides on its belly. 100 points.</p></div></li>
+<li><span class="pic" data-pic="troll"></span><div><h3>Frost troll</h3><p>Only in the first level. Slow, until you get close. A yellow mark means it’s about to run. 200 points.</p></div></li>
+<li><span class="pic" data-pic="walrus"></span><div><h3>Walrus</h3><p>Only in the second level. Rears up, then flops down and slides at you. 200 points.</p></div></li>
+<li><span class="pic" data-pic="sprite"></span><div><h3>Ice sprite</h3><p>Floats in an arc and flashes before it turns. 150 points.</p></div></li>
+<li><span class="pic" data-pic="bear"></span><div><h3>Bear cub</h3><p>Stands up, then rushes. It’s fast, but not for long. 250 points.</p></div></li>
+<li><span class="pic" data-pic="wolf"></span><div><h3>Arctic wolf</h3><p>Only in the third level. Crouches, then leaps. 250 points.</p></div></li>
+<li><span class="pic" data-pic="owl"></span><div><h3>Snowy owl</h3><p>Only in the third level. Hovers, then swoops down at you and back up. 200 points.</p></div></li>
+<li><span class="pic" data-pic="hedgehog"></span><div><h3>Hedgehog</h3><p>Only in the fourth level. Curls into a ball, then rolls at you. 150 points.</p></div></li>
+</ul>
+</section>
+<section>
+<h2>Scoring</h2>
+<p>Each level has 50 snowflakes. They’re worth 25 points each, and collecting all 50 adds another 500. Reaching the end is worth 1,000, plus 250 for every heart you have left in Classic.</p>
+<p>Classic also gives you 10 points for each second under five minutes. Each level and mode has its own high scores, saved in this browser only.</p>
+<p>Finding all 50 in one run changes the ending, and Imogen gets something to keep.</p>
+</section>
+<section>
+<h2>Using a controller</h2>
+<p>Pair it before you open the game. On an SN30 Pro with an iPhone or a Mac, hold B and Start to turn it on, then hold the pair button for three seconds and pick it in Bluetooth settings. 8BitDo says it needs <a href="https://www.8bitdo.com/apple/">iOS 16.3 or macOS 13.2</a>, or newer.</p>
+<p>Then press any button on the title screen.</p>
+<p>If the buttons do the wrong things, open Controls and choose “Set up controller.”</p>
+</section>
+</div>
+</main>
+<footer><p>The characters, scenery and levels are original. Your scores never leave this browser.</p></footer>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

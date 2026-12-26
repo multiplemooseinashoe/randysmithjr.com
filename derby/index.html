@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Camden Yards home run derby</title>
+<meta name="description" content="Pick any 2026 Orioles player, pitchers included, and hit home runs at Camden Yards or 29 real fields in Denver. A free browser game by Randy Smith.">
+<link rel="canonical" href="https://randysmithjr.com/derby/">
+<meta property="og:title" content="Camden Yards home run derby">
+<meta property="og:description" content="Pick any 2026 Orioles player, pitchers included. You get ten outs.">
+<meta property="og:url" content="https://randysmithjr.com/derby/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://randysmithjr.com/img/derby-social.jpg">
+<meta property="og:image:alt" content="A batter at home plate at Camden Yards at dusk">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&amp;family=Overpass:wght@400;700;800&amp;family=Overpass+Mono:wght@400;600&amp;family=Source+Serif+4:ital,wght@0,600;1,400&amp;display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="derby.css">
+<link rel="modulepreload" href="js/game.js">
+<link rel="modulepreload" href="lib/three.module.min.js">
+<link rel="modulepreload" href="js/player-data.js">
+</head>
+<body>
+<header class="top"><h1 id="title">Camden Yards Home Run Derby</h1><a href="../">Home page</a></header>
+<main>
+<div id="game">
+<div id="stage" style="position:absolute;inset:0"><canvas id="cv" tabindex="0" role="application" aria-label="Ballpark. Click or tap the ball as the ring closes to swing, or press Space."></canvas>
+<svg id="ring" aria-hidden="true" style="display:none"><circle/><circle/><path d="M5 0H13M-5 0H-13M0 5V13M0 -5V-13"/></svg>
+<p id="wait">Opening the gates</p>
+<dl id="score"><div><dt>Home runs</dt><dd id="hr">0</dd></div><div><dt>Outs</dt><dd id="outs" role="img" aria-label="0 of 10 outs"></dd></div><div><dt>Longest</dt><dd id="far">0 ft</dd></div></dl>
+<div id="tools"><button type="button" id="mute" aria-pressed="false">Sound on</button><button type="button" id="stop" hidden>End round</button></div>
+<div id="shout" hidden><b></b><span></span></div>
+<p id="coach" hidden><span class="tap">Tap</span><span class="click">Click</span> here as the ring closes</p>
+<p id="moving" role="status" hidden></p>
+<section id="card" aria-label="Batter" inert>
+<div class="face">
+<div class="pic"><canvas id="pic" width="256" height="328" role="img" aria-label="A batter in an orange jersey, in the style of an old baseball card"></canvas><b id="pos" aria-hidden="true">1B</b></div>
+<div class="bio"><h2 id="name">Pete Alonso</h2><p id="line"></p><dl id="stats"></dl><div id="side" class="opts" hidden><span>Bats</span><button type="button" data-s="L">Left</button><button type="button" data-s="R">Right</button></div></div>
+<span id="no"></span>
+</div>
+<p class="where"><span><b id="at">Camden Yards</b> <span id="height"></span></span><button type="button" id="move">Change field</button></p>
+<div id="level" class="opts" role="group" aria-label="Level"><span>Level</span><button type="button" data-l="rookie">Rookie</button><button type="button" data-l="pro">Pro</button><button type="button" data-l="star">All-Star</button></div>
+<div id="acts"><button type="button" id="start">Start the derby</button><button type="button" id="pick">Pick a batter</button></div>
+<p id="tip"><span class="tap">Tap</span><span class="click">Click</span> the ball as the ring closes on it, a touch below its middle. Every swing that isn’t a home run is an out, and you get ten.</p>
+</section></div>
+</div>
+<p class="sr" id="say" role="status"></p>
+<div class="below">
+<section id="how"><div><h2>How to hit</h2></div><div class="cols"><p>A ring closes on the spot where each pitch will cross the plate. Click or tap that spot as the ring meets the circle.</p><p>Swing early to pull the ball and late to go the other way. Aim a touch under the middle to lift it. Too far under is a pop-up.</p><p>Any swing that isn’t a home run is an out, and you get ten. You can let bad pitches go. </p><p>Rookie has the slowest pitches and the most forgiving swing. Pro is quicker, with a few change-ups. All-Star is quicker still, and your timing has to be close to perfect. On every level, each home run makes the next one a little harder.</p><p>On a keyboard, press Space to swing and use the arrow keys to aim.</p></div></section>
+<section id="landed">
+<div><h2>Where they landed</h2><p id="mapnote">Every ball you hit shows up here, drawn to scale.</p><svg id="map" viewBox="-300 -520 760 640" role="img" aria-label="Plan of Camden Yards with a dot where each ball landed"></svg></div>
+<div><h2>The same swings elsewhere</h2><p id="samenote"></p><ol id="same"></ol><button type="button" id="more" class="text" hidden>Show every field</button><p><a id="onmap" href="../diamonds/" hidden>See this round on the Baseball in Denver map</a></p></div>
+</section>
+<section>
+<div><h2>Best rounds</h2><p>At <span id="bestat">Camden Yards</span>. Each level has its own list. They’re kept in this browser, so pass the phone around and beat them.</p><ol id="best"></ol><h2 class="next">How players are rated</h2><p>All 60 players who appeared for the 2026 Orioles are here, plus Jordan Westburg and Colin Selby, who were hurt all season.</p><p>Hitters’ power comes from their 2026 home runs per at-bat, and contact from their batting average. Short seasons are pulled toward average. Pitchers don’t bat, so their power is a guess from their listed size.</p><p>Season totals come from <a href="https://www.baseball-reference.com/teams/BAL/2026.shtml">Baseball-Reference</a> and <a href="https://www.statscrew.com/baseball/roster/t-BAL/y-2026">Stats Crew</a>, checked December 22, 2026.</p></div>
+<div><h2>About the Denver fields</h2><p>The fence distances come from my <a href="../diamonds/">map of baseball in Denver</a>, where they were measured off 2022 aerial photos. Fence heights weren’t measured, so they’re all 8 feet here. Five fields have no outfield fence, and at those a home run has to carry 350 feet.</p><p>The air at 5,280 feet is about 15 percent thinner than at Camden Yards, so it drags less on the ball. A 420-foot home run in Baltimore goes about 440 in Denver.</p><p>The buildings, streets and mountains are where they really are, though about a quarter of the building heights are estimates. Trees are only drawn where they’ve been mapped, and the sun is in the west, so at some fields it’s in the batter’s eyes.</p></div>
+</section>
+</div>
+</main>
+<footer>
+<p>A fan-made game. Not affiliated with the Baltimore Orioles or Major League Baseball.</p>
+<p>The field, warehouse and downtown buildings follow real outlines from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> by way of <a href="https://overturemaps.org/">Overture Maps</a>. Heights, seating and other details are estimates, matched to photos of the park from 2025 and 2026.</p>
+<p>Denver’s aerial photos are from the Denver Regional Aerial Photography Project, 2022, by way of the <a href="https://registry.opendata.aws/colorado-imagery/">State of Colorado</a>. The mountains come from <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>, with data from the U.S. Geological Survey. Coors Field is a simplified drawing of the real one.</p>
+<p>The swing and the pitching delivery are motion capture. The data used in this project was obtained from <a href="http://mocap.cs.cmu.edu/">mocap.cs.cmu.edu</a>. The database was created with funding from NSF EIA-0196217. Player figures were made with <a href="http://www.makehumancommunity.org/">MakeHuman</a>, and the 3D is drawn with <a href="https://threejs.org/">three.js</a>.</p>
+</footer>
+<dialog id="dlg" aria-labelledby="dt"><div class="dtop"><h2 id="dt">Pick a batter</h2><button type="button" id="shut">Close</button><input id="find" type="search" placeholder="Search by name or position" aria-label="Search players" autocomplete="off"></div><div id="list"></div></dialog>
+<dialog id="dlg2" aria-labelledby="dt2"><div class="dtop"><h2 id="dt2">Pick a field</h2><button type="button" id="shut2">Close</button></div><div id="places"></div></dialog>
+<script src="../diamonds/fields.js"></script>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

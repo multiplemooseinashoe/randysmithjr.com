@@ -1,0 +1,115 @@
+/* Page styles for the Denver diamonds map. Colors, type and the map sheet come from assets/site.css. */
+.top{background:var(--forest);color:#fff;padding-bottom:150px}
+.top nav{display:flex;flex-wrap:wrap;gap:0 36px;max-width:1440px;margin:auto;padding:12px 5vw;font-size:16px}
+.top nav a{padding:10px 0;text-decoration:none}
+.top nav a:first-child{margin-right:auto;font-weight:700}
+.top nav a:hover{text-decoration:underline;text-decoration-color:#fff}
+.top :focus-visible{outline-color:#fff}
+.lede{display:grid;grid-template-columns:auto minmax(0,30em);justify-content:space-between;align-items:end;gap:16px 6vw;max-width:1440px;margin:auto;padding:22px 5vw 30px}
+.lede h1{font:600 clamp(42px,5.4vw,76px)/1 "Source Serif 4",Georgia,serif;letter-spacing:-.015em}
+.lede p{margin:0;font-size:20px;line-height:1.5}
+main{max-width:1440px}
+.atlas{display:grid;grid-template-columns:minmax(0,1fr) 372px;margin-top:-150px;background:var(--paper) url(../img/paper.png);box-shadow:0 0 0 1px var(--line)}
+.sheet{grid-area:auto}
+#frame{overflow:hidden}
+#map{display:block;width:100%;height:min(72vh,720px);min-height:440px;cursor:grab;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#map.held{cursor:grabbing}
+#map.over{cursor:pointer}
+#map:focus-visible{outline-offset:-3px}
+#tip{position:absolute;left:0;top:0;padding:5px 9px 3px;background:var(--pine);color:#fff;font-size:15px;line-height:1.3;pointer-events:none;white-space:nowrap}
+.zoom{position:absolute;right:12px;top:12px;display:grid}
+.zoom button,#home{min-width:44px;height:44px;border:1px solid var(--pine);background:var(--paper);font-size:22px;line-height:1}
+.zoom button+button{border-top:0}
+#home{position:absolute;left:12px;top:12px;padding:3px 14px 0;font-size:16px}
+.zoom button:hover,#home:hover{background:var(--sage)}
+#nudge{position:absolute;inset:auto 0 12px;width:max-content;max-width:90%;margin:auto;padding:7px 14px 5px;background:var(--pine);color:#fff;font-size:15px;pointer-events:none}
+.collar{gap:10px 24px}
+.scale{width:150px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;list-style:none;margin:0;padding:0}
+.key li{display:flex;gap:7px;align-items:center}
+.key svg{width:20px;height:18px;overflow:visible}
+.check{display:flex;gap:9px;align-items:center;min-height:32px;cursor:pointer}
+.versus{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.versus select{font:inherit;font-size:16px;max-width:100%;min-height:36px;padding:4px 8px;color:inherit;background:var(--paper,#f5f2e8);border:1px solid #16301f;border-radius:0}
+.finder{position:relative;margin-bottom:12px}
+.finder input{box-sizing:border-box;width:100%;min-height:46px;padding:4px 14px 0;border:1px solid var(--pine);border-radius:0;background:var(--paper);color:inherit;font:inherit;font-size:17px;-webkit-appearance:none;appearance:none}
+.finder input::placeholder{color:var(--graphite);opacity:1}
+#found{position:absolute;z-index:5;inset:100% 0 auto;max-height:330px;overflow:auto;margin:-1px 0 0;padding:0;list-style:none;border:1px solid var(--pine);background:var(--paper);font-size:16px;line-height:1.3}
+#found li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:11px 14px 8px;cursor:pointer}
+#found span{color:var(--graphite)}
+#found li[aria-selected=true],#found li[role]:hover{background:var(--sage)}
+#found .none{cursor:default}
+.link{width:100%;min-height:40px;font-size:16px}
+.steps button:disabled{color:var(--graphite);opacity:.55;cursor:default;text-decoration:none}
+.check input{width:18px;height:18px;margin:0;accent-color:var(--clay)}
+.card{padding:26px 26px 20px;border-left:1px solid var(--line)}
+.card h2{margin:0;font-size:29px;line-height:1.12}
+.card .where{margin:6px 0 0;font:italic 400 17px/1.4 "Source Serif 4",Georgia,serif;color:var(--graphite)}
+.card figure{position:relative;margin:16px 0 10px}
+.card figure svg{display:block;width:100%;height:auto;background:#e7e8d6}
+.card figure svg text{font:600 21px "Overpass Mono",monospace;text-anchor:middle;paint-order:stroke;stroke:#e7e8d6;stroke-width:6px;stroke-linejoin:round;fill:var(--pine)}
+.card .photo svg text{stroke:#16301f;fill:#fff}
+.card .photo svg text.c{fill:#ffc9a8}
+.card svg text.c{fill:var(--clay)}
+.swap{padding:4px 0;border:0;background:none;font-size:16px;text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
+.swap:hover{text-decoration-thickness:3px}
+.card table{width:100%;margin:12px 0;border-collapse:collapse;font-size:16px;line-height:1.3}
+.card th{font-weight:400;text-align:left}
+.card thead th{padding:0 0 5px;font-size:14px;line-height:1.25;color:var(--graphite);vertical-align:bottom}
+.card td,.card thead th+th{text-align:right}
+.card tbody>*>*{padding:6px 0 4px;border-top:1px solid var(--line)}
+.card td{font:400 15px "Overpass Mono",monospace}
+.card td.here{font-weight:600}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:14px 0 0;font-size:16px;line-height:1.4}
+.card dt{color:var(--graphite)}
+.card dd{margin:0;text-align:right}
+.card .plain{margin:12px 0;font-size:16px;line-height:1.45}
+.steps{display:flex;justify-content:space-between;margin-top:14px;padding-top:6px;border-top:1px solid var(--pine)}
+.steps button{min-height:44px;padding:4px 0;border:0;background:none;font-size:16px}
+.steps button:hover{text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
+#fields>h2{margin-bottom:16px}
+#fields>p{max-width:40em}
+.many{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:26px 22px;list-style:none;margin:32px 0 20px;padding:0}
+.many button{display:flex;flex-direction:column;justify-content:flex-start;width:100%;height:100%;padding:0;border:0;background:none;text-align:left;font-size:16px;line-height:1.28}
+.many svg{display:block;overflow:visible;width:100%;height:auto;margin-bottom:6px}
+.many b{display:block}
+.many i{display:block;font:italic 400 15px/1.35 "Source Serif 4",Georgia,serif;color:var(--graphite)}
+.many span{font:400 14px/1.5 "Overpass Mono",monospace;color:var(--graphite)}
+.many button:hover b,.many [aria-current] b{text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
+#rest{margin-top:32px;padding-top:16px;border-top:1px solid var(--pine)}
+#rest summary{font-weight:700;cursor:pointer;min-height:36px}
+.others{columns:3 250px;column-gap:40px;list-style:none;margin:16px 0 0;padding:0;font-size:16px;line-height:1.4}
+.others li{break-inside:avoid;padding:3px 0}
+.others button{padding:4px 0;border:0;background:none;text-align:left}
+.others button:hover{text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
+.face{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px 48px;align-items:center}
+.face p{font-size:21px;line-height:1.5}
+.face .caption{font-size:16px}
+#rose{width:100%}
+#rose text{font:600 14px "Overpass Mono",monospace;text-anchor:middle;fill:var(--pine)}
+footer{max-width:1440px}
+.notes p{font-size:18px!important}
+.split>h2{font-size:36px}
+@media(max-width:1080px){
+.atlas{grid-template-columns:minmax(0,1fr)}
+.card{border-left:0;border-top:1px solid var(--line)}
+.card figure{max-width:520px}
+}
+@media(max-width:700px){
+.top{padding-bottom:120px}
+.top nav{gap:0 20px}
+.top nav a:first-child{width:100%;padding-bottom:0}
+.lede{grid-template-columns:minmax(0,1fr);padding-top:14px}
+.lede p{font-size:19px}
+.atlas{margin:-120px -3vw 0}
+.sheet{margin:0}
+#map{height:380px;min-height:0}
+.collar{gap:10px 18px}
+.card{padding:22px 16px 14px}
+.many{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}
+.face{grid-template-columns:minmax(0,1fr)}
+.face p{font-size:19px}
+#rose{max-width:320px}
+}
+.links{display:flex;flex-wrap:wrap;gap:4px 24px;margin:12px 0 0}
+.links a{color:inherit}

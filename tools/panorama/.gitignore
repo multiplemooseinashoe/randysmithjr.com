@@ -1,0 +1,7 @@
+data/
+print.html
+__pycache__/
+node_modules/
+make_print.py
+print.js
+watermark.py
