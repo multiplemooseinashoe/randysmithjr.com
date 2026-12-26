@@ -1,6 +1,6 @@
 // Looks for a way to collect all 50 snowflakes in one unhurt Classic run, using
 // the real rules, and saves the buttons it pressed. Run it again after changing
-// a level or the physics: node tools/frostbound/test/find-route.mjs trail (or sea, peak or tower)
+// a level or the physics: node tools/frostbound/test/find-route.mjs trail (or sea, peak, tower or mill)
 import { writeFileSync } from 'node:fs';
 import { buildLevel, LEVELS } from '../../../games/frostbound/js/level.js';
 import { TILE } from '../../../games/frostbound/js/config.js';
@@ -18,6 +18,8 @@ function copy(run) {
   r.icicles = run.icicles.map((i) => ({ ...i }));
   r.floes = run.floes.map((f) => ({ ...f }));
   r.bells = run.bells.map((b) => ({ ...b }));
+  r.falls = [...run.falls];
+  r.wheels = [...run.wheels];
   r.taken = new Set(run.taken);
   r.events = [];
   return r;
@@ -77,7 +79,7 @@ function search(start, target, done) {
       const next = { run, m, n: node.n + 1, from: node };
       if (done(run) && safe(run)) return next;
       const p = run.player;
-      const ice = run.enemies.filter((e) => Math.abs(e.x - p.x) < 130).map((e) => (e.alive ? Math.ceil(e.frozen) : 'x')).join('') + run.bells.map((b) => (Math.abs(b.x - p.x) < 130 ? Math.ceil(b.frozen) : '')).join();
+      const ice = run.enemies.filter((e) => Math.abs(e.x - p.x) < 130).map((e) => (e.alive ? Math.ceil(e.frozen) : 'x')).join('') + run.bells.map((b) => (Math.abs(b.x - p.x) < 130 ? Math.ceil(b.frozen) : '')).join() + run.falls.map((s) => Math.ceil(s / 2)).join() + run.wheels.map((s) => Math.ceil(s)).join();
       const key = `${Math.round(p.x / 6)},${Math.round(p.y / 6)},${Math.round(p.vx / 40)},${Math.round(p.vy / 60)},${m & 4},${ice},${next.n >> 3}`;
       if (seen.has(key)) continue;
       seen.add(key);

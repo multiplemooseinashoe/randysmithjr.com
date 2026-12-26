@@ -22,6 +22,10 @@ const CALM_BEAT = 60 / 66;
 const PEAL = 'g.d.e.B.c.e.d...B.d.g.e.e.c.A...c.egd.B.c.egA.d.g.fec.e.d.A.G...';
 const PEAL_CHORDS = ['G', 'e', 'C', 'D', 'G', 'e', 'C', 'D', 'C', 'G', 'C', 'D', 'e', 'C', 'D', 'G'];
 const PEAL_BEAT = 60 / 104;
+/** The mill's is a brisk waltz of 16 bars, like something turning. */
+const MILL = 'Bdgd.Bcege.cAdfd.ABgfd..egbg.eceag.efedA.fgdBG..';
+const MILL_CHORDS = ['G', 'G', 'C', 'C', 'D', 'D', 'G', 'G', 'e', 'e', 'C', 'C', 'D', 'D', 'G', 'G'];
+const MILL_BEAT = 60 / 138;
 const hertz = (semi: number) => 196 * 2 ** (semi / 12);
 
 export interface SoundChoice {
@@ -41,7 +45,7 @@ export class Sound {
   private nextBeat = 0;
   private shift = 0;
   private pace = BEAT;
-  private tune: 'waltz' | 'calm' | 'peal' = 'waltz';
+  private tune: 'waltz' | 'calm' | 'peal' | 'mill' = 'waltz';
   private streak = 0;
   private lastFlake = 0;
 
@@ -124,10 +128,10 @@ export class Sound {
     this.playing = on;
     this.level();
   }
-  /** The second level plays the first one's tune, lower and slower. The third and fourth have their own. */
+  /** The second level plays the first one's tune, lower and slower. The others have their own. */
   restart(level: LevelId = 'trail') {
-    [this.shift, this.pace] = ({ trail: [0, BEAT], sea: [-5, BEAT * 1.22], peak: [0, CALM_BEAT], tower: [0, PEAL_BEAT] })[level];
-    this.tune = level === 'peak' ? 'calm' : level === 'tower' ? 'peal' : 'waltz';
+    [this.shift, this.pace] = ({ trail: [0, BEAT], sea: [-5, BEAT * 1.22], peak: [0, CALM_BEAT], tower: [0, PEAL_BEAT], mill: [0, MILL_BEAT] })[level];
+    this.tune = level === 'peak' ? 'calm' : level === 'tower' ? 'peal' : level === 'mill' ? 'mill' : 'waltz';
     this.beat = 0;
     this.streak = 0;
   }
@@ -145,19 +149,20 @@ export class Sound {
     if (this.nextBeat < ctx.currentTime) this.nextBeat = ctx.currentTime + 0.05;
     while (this.nextBeat < ctx.currentTime + 0.25) {
       const t = this.nextBeat;
-      if (this.tune !== 'waltz') {
+      if (this.tune === 'calm' || this.tune === 'peal') {
         if (this.tune === 'calm') this.calmBeat(t);
         else this.pealBeat(t);
         this.beat++;
         this.nextBeat += this.pace;
         continue;
       }
-      const note = TUNE[this.beat % TUNE.length];
+      const [tune, chords] = this.tune === 'mill' ? [MILL, MILL_CHORDS] : [TUNE, CHORDS];
+      const note = tune[this.beat % tune.length];
       if (note !== '.') {
         this.tone(hertz(NOTE[note] + this.shift), t, 1.1, 'triangle', 0.5, undefined, this.music);
         this.tone(hertz(NOTE[note] + 12 + this.shift), t, 0.5, 'sine', 0.16, undefined, this.music);
       }
-      const chord = CHORD[CHORDS[Math.floor(this.beat / 3) % CHORDS.length]];
+      const chord = CHORD[chords[Math.floor(this.beat / 3) % chords.length]];
       const n = this.beat % 3;
       this.tone(hertz(chord[n] - (n ? 0 : 12) + this.shift), t, n ? 0.45 : 1.2, 'sine', n ? 0.22 : 0.5, undefined, this.music);
       this.beat++;
@@ -322,6 +327,14 @@ export class Sound {
   /** The great bell at the end of the tower. */
   toll() {
     if (this.ctx?.state === 'running' && this.choice.effects) this.bell(hertz(0), this.ctx.currentTime, 3.2, 0.6);
+  }
+
+  /** Water rushes in and the mill wheel creaks round. */
+  mill() {
+    if (this.ctx?.state !== 'running' || !this.choice.effects) return;
+    const t = this.ctx.currentTime;
+    this.noise(t, 0.95, 500, 0.4, 1600);
+    [0, 0.7, 1.4].forEach((at) => this.tone(92, t + at, 0.4, 'triangle', 0.26, 128));
   }
 
   /** One soft bell per palace window. */

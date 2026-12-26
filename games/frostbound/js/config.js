@@ -44,6 +44,10 @@ export const SMASH = { hang: 0.1, speed: 300 };
 export const WIND = { rise: 125, push: 1300, ease: 40 };
 /** A bell on a rope. Its box hangs from its top, where she can stand once it's frozen. Landing on a moving one rings it and throws her up at `bounce`. The wand holds one for `freeze` seconds and a blast for `blast`, longer than a creature, so there's time to climb. */
 export const BELL = { w: 22, h: 20, clapperW: 26, clapperH: 24, bounce: 200, ring: 1.6, freeze: 8, blast: 12 };
+/** A waterfall turns into ice stairs for `freeze` seconds, or `blast` after an ice blast. Another spell starts the time again. */
+export const FALL = { freeze: 12, blast: 16 };
+/** A mill wheel, its boards, and how long a spell stops it. */
+export const WHEEL = { r: 48, boards: 4, boardW: 28, freeze: 6, blast: 9 };
 export const SCORE = {
     flake: 25,
     penguin: 100,

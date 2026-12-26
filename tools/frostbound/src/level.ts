@@ -1,4 +1,4 @@
-import { BELL, TILE } from './config.js';
+import { BELL, TILE, WHEEL } from './config.js';
 
 // Tile kinds
 export const EMPTY = 0;
@@ -12,9 +12,9 @@ export const BRICK = 7; // solid tower wall
 export const KEEPER = 8; // solid, and drawn as the sleeping bell keeper
 
 export type EnemyKind = 'penguin' | 'troll' | 'walrus' | 'owl' | 'wolf' | 'bear' | 'sprite' | 'hedgehog';
-export type SectionId = 'meadow' | 'woods' | 'stream' | 'hut' | 'grotto' | 'palace' | 'shore' | 'floes' | 'ship' | 'berg' | 'light' | 'slope' | 'bridge' | 'hollow' | 'ridge' | 'summit' | 'village' | 'square' | 'stair' | 'roofs' | 'belfry';
+export type SectionId = 'meadow' | 'woods' | 'stream' | 'hut' | 'grotto' | 'palace' | 'shore' | 'floes' | 'ship' | 'berg' | 'light' | 'slope' | 'bridge' | 'hollow' | 'ridge' | 'summit' | 'village' | 'square' | 'stair' | 'roofs' | 'belfry' | 'thaw' | 'brook' | 'cascade' | 'wheels' | 'mill';
 /** In the order they're played. Finishing one opens the next. */
-export const LEVELS = ['trail', 'sea', 'peak', 'tower'] as const;
+export const LEVELS = ['trail', 'sea', 'peak', 'tower', 'mill'] as const;
 export type LevelId = (typeof LEVELS)[number];
 
 /** A block of ice that floats up and down. `y` is the middle of its travel and `rise` how far it goes each way. */
@@ -26,6 +26,24 @@ export interface FloeSpec {
   /** Seconds to go down and up again, and where in that it starts, from 0 to 1. */
   period: number;
   start: number;
+  /** The mill wheel it's a board of, which carries it round instead. */
+  wheel?: number;
+}
+
+/** A waterfall. All in pixels. Frozen, it has steps she can land on from above. */
+export interface FallSpec {
+  x: number;
+  w: number;
+  top: number;
+  bottom: number;
+  steps: { x: number; y: number; w: number }[];
+}
+
+/** A mill wheel, from its middle. It turns so that its left side rises. `foot` is what its frame stands on. */
+export interface WheelSpec {
+  x: number;
+  y: number;
+  foot: number;
 }
 
 /** A column of rising wind. Her feet settle at `top`. All in pixels. */
@@ -71,7 +89,8 @@ export interface Level {
   lessons?: { step: { x: number; y: number }; penguin: number; flake: number; icicle: number; ride: { from: number; to: number } };
   trees: { x: number; y: number; h: number }[];
   sections: { id: SectionId; name: string; x: number }[];
-  water: { x: number; w: number }[];
+  /** `y` is the surface of a pool. Going under it counts as a fall. Without one, the water is where the first two levels have it. */
+  water: { x: number; w: number; y?: number }[];
   /** Indoors: the back wall is drawn here, from `y` down, and it doesn't snow. */
   cave: { x: number; w: number; y?: number };
   /** Blocks floating in the water, if there's water deep enough. */
@@ -82,6 +101,8 @@ export interface Level {
   /** Cloud in the gaps of a level too tall to fall to the bottom of. Sinking into it counts as a fall. */
   mist: { x: number; w: number; y: number }[];
   bells: BellSpec[];
+  falls: FallSpec[];
+  wheels: WheelSpec[];
   /** Asleep in the way, three tiles tall. `x` is the middle and `y` the floor. */
   keeper: { x: number; y: number } | null;
   /** Houses in the village. The roof is a ledge at `roof`. */
@@ -134,10 +155,10 @@ function sketch(W: number, H: number) {
   const cairns: Level['cairns'] = [];
   const bells: BellSpec[] = [];
   const houses: Level['houses'] = [];
-  return { fill, ground, platform, flake, enemy, checkpoint, icicle, tree, floe, done: { w: W, h: H, tiles, flakes, enemies, checkpoints, icicles, trees, floes, winds, mist, bridges, cairns, bells, houses, keeper: null as Level['keeper'] } };
+  return { fill, ground, platform, flake, enemy, checkpoint, icicle, tree, floe, done: { w: W, h: H, tiles, flakes, enemies, checkpoints, icicles, trees, floes, winds, mist, bridges, cairns, bells, houses, falls: [] as FallSpec[], wheels: [] as WheelSpec[], keeper: null as Level['keeper'] } };
 }
 
-export const buildLevel = (id: LevelId = 'trail'): Level => ({ trail: buildTrail, sea: buildSea, peak: buildPeak, tower: buildTower })[id]();
+export const buildLevel = (id: LevelId = 'trail'): Level => ({ trail: buildTrail, sea: buildSea, peak: buildPeak, tower: buildTower, mill: buildMill })[id]();
 
 /** Level 1, The Snowflake Trail: from the meadow to the palace. */
 function buildTrail(): Level {
@@ -833,6 +854,187 @@ function buildTower(): Level {
     water: [],
     cave: { x: 91 * TILE, w: 34 * TILE, y: row(36) * TILE },
   };
+}
+
+/** Level 5, The Meltwater Mill: up a thawing valley, over waterfalls that freeze into stairs and round on the old wheels, to start the mill again. */
+function buildMill(): Level {
+  const W = 257;
+  const H = 46;
+  const { fill, ground: raw, platform: shelf, flake: spot, enemy: put, checkpoint: lantern, icicle: hang, tree: plant, floe, done } = sketch(W, H);
+  // Heights count up from the start of the valley, in tiles.
+  const row = (up: number) => 41 - up;
+  const ground = (x0: number, x1: number, up: number, kind = SNOW) => raw(x0, x1, row(up), kind);
+  const platform = (x: number, up: number, w: number, kind = LOG) => shelf(x, row(up), w, kind);
+  /** A snowflake in the `over`th tile above height `up`. */
+  const flake = (x: number, up: number, over = 1) => spot([x, row(up + over)]);
+  const enemy = (kind: EnemyKind, x: number, up: number, range?: number) => put(kind, x, row(up), range);
+  /** Every lantern works in Classic too, as in the tower. */
+  const checkpoint = (x: number, up: number) => lantern(x, row(up), true);
+  const tree = (up: number, ...at: [number, number][]) => plant(row(up), ...at);
+  const roof = (x0: number, x1: number, up: number) => fill(x0, x1, 0, row(up) - 1, ROCK);
+  /** Cold water in a gap whose lower bank is at height `up`. */
+  const water: Level['water'] = [];
+  const pool = (x: number, w: number, up: number) => water.push({ x: x * TILE, w: w * TILE, y: row(up) * TILE + 30 });
+  /** `over` is how far the spout is above height `up`, in tiles. Steps are given in tiles across and pixels above `up`. */
+  const fall = (x: number, w: number, up: number, over: number, steps: [number, number, number][], deep = false) => {
+    const y = row(up) * TILE;
+    done.falls.push({ x: x * TILE, w: w * TILE, top: y - over * TILE, bottom: deep ? y + 30 : y, steps: steps.map(([sx, sw, h]) => ({ x: sx * TILE, w: sw * TILE, y: y - h })) });
+  };
+  const wheel = (x: number, y: number, foot: number) => {
+    done.wheels.push({ x: x * TILE, y, foot });
+    for (let i = 0; i < WHEEL.boards; i++) done.floes.push({ x: x * TILE, w: WHEEL.boardW, y, rise: 0, period: 14, start: i / WHEEL.boards, wheel: done.wheels.length - 1 });
+  };
+
+  // 1. Thawing Valley: the first waterfall lands on flat ground, so a slip costs nothing.
+  ground(0, 12, 0);
+  flake(6, 0);
+  flake(7, 0);
+  flake(10, 0);
+  ground(13, 23, 1);
+  flake(15, 1, 2);
+  fall(19.5, 4.5, 1, 6, [[19.5, 2.2, 22], [21.7, 2.3, 44]]);
+  flake(22, 1, 5);
+  ground(24, 35, 5);
+  enemy('penguin', 30, 5, 3);
+  flake(27, 5);
+  flake(33, 5, 3);
+  ground(36, 50, 3);
+  flake(37, 3);
+  enemy('hedgehog', 42, 3, 2.6);
+  platform(40, 5, 3);
+  flake(41, 5);
+  flake(45, 3);
+  tree(0, [2, 58], [10, 46]);
+  tree(1, [17, 40]);
+  tree(5, [26, 52], [34, 64]);
+  tree(3, [39, 48], [48, 60]);
+
+  // 2. Mill Brook: the same ice, now over water.
+  checkpoint(47, 3);
+  flake(49, 3);
+  pool(51, 6, 3);
+  fall(52.4, 3.2, 3, 5, [[52.4, 3.2, 6]], true);
+  flake(53, 3, 3);
+  ground(57, 66, 3);
+  enemy('penguin', 62, 3, 2.6);
+  flake(59, 3);
+  platform(61, 5, 3);
+  flake(62, 5);
+  pool(67, 9, 3);
+  floe(68, 3, row(3) * TILE + 8, 10, 4.6);
+  flake(69, 3, 3);
+  floe(72, 3, row(3) * TILE + 6, 12, 4.6, 0.5);
+  flake(73, 3, 3);
+  ground(76, 84, 3);
+  checkpoint(77, 3);
+  flake(80, 3);
+  pool(85, 8, 3);
+  fall(86, 7, 3, 7, [[86, 2.3, 8], [88.3, 2.3, 28], [90.6, 2.4, 48]], true);
+  flake(89, 3, 4);
+  flake(91, 3, 5);
+  ground(93, 104, 7);
+  enemy('bear', 100, 7, 2);
+  flake(95, 7);
+  flake(100, 7, 3);
+  flake(103, 7);
+  tree(3, [58, 52], [65, 44], [79, 56], [83, 44]);
+  tree(7, [95, 60], [98, 42]);
+
+  // 3. Behind the Falls: a cave the water has cut, with one climb and one crossing.
+  ground(105, 122, 7, ROCK);
+  roof(105, 115, 13);
+  checkpoint(106, 7);
+  flake(108, 7);
+  enemy('sprite', 111, 8, 1.6);
+  flake(114, 7);
+  fall(116.5, 6.5, 7, 12, [[116.5, 2.2, 24], [118.7, 2.2, 48], [120.9, 2.1, 72]]);
+  flake(119, 7, 5);
+  flake(121, 7, 7);
+  roof(116, 141, 19);
+  ground(123, 132, 13, ROCK);
+  checkpoint(124, 13);
+  platform(126, 15, 3, SHELF);
+  flake(127, 15);
+  hang(130, row(19));
+  flake(130, 13);
+  pool(133, 6, 13);
+  fall(134.4, 3.2, 13, 6, [[134.4, 3.2, 6]], true);
+  flake(135, 13, 3);
+  ground(139, 141, 13, ROCK);
+  flake(140, 13);
+
+  // 4. The Old Wheels: the first turns over solid ground, the second over water.
+  ground(142, 159, 13);
+  checkpoint(144, 13);
+  flake(148, 13);
+  flake(151, 13);
+  wheel(156, row(13) * TILE - WHEEL.r - 6, row(13) * TILE);
+  flake(155, 13, 8);
+  ground(160, 171, 18);
+  enemy('penguin', 165, 18, 3);
+  flake(162, 18);
+  flake(165, 18, 3);
+  checkpoint(169, 18);
+  pool(172, 8, 18);
+  wheel(176, row(18) * TILE - 12, row(18) * TILE + 60);
+  flake(174, 18, 5);
+  flake(177, 18, 5);
+  ground(180, 201, 18);
+  flake(182, 18);
+  enemy('hedgehog', 186, 18, 2.6);
+  flake(186, 18, 3);
+  tree(13, [146, 58], [150, 44]);
+  tree(18, [163, 50], [183, 62], [189, 46]);
+
+  // 5. The Meltwater Mill: a tall climb over solid ground, a last one over water, and the road to the mill.
+  checkpoint(191, 18);
+  flake(193, 18);
+  fall(195.5, 6.5, 18, 8, [[195.5, 2.2, 24], [197.7, 2.2, 48], [199.9, 2.1, 72]]);
+  flake(198, 18, 5);
+  flake(200, 18, 7);
+  ground(202, 210, 24);
+  checkpoint(205, 24);
+  enemy('penguin', 207, 24, 2);
+  flake(207, 24, 3);
+  flake(209, 24);
+  pool(211, 8, 24);
+  fall(212, 7, 24, 7, [[212, 2.3, 8], [214.3, 2.3, 28], [216.6, 2.4, 48]], true);
+  flake(215, 24, 4);
+  flake(217, 24, 5);
+  ground(219, W - 1, 28);
+  checkpoint(222, 28);
+  flake(220, 28);
+  enemy('bear', 227, 28, 2);
+  flake(227, 28, 3);
+  flake(231, 28);
+  flake(233, 28);
+  tree(24, [208, 48]);
+  tree(28, [224, 54], [230, 66]);
+
+  return {
+    ...done,
+    id: 'mill',
+    sea: null,
+    paved: 229 * TILE,
+    start: { x: 3 * TILE, y: row(0) * TILE },
+    hut: null,
+    lookBack: 136,
+    gate: { x: 242 * TILE, y: row(28) * TILE },
+    sections: [
+      { id: 'thaw', name: 'Thawing Valley', x: 0 },
+      { id: 'brook', name: 'Mill Brook', x: 47 * TILE },
+      { id: 'cascade', name: 'Behind the Falls', x: 105 * TILE },
+      { id: 'wheels', name: 'The Old Wheels', x: 142 * TILE },
+      { id: 'mill', name: 'The Mill', x: 191 * TILE },
+    ],
+    water,
+    cave: { x: 105 * TILE, w: 37 * TILE },
+  };
+}
+
+/** Where a wheel's board is, `phase` radians round from its left side. `y` is its top. */
+export function boardAt(w: WheelSpec, phase: number): { x: number; y: number } {
+  return { x: w.x - Math.cos(phase) * WHEEL.r - WHEEL.boardW / 2, y: w.y - Math.sin(phase) * WHEEL.r };
 }
 
 /** Where a bell is, `phase` radians into its swing. */

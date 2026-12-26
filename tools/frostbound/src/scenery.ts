@@ -5,6 +5,7 @@ import { BRICK, EMPTY, HULL, ICE, KEEPER, LOG, ROCK, SHELF, type Level, type Sec
 import { cloud, hash, wave } from './noise.js';
 import { isSolid, tileAt } from './physics.js';
 import { cloudBank, farDome, observatory, peakBehind, peakGround } from './peak.js';
+import { farMill, mill, millBehind, millGround } from './mill.js';
 import { farTower, towerBehind, towerGround } from './tower.js';
 import { coast, lighthouse, seaBand, seaBehind, seaGround, sun } from './sea.js';
 
@@ -27,11 +28,13 @@ interface Mood {
   dome?: boolean;
   /** Or the one with the bell tower, or nothing, once she's in it. */
   tower?: boolean;
+  /** Or the one with the mill. */
+  mill?: boolean;
   bare?: boolean;
   /** Clouds below instead of forest. Their three banks use the tree colours. */
   clouds?: boolean;
 }
-type MoodName = 'day' | 'gold' | 'dusk' | 'night' | 'midnight' | 'early' | 'dawn' | 'sunrise' | 'morning' | 'high' | 'late' | 'afterglow' | 'stars' | 'still' | 'rosy' | 'bright';
+type MoodName = 'day' | 'gold' | 'dusk' | 'night' | 'midnight' | 'early' | 'dawn' | 'sunrise' | 'morning' | 'high' | 'late' | 'afterglow' | 'stars' | 'still' | 'rosy' | 'bright' | 'fresh' | 'noon' | 'amber';
 const MOODS: Record<MoodName, Mood> = {
   day: { sky: ['#5ba3d6', '#79bce3', '#9ed7ec', '#c9edf4'], snow: '#f3f8fa', snowMid: '#c3e2ee', snowShade: '#86b2d3', rock: '#7d95b4', trees: ['#4c8a8b', '#2d5c69', '#203c52'], window: '#5f86ad', stars: 0 },
   gold: { sky: ['#4a7fb8', '#7fa8d2', '#d9bfc9', '#f6dcb8'], snow: '#fff0dc', snowMid: '#e8c6c0', snowShade: '#8f8fbd', rock: '#6f78a3', trees: ['#4e7484', '#33526c', '#21364f'], window: '#e3cd92', stars: 0 },
@@ -49,8 +52,11 @@ const MOODS: Record<MoodName, Mood> = {
   still: { sky: ['#1a2350', '#2b3a70', '#4d5c94', '#9490bd'], snow: '#c9d4ec', snowMid: '#95a3cb', snowShade: '#5f6fa3', rock: '#39467a', trees: ['#46598f', '#334473', '#232f55'], window: '#f6dc98', stars: 44, tower: true },
   rosy: { sky: ['#5668b0', '#9489c4', '#dfa3b9', '#fbcdb0'], snow: '#ffe4e0', snowMid: '#dcb0c6', snowShade: '#8f82b4', rock: '#5c5c94', trees: ['#cfa5c0', '#ad8bb6', '#8a77a8'], window: '#f6dc98', stars: 8, bare: true, clouds: true },
   bright: { sky: ['#58a6dc', '#98cbe6', '#f3e0c2', '#ffd59a'], snow: '#fffaf0', snowMid: '#f0d6c4', snowShade: '#a9a6cc', rock: '#7c83ae', trees: ['#ecccc4', '#d3b2c0', '#b49cbd'], window: '#fff3cf', stars: 0, bare: true, clouds: true, sun: true },
+  fresh: { sky: ['#5fb2dc', '#8acce6', '#b5e2ea', '#e4f3e2'], snow: '#fdfdf4', snowMid: '#cfe6e2', snowShade: '#8fb8c8', rock: '#7793a6', trees: ['#7fb09a', '#4c8576', '#2f5f5c'], window: '#5f86ad', stars: 0, mill: true },
+  noon: { sky: ['#4a9fd8', '#73bbe4', '#a3d7ec', '#d8f0ee'], snow: '#ffffff', snowMid: '#cbe5ea', snowShade: '#88b4cc', rock: '#728fa8', trees: ['#74a894', '#437c72', '#2a5859'], window: '#5f86ad', stars: 0, mill: true },
+  amber: { sky: ['#5b8fc4', '#97b6d4', '#ecd2b4', '#ffdb9c'], snow: '#fff5df', snowMid: '#ecd3b8', snowShade: '#a29fbc', rock: '#7a7f9c', trees: ['#8a9f82', '#5c7a6e', '#3c5a5c'], window: '#fff3cf', stars: 0, bare: true },
 };
-const MOOD_OF: Record<SectionId, MoodName> = { meadow: 'day', woods: 'gold', stream: 'dusk', hut: 'night', grotto: 'night', palace: 'night', shore: 'midnight', floes: 'early', ship: 'dawn', berg: 'dawn', light: 'sunrise', slope: 'morning', bridge: 'high', hollow: 'late', ridge: 'afterglow', summit: 'stars', village: 'still', square: 'still', stair: 'rosy', roofs: 'rosy', belfry: 'bright' };
+const MOOD_OF: Record<SectionId, MoodName> = { meadow: 'day', woods: 'gold', stream: 'dusk', hut: 'night', grotto: 'night', palace: 'night', shore: 'midnight', floes: 'early', ship: 'dawn', berg: 'dawn', light: 'sunrise', slope: 'morning', bridge: 'high', hollow: 'late', ridge: 'afterglow', summit: 'stars', village: 'still', square: 'still', stair: 'rosy', roofs: 'rosy', belfry: 'bright', thaw: 'fresh', brook: 'noon', cascade: 'noon', wheels: 'noon', mill: 'amber' };
 
 function sky(g: Ctx, m: Mood) {
   const edges = [0, 46, 78, 104, VIEW_H];
@@ -97,7 +103,7 @@ function mountains(g: Ctx, m: Mood) {
         g.fillRect(x, y, 1, 1);
       }
     }
-    if (far && !m.bare) (m.tower ? farTower : m.dome ? farDome : farPalace)(g, cx, base - h + 6, m);
+    if (far && !m.bare) (m.mill ? farMill : m.tower ? farTower : m.dome ? farDome : farPalace)(g, cx, base - h + 6, m);
   });
 }
 
@@ -298,7 +304,7 @@ function stone(x: number, y: number, cw: number, ch: number, seed: number): { ed
   return { edge: b - a, id, high: ox + oy < -ch * 0.35 };
 }
 
-const HAZE: Record<MoodName, string> = { day: '#8fc6e0', gold: '#b7b3cb', dusk: '#7a5f98', night: '#213a59', midnight: '#213a59', early: '#4a6b9c', dawn: '#a28fb8', sunrise: '#c9c4cf', morning: '#a9d3e4', high: '#a3cfe8', late: '#c0a9bf', afterglow: '#7a5f98', stars: '#26325c', still: '#4d5c94', rosy: '#a78dbb', bright: '#c9c2d6' };
+const HAZE: Record<MoodName, string> = { day: '#8fc6e0', gold: '#b7b3cb', dusk: '#7a5f98', night: '#213a59', midnight: '#213a59', early: '#4a6b9c', dawn: '#a28fb8', sunrise: '#c9c4cf', morning: '#a9d3e4', high: '#a3cfe8', late: '#c0a9bf', afterglow: '#7a5f98', stars: '#26325c', still: '#4d5c94', rosy: '#a78dbb', bright: '#c9c2d6', fresh: '#a9d6dc', noon: '#a3d0e4', amber: '#c9c2be' };
 
 /** The colours of the clouds in a gap, from the top down. */
 export function cloudColors(level: Level, x: number): [string, string, string] {
@@ -347,7 +353,7 @@ export function buildGround(level: Level, art: Art): HTMLCanvasElement {
     // Trees fade a little into the air behind them, so nothing you can touch gets lost in front of one.
     const haze = rgb(HAZE[MOOD_OF[level.sections.filter((n) => n.x <= t.x).pop()!.id]]);
     const soft = (hex: string) => `rgb(${rgb(hex).map((v, n) => Math.round(v * 0.62 + haze[n] * 0.38)).join()})`;
-    const night = level.id === 'sea' ? t.x < 100 * TILE : t.x > 135 * TILE;
+    const night = level.id === 'sea' ? t.x < 100 * TILE : level.id !== 'mill' && t.x > 135 * TILE;
     const kind = hash(t.x, 602);
     if (kind > 0.8 && t.h > 40) {
       birch(g, t.x, t.y, t.h, i, soft);
@@ -361,6 +367,7 @@ export function buildGround(level: Level, art: Art): HTMLCanvasElement {
   if (level.id === 'sea') seaBehind(g);
   if (level.id === 'peak') peakBehind(g, level);
   if (level.id === 'tower') towerBehind(g, level);
+  if (level.id === 'mill') millBehind(g, level);
 
   const img = g.getImageData(0, 0, W, H);
   const put = (x: number, y: number, [r, gg, b]: [number, number, number]) => {
@@ -374,8 +381,10 @@ export function buildGround(level: Level, art: Art): HTMLCanvasElement {
   const blue = { c1: '#4b86b4', c2: '#437ba9', c3: '#5f9cc6', c4: '#2f6490', b1: '#173a5e', b2: '#122f4f', b3: '#1f4870', v1: '#6fb0d4', v2: '#62a2c8' };
   // The mountain's stone is a little more violet than the lowlands'.
   const slate = { g1: '#5a6794', g2: '#535f8a', g3: '#66749f', g4: '#444f78', s4: '#38436c', c1: '#4a4a78', c2: '#434370', c3: '#575888' };
+  // Where the snow is melting, the ground is damp and a little green.
+  const damp = { g1: '#557d80', g2: '#4e7477', g3: '#5f8a8a', g4: '#42656b', s4: '#33535a', e1: '#6b6a62', e2: '#63625c', e4: '#54534f' };
   const C = Object.fromEntries(
-    Object.entries({ line: '#141d31', white: '#f3f8fa', frost: '#c4e4ef', shade: '#8fb9d3', s4: '#3a587c', g1: '#4f7299', g2: '#4a6b91', g3: '#5579a0', g4: '#40608a', i1: '#8fd3e8', i2: '#b9e8f2', i3: '#5fb0d2', i4: '#3c86b4', c1: '#454574', c2: '#3f3f6c', c3: '#505085', c4: '#313159', b1: '#1f2142', b2: '#191a37', b3: '#282a50', e1: '#5f5a70', e2: '#575268', e4: '#4b4860', p1: '#7fa3c4', p2: '#6b90b5', p3: '#a9cde2', v1: '#4a5f96', v2: '#444f80', ...(level.id === 'sea' ? blue : level.id === 'peak' ? slate : {}) }).map(([k, v]) => [k, rgb(v)]),
+    Object.entries({ line: '#141d31', white: '#f3f8fa', frost: '#c4e4ef', shade: '#8fb9d3', s4: '#3a587c', g1: '#4f7299', g2: '#4a6b91', g3: '#5579a0', g4: '#40608a', i1: '#8fd3e8', i2: '#b9e8f2', i3: '#5fb0d2', i4: '#3c86b4', c1: '#454574', c2: '#3f3f6c', c3: '#505085', c4: '#313159', b1: '#1f2142', b2: '#191a37', b3: '#282a50', e1: '#5f5a70', e2: '#575268', e4: '#4b4860', p1: '#7fa3c4', p2: '#6b90b5', p3: '#a9cde2', v1: '#4a5f96', v2: '#444f80', ...(level.id === 'sea' ? blue : level.id === 'peak' ? slate : level.id === 'mill' ? damp : {}) }).map(([k, v]) => [k, rgb(v)]),
   ) as Record<string, [number, number, number]>;
 
   /** Tower stone: mortar, two shades of brick, and the light along the top of each. */
@@ -519,7 +528,7 @@ export function buildGround(level: Level, art: Art): HTMLCanvasElement {
       }
     }
   };
-  if (level.id !== 'tower') for (let i = 0; i < 14; i++) {
+  if (level.id !== 'tower' && level.id !== 'mill') for (let i = 0; i < 14; i++) {
     const x = Math.floor(caveL + 90 + (i + hash(i, 500) * 0.8) * ((caveR - caveL - 120) / 14));
     const y = Math.floor(level.id === 'peak' ? 320 + hash(i, 505) * 150 : 96 + hash(i, 505) * 84);
     if (solid(x, y) || solid(x, y + 12)) continue;
@@ -535,9 +544,10 @@ export function buildGround(level: Level, art: Art): HTMLCanvasElement {
   onGround(g, level);
   if (level.id === 'sea') seaGround(g);
   if (level.id === 'peak') peakGround(g, level);
+  if (level.id === 'mill') millGround(g, level);
   if (level.hut) hut(g, level.hut.x, level.hut.y);
   if (level.id === 'tower') towerGround(g, level);
-  else ({ trail: palace, sea: lighthouse, peak: observatory })[level.id](g, level.gate.x, level.gate.y);
+  else ({ trail: palace, sea: lighthouse, peak: observatory, mill })[level.id](g, level.gate.x, level.gate.y);
   return c;
 }
 const COLORS_LINE = '#141d31';

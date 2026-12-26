@@ -33,6 +33,7 @@ const CUES: Record<CueId, (m: Mode) => string> = {
   icicle: () => 'Watch out for the icicle.',
   ride: (m) => `${{ keys: 'Press C', pad: 'Press the top button', touch: 'Tap Ride' }[m]} to ride your sidekick and jump higher.`,
   bell: (m) => `${PRESS(m, 'wand')} to freeze the bell. Then you can stand on it.`,
+  fall: (m) => `${PRESS(m, 'wand')} to freeze the waterfall. Then you can climb it.`,
 };
 const HELP: Record<DemoId, [string, (m: Mode) => string]> = {
   move: ['Walk', (m) => WALK[m]],
@@ -54,6 +55,8 @@ const HELP: Record<DemoId, [string, (m: Mode) => string]> = {
   owl: ['Snowy owl', () => 'It hovers, then swoops down and up again. Jump on its head when it’s low.'],
   bell: ['Swinging bell', () => 'Freeze it and it stops, so you can climb on top. A moving one knocks you back, but land on top and you’ll bounce.'],
   hedgehog: ['Hedgehog', () => 'It curls into a ball, then rolls at you. Freeze it or hop over.'],
+  fall: ['Waterfall', () => 'Freeze it and it turns into stairs. They last a good while, and another spell keeps them frozen for longer.'],
+  wheel: ['Mill wheel', () => 'Hop on a board as it comes up, and off at the top. A spell stops the wheel for a moment.'],
   bear: ['Bear cub', () => 'It stands up before it rushes. That’s your chance to freeze it.'],
 };
 const STEP_TEXT: Record<Action, string> = {
@@ -73,6 +76,7 @@ const PLACES: Record<LevelId, { name: string; won: string; reached: string; sum:
   sea: { name: 'The Frozen Sea', won: 'You lit the lighthouse', reached: 'Reached the lighthouse', sum: 'level 2' },
   peak: { name: 'The Windy Peak', won: 'You opened the observatory', reached: 'Reached the observatory', sum: 'level 3' },
   tower: { name: 'The Bell Tower', won: 'You rang the great bell', reached: 'Rang the great bell', sum: 'level 4' },
+  mill: { name: 'The Meltwater Mill', won: 'You started the mill', reached: 'Started the mill', sum: 'level 5' },
 };
 /** iPhones have no full screen for web pages, only for ones opened from the Home Screen. */
 const canFill = document.fullscreenEnabled;
@@ -95,6 +99,7 @@ class Game {
     sea: this.boardsFor('sea'),
     peak: this.boardsFor('peak'),
     tower: this.boardsFor('tower'),
+    mill: this.boardsFor('mill'),
   };
   private readonly sound = new Sound();
   /** The mode played last, or picked in High Scores. */
@@ -142,6 +147,7 @@ class Game {
     this.run = new Run(this.level);
     this.view.reset(this.run);
     this.view.onWindow = (i) => this.sound.window(i);
+    this.view.onMill = () => this.sound.mill();
     this.view.onToll = () => this.sound.toll();
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     this.view.calm = calm.matches;
@@ -376,6 +382,7 @@ class Game {
       (b as HTMLButtonElement).disabled = !this.opened.has(id);
       if (id === 'peak') $('peak-about').textContent = this.opened.has(id) ? 'Up a mountain on the wind, past wolves and owls, to an observatory under the stars.' : 'Reach the lighthouse in The Frozen Sea to open this one.';
       if (id === 'tower') $('tower-about').textContent = this.opened.has(id) ? 'Up the tower, using its bells as steps, to wake a sleeping village.' : 'Reach the observatory on The Windy Peak to open this one.';
+      if (id === 'mill') $('mill-about').textContent = this.opened.has(id) ? 'Up a thawing valley, freezing waterfalls into stairs, to start an old mill.' : 'Ring the great bell in The Bell Tower to open this one.';
     }
     if (panel === 'mode') for (const b of this.root.querySelectorAll<HTMLElement>('[data-mode]')) b.toggleAttribute('data-first', b.dataset.mode === this.mode);
     if (panel === 'setup') this.setupController();
@@ -472,6 +479,7 @@ class Game {
       case 'board-sea':
       case 'board-peak':
       case 'board-tower':
+      case 'board-mill':
         this.showingLevel = what.slice(6) as LevelId;
         return this.listScores();
       case 'scores':

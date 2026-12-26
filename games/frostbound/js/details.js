@@ -5,6 +5,7 @@ import { hash, wave } from './noise.js';
 import { ICE } from './level.js';
 import { isSolid, tileAt } from './physics.js';
 import { CUB, domeOpen, DOME_WINDOWS } from './peak.js';
+import { MILL_WINDOWS } from './mill.js';
 import { COTTAGE_WINDOWS } from './tower.js';
 import { beam, CABIN, LIGHT_WINDOWS, SEAL, SEAL_AT } from './sea.js';
 /** The y of the first solid tile at or below row `from`, or null over a gap. */
@@ -32,6 +33,7 @@ const LOOKS = {
     sea: { banners: [], statues: [], crystals: [[157.2, 14, 26, 0], [176.3, 13, 24, 0], [194.4, 13, 30, 0]], drips: [159, 171, 186, 192], lamps: [], windows: LIGHT_WINDOWS },
     peak: { banners: [], statues: [], crystals: [[110.4, 32, 26, 1], [124.2, 26, 28, 0], [133.6, 27, 24, 1], [142.4, 22, 28, 0]], drips: [105, 119, 134, 146], lamps: [-24, 24], windows: DOME_WINDOWS },
     tower: { banners: [], statues: [], crystals: [], drips: [], lamps: [-24, 24], windows: COTTAGE_WINDOWS },
+    mill: { banners: [], statues: [], crystals: [[109.6, 34, 26, 0], [125.6, 28, 28, 1]], drips: [107, 113, 125, 131], lamps: [-24, 24], windows: MILL_WINDOWS },
 };
 /** Drawn once, behind the ground tiles. */
 export function behind(g, level, art) {
@@ -78,7 +80,7 @@ function statue(g, s, x, y) {
 }
 /** Drawn once, on top of the ground tiles. */
 export function onGround(g, level) {
-    cracks(g, level, ...({ trail: [100, 133], sea: [90, 101], peak: [167, 176], tower: [0, 0] })[level.id]);
+    cracks(g, level, ...({ trail: [100, 133], sea: [90, 101], peak: [167, 176], tower: [0, 0], mill: [0, 0] })[level.id]);
     if (level.id !== 'trail')
         return;
     const start = (id) => level.sections.find((s) => s.id === id).x;

@@ -2,10 +2,11 @@
 
 import type { Art, Sprite } from './art.js';
 import type { Mode } from './input.js';
+import { demoFall, demoWheel } from './mill.js';
 import { demoBell } from './tower.js';
 
-export type DemoId = 'move' | 'jump' | 'wand' | 'perch' | 'blast' | 'ride' | 'smash' | 'troll' | 'walrus' | 'floe' | 'ice' | 'hut' | 'icicle' | 'sprite' | 'bear' | 'wind' | 'wolf' | 'owl' | 'bell' | 'hedgehog';
-export const DEMOS: DemoId[] = ['move', 'jump', 'wand', 'perch', 'blast', 'smash', 'ride', 'hut', 'troll', 'ice', 'floe', 'walrus', 'icicle', 'sprite', 'bear', 'wind', 'wolf', 'owl', 'bell', 'hedgehog'];
+export type DemoId = 'move' | 'jump' | 'wand' | 'perch' | 'blast' | 'ride' | 'smash' | 'troll' | 'walrus' | 'floe' | 'ice' | 'hut' | 'icicle' | 'sprite' | 'bear' | 'wind' | 'wolf' | 'owl' | 'bell' | 'hedgehog' | 'fall' | 'wheel';
+export const DEMOS: DemoId[] = ['move', 'jump', 'wand', 'perch', 'blast', 'smash', 'ride', 'hut', 'troll', 'ice', 'floe', 'walrus', 'icicle', 'sprite', 'bear', 'wind', 'wolf', 'owl', 'bell', 'hedgehog', 'fall', 'wheel'];
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -33,6 +34,8 @@ const BOARDS: Record<DemoId, { h: number; loop: number; still: number }> = {
   owl: { h: 50, loop: 3, still: 1.5 },
   bell: { h: 58, loop: 4, still: 2.6 },
   hedgehog: { h: 34, loop: 2.8, still: 1.2 },
+  fall: { h: 58, loop: 4, still: 2.3 },
+  wheel: { h: 58, loop: 4, still: 1 },
 };
 
 // 3 by 5 letters, one octal digit per row.
@@ -353,6 +356,26 @@ function scene(g: Ctx, art: Art, demo: DemoId, t: number, mode: Mode) {
       if (t < 1.5) put(g, t > 0.5 ? p.cast : p.idle[0], 9, 54);
       else if (k < 1) put(g, k < 0.6 ? p.jump : p.fall, 9 + k * (x - 9), 54 + (top + 1 - 54) * k - Math.sin(k * Math.PI) * 9);
       else put(g, p.idle[Math.floor(t * 2) % 2], x, top + 1);
+      return;
+    }
+    case 'fall': {
+      const frozen = t > 0.9;
+      demoFall(g, t, frozen);
+      floor(g, 53, 5);
+      if (t > 0.5 && !frozen) put(g, art.bolt[Math.floor(t * 12) % 2], 14 + (t - 0.5) * 34, 44);
+      // Up one step, then the next.
+      const at = [[9, 54], [29, 39], [44, 28]];
+      const n = t < 1.4 ? -1 : t < 2.4 ? 0 : 1;
+      const k = n < 0 ? 0 : Math.min(1, (t - [1.4, 2.4][n]) / 0.6);
+      if (n < 0) put(g, t > 0.4 ? p.cast : p.idle[0], 9, 54);
+      else if (k < 1) put(g, k < 0.6 ? p.jump : p.fall, at[n][0] + (at[n + 1][0] - at[n][0]) * k, at[n][1] + (at[n + 1][1] - at[n][1]) * k - Math.sin(k * Math.PI) * 9);
+      else put(g, p.idle[Math.floor(t * 2) % 2], at[n + 1][0], at[n + 1][1]);
+      return;
+    }
+    case 'wheel': {
+      const a = (t / 4) * Math.PI * 2;
+      demoWheel(g, 29, 40, 20, a);
+      put(g, p.idle[Math.floor(t * 2) % 2], 29 - Math.cos(a) * 20, 41 - Math.sin(a) * 20);
       return;
     }
     case 'icicle': {

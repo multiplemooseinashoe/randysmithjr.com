@@ -38,7 +38,7 @@ main{max-width:none;padding:0}
 .pad [data-act=jump]{background:#8a4048;border-color:#e59a9f}
 .pad [data-act=jump].on{background:#d2555f}
 #game:not(.has-pet) [data-act=ride]{display:none}
-#game[data-cue=ride] [data-act=ride],#game[data-cue=move] [data-act=right],#game[data-cue=jump] [data-act=jump],#game[data-cue=climb] [data-act=jump],#game[data-cue=freeze] [data-act=wand],#game[data-cue=shatter] [data-act=wand]{border-color:#ffe08a}
+#game[data-cue=ride] [data-act=ride],#game[data-cue=move] [data-act=right],#game[data-cue=jump] [data-act=jump],#game[data-cue=climb] [data-act=jump],#game[data-cue=freeze] [data-act=wand],#game[data-cue=shatter] [data-act=wand],#game[data-cue=bell] [data-act=wand],#game[data-cue=fall] [data-act=wand]{border-color:#ffe08a}
 /* Phones on their side: buttons beside the picture */
 .touch.in-game:not(.tall) #stage{inset:0 calc(var(--r) + 136px) 0 calc(var(--l) + 136px)}
 .touch:not(.tall) .pad{bottom:max(16px,env(safe-area-inset-bottom))}
@@ -104,6 +104,7 @@ main{max-width:none;padding:0}
 .big{font-size:68px;line-height:.9;color:#e3cd92}
 #title p:empty{display:none}
 #won{background:#0f1a334d}
+#scores-levels button{min-width:0;padding-inline:6px}
 .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .modes button{display:grid;align-content:start;gap:6px;padding:14px 16px;text-align:left}
 .modes button:disabled{opacity:.6;cursor:default}
@@ -179,6 +180,8 @@ footer{padding-left:5vw;padding-right:5vw}
 .big{font-size:46px}
 .panel p:not(.big){font-size:20px}
 #game{min-height:240px}
+#level .modes{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#level .modes button{padding:8px 12px;gap:4px}
 #level .modes b{font-size:24px;line-height:1}
 #level .modes span{font-size:18px;line-height:1.1}
 .panel table{font-size:20px;line-height:1.1}
