@@ -254,7 +254,7 @@ export class Run {
       e.arriving = 0;
       this.events.push({ type: 'freeze', x: e.x + e.w / 2, y: e.y + e.h / 2, kind: e.kind });
     }
-    for (const l of this.bells) if (overlaps(box, target(l)) && l.frozen <= BLAST.freeze - 0.5) this.freezeBell(l, BLAST.freeze);
+    for (const l of this.bells) if (overlaps(box, target(l)) && l.frozen <= BELL.blast - 0.5) this.freezeBell(l, BELL.blast);
     if (b.travelled < BLAST.range && !solidAt(this.level, b.x, b.y)) return true;
     this.events.push({ type: 'blastEnd', x: b.x, y: b.y });
     return false;
@@ -279,7 +279,7 @@ export class Run {
       }
       const bell = this.bells.find((l) => overlaps(box, target(l)));
       if (bell) {
-        this.freezeBell(bell, WAND.freeze);
+        this.freezeBell(bell, BELL.freeze);
         return false;
       }
       if (solidAt(this.level, b.x, b.y) || b.travelled >= WAND.range) {
@@ -341,7 +341,7 @@ export class Run {
     b.ringing = BELL.ring;
     this.events.push({ type: 'ring', x: b.x + b.w / 2, y: b.y + b.h / 2 });
   }
-  /** Frozen, a bell is a step. Swinging, it knocks her over, unless she comes down on top of it. */
+  /** Frozen, a bell is a step. Swinging, it knocks her back but costs no heart, and it bounces her if she comes down on top. */
   private touchBells(feetBefore: number) {
     const p = this.player;
     for (const b of this.bells) {
@@ -360,7 +360,7 @@ export class Run {
         this.ring(b);
       } else if (p.invulnerable <= 0 && overlaps(p, { x: b.x + 3, y: b.y + 3, w: b.w - 6, h: b.h - 4 })) {
         this.ring(b);
-        this.hurt(b.x + b.w / 2);
+        this.knock(b.x + b.w / 2);
       }
     }
     this.onBell = p.perched;
@@ -431,7 +431,7 @@ export class Run {
     this.events.push({ type: 'defeat', x: e.x + e.w / 2, y: e.y + e.h / 2, points, shattered, kind: e.kind });
     if (!shattered) return;
     // The shards freeze whatever is close by.
-    for (const b of this.bells) if (b.frozen <= 0 && Math.hypot(b.x + b.w / 2 - e.x - e.w / 2, b.y + b.h / 2 - e.y - e.h / 2) <= WAND.shards) this.freezeBell(b, WAND.freeze);
+    for (const b of this.bells) if (b.frozen <= 0 && Math.hypot(b.x + b.w / 2 - e.x - e.w / 2, b.y + b.h / 2 - e.y - e.h / 2) <= WAND.shards) this.freezeBell(b, BELL.freeze);
     for (const n of this.enemies) {
       if (!n.alive || n.frozen > 0 || Math.hypot(n.x + n.w / 2 - e.x - e.w / 2, n.y + n.h / 2 - e.y - e.h / 2) > WAND.shards) continue;
       n.frozen = WAND.freeze;
@@ -441,11 +441,18 @@ export class Run {
   }
 
   private hurt(fromX: number) {
+    if (this.player.invulnerable > 0 || this.phase !== 'running') return;
+    if (this.loseHeart()) {
+      this.emit('hurt');
+      this.player.invulnerable = PLAYER.invulnerable;
+    } else this.knock(fromX);
+  }
+  /** Sends her back a step. */
+  private knock(fromX: number) {
     const p = this.player;
-    if (p.invulnerable > 0 || this.phase !== 'running') return;
+    if (this.phase !== 'running') return;
     this.emit('hurt');
     p.invulnerable = PLAYER.invulnerable;
-    if (this.loseHeart()) return;
     p.stunned = PLAYER.knockback;
     p.riding = false;
     p.smash = 0;

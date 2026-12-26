@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ADVENTURE, BELL, BLAST, TILE, WAND } from '../../../games/frostbound/js/config.js';
+import { ADVENTURE, BELL, TILE } from '../../../games/frostbound/js/config.js';
 import { Cues } from '../../../games/frostbound/js/cues.js';
 import { bellAt, buildLevel, KEEPER, LEVELS } from '../../../games/frostbound/js/level.js';
 import { solidAt, tileAt } from '../../../games/frostbound/js/physics.js';
@@ -32,7 +32,7 @@ test('only the tower has bells, and they swing out and back', () => {
   const { run, b } = atBell(500);
   const seen = [];
   steps(run, 60 * run.level.bells[0].period, none, () => seen.push(b.x + b.w / 2 - run.level.bells[0].x));
-  assert.ok(Math.max(...seen) > 40 && Math.min(...seen) < -40);
+  assert.ok(Math.max(...seen) > 25 && Math.min(...seen) < -25);
   assert.ok(Math.abs(seen.at(-1)) < 3);
   const slow = atBell(500, 'adventure');
   const fast = atBell(500);
@@ -46,7 +46,7 @@ test('a spell from the ground stops a bell where it is, and it starts again from
   steps(run, 40, { wandPressed: true });
   assert.ok(b.frozen > 0);
   const { x, y, phase } = b;
-  steps(run, 60 * (WAND.freeze - 1));
+  steps(run, 60 * (BELL.freeze - 1));
   assert.deepEqual([b.x, b.y, b.phase], [x, y, phase]);
   steps(run, 90);
   assert.equal(b.frozen, 0);
@@ -58,13 +58,13 @@ test('another spell keeps a bell frozen instead of breaking it, and a blast last
   steps(run, 40, { wandPressed: true });
   steps(run, 60);
   steps(run, 40, { wandPressed: true });
-  assert.ok(b.frozen > WAND.freeze - 0.7);
+  assert.ok(b.frozen > BELL.freeze - 0.7);
   assert.equal(run.bells.length, run.level.bells.length);
   const big = atBell();
   steps(big.run, 55, { blast: true });
   Object.assign(big.b, bellAt(big.run.level.bells[0], 0), { phase: 0 });
   steps(big.run, 40);
-  assert.ok(big.b.frozen > BLAST.freeze - 1);
+  assert.ok(big.b.frozen > BELL.blast - 1);
 });
 
 test('a frozen bell holds her up and puts the snowflake above it in reach', () => {
@@ -77,7 +77,7 @@ test('a frozen bell holds her up and puts the snowflake above it in reach', () =
   assert.ok(run.taken.size === 1);
 });
 
-test('landing on a moving bell bounces her, and running into it costs one heart', () => {
+test('landing on a moving bell bounces her, and running into it knocks her back without costing a heart', () => {
   const { run, b, p } = atBell();
   above(run, b, 10);
   let rang = 0;
@@ -90,7 +90,7 @@ test('landing on a moving bell bounces her, and running into it costs one heart'
   const walk = atBell(30);
   walk.b.phase = Math.PI;
   steps(walk.run, 40, { right: true });
-  assert.equal(walk.p.hearts, 2);
+  assert.ok(walk.p.hearts === 3 && walk.p.invulnerable > 0);
   const safe = atBell(30, 'adventure');
   safe.b.phase = Math.PI;
   steps(safe.run, 40, { right: true });
@@ -114,7 +114,7 @@ test('a smash rings a frozen bell without breaking it, and she can walk past one
 
 test('every bell can be frozen from where she stands and is high enough to be a step', () => {
   const { bells } = buildLevel('tower');
-  assert.ok(bells.length >= 10);
+  assert.ok(bells.length >= 8);
   for (const [i, spec] of bells.entries()) {
     const run = empty();
     let floor = null;
@@ -142,6 +142,42 @@ test('a spell cast at any moment stops the first bell more often than not', () =
     if (b.frozen > 0) hits++;
   }
   assert.ok(hits > 20, `${hits} of 40`);
+});
+
+test('wherever a bell stops, it is a way across its gap', () => {
+  const level = buildLevel('tower');
+  const gaps = level.bells.filter((b) => level.mist.some((m) => b.x > m.x && b.x < m.x + m.w));
+  assert.equal(gaps.length, 4);
+  // Never two in a row with nowhere to stand between them.
+  for (const [i, b] of gaps.entries()) if (i) assert.ok(b.x - gaps[i - 1].x > 10 * TILE);
+  for (const spec of gaps) {
+    const i = level.bells.indexOf(spec);
+    const top = spec.y + spec.long;
+    let edge = Math.floor(spec.x / TILE);
+    while (!solidAt(level, edge * TILE + 8, top + 40)) edge--;
+    for (let k = 0; k < 24; k++) {
+      let across = 0;
+      // Jump from somewhere near the edge, then from somewhere on the bell.
+      for (let from = 0; from <= 40; from += 4) for (const ride of [0, 5, 10, 15]) {
+        const run = empty();
+        const b = run.bells[i];
+        Object.assign(b, bellAt(spec, (k / 24) * Math.PI * 2), { frozen: BELL.freeze });
+        const floor = Math.floor((top + 40) / TILE) * TILE;
+        Object.assign(run.player, { x: (edge + 1) * TILE - 4 - from, y: floor - 20, grounded: true, vx: 0 });
+        let on = 0;
+        for (let n = 0; n < 150; n++) {
+          const p = run.player;
+          if (p.perched) on++;
+          const go = n === 0 || on === ride + 1;
+          const aim = on ? true : p.x + 5 < b.x + b.w / 2;
+          run.step({ ...none, right: aim && !(on && on <= ride), jump: true, jumpPressed: go }, 1 / 60);
+          if (run.player.hearts < 3) break;
+          if (on && run.player.grounded && !run.player.perched && run.player.x > spec.x + 20) { across++; break; }
+        }
+      }
+      assert.ok(across >= 3, `bell ${i} stopped at ${k}/24 gives ${across} ways across`);
+    }
+  }
 });
 
 test('the bell keeper is too tall to jump, and the clapper is the way over', () => {

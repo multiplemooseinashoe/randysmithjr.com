@@ -49,7 +49,7 @@ const HELP = {
     wind: ['Rising wind', () => 'Step into it and it lifts you, then steer off at the top. Some gusts stop and start, so watch the pinwheel. Smashing drops you straight through.'],
     wolf: ['Arctic wolf', () => 'It crouches, then leaps at you. Freeze it while it’s crouching, or run underneath.'],
     owl: ['Snowy owl', () => 'It hovers, then swoops down and up again. Jump on its head when it’s low.'],
-    bell: ['Swinging bell', () => 'Freeze it and it stops, so you can climb on top. A moving one knocks you over, but land on top and you’ll bounce.'],
+    bell: ['Swinging bell', () => 'Freeze it and it stops, so you can climb on top. A moving one knocks you back, but land on top and you’ll bounce.'],
     hedgehog: ['Hedgehog', () => 'It curls into a ball, then rolls at you. Freeze it or hop over.'],
     bear: ['Bear cub', () => 'It stands up before it rushes. That’s your chance to freeze it.'],
 };

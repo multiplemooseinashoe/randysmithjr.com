@@ -42,8 +42,8 @@ export const ENDING = { walk: 1.1, windows: 2.7, spiral: 3.8, total: 8.4 };
 export const SMASH = { hang: 0.1, speed: 300 };
 /** Rising wind: how fast it lifts her, how quickly it takes hold, and how far below its top it starts to ease off. */
 export const WIND = { rise: 125, push: 1300, ease: 40 };
-/** A bell on a rope. Its box hangs from its top, where she can stand once it's frozen. Landing on a moving one rings it and throws her up at `bounce`. */
-export const BELL = { w: 22, h: 20, clapperW: 26, clapperH: 24, bounce: 200, ring: 1.6 };
+/** A bell on a rope. Its box hangs from its top, where she can stand once it's frozen. Landing on a moving one rings it and throws her up at `bounce`. The wand holds one for `freeze` seconds and a blast for `blast`, longer than a creature, so there's time to climb. */
+export const BELL = { w: 22, h: 20, clapperW: 26, clapperH: 24, bounce: 200, ring: 1.6, freeze: 8, blast: 12 };
 export const SCORE = {
     flake: 25,
     penguin: 100,

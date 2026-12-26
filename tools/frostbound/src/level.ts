@@ -670,11 +670,12 @@ function buildTower(): Level {
   /** A snowflake in the `over`th tile above height `up`. */
   const flake = (x: number, up: number, over = 1) => spot([x, row(up + over)]);
   const enemy = (kind: EnemyKind, x: number, up: number, range?: number) => put(kind, x, row(up), range);
-  const checkpoint = (x: number, up: number, classic = false) => lantern(x, row(up), classic);
+  /** Every lantern here works in Classic too: it's a long way up. */
+  const checkpoint = (x: number, up: number) => lantern(x, row(up), true);
   const tree = (up: number, ...at: [number, number][]) => plant(row(up), ...at);
   const mist = (x: number, w: number, up: number) => done.mist.push({ x: x * TILE, w: w * TILE, y: row(up) * TILE + 50 });
   /** `over` is how far the top of the bell passes above height `up` at its lowest, in pixels: low enough to freeze from there, high enough to be a step. */
-  const bell = (x: number, up: number, start = 0, over = 30, period = 3.6) => done.bells.push({ x: x * TILE, y: row(up) * TILE - over - 60, long: 60, swing: 0.85, period, start, clapper: false });
+  const bell = (x: number, up: number, start = 0, over = 30, swing = 0.5) => done.bells.push({ x: x * TILE, y: row(up) * TILE - over - 60, long: 60, swing, period: 4.4, start, clapper: false });
   const house = (x: number, w: number, up: number, roof: number) => {
     platform(x, roof, w);
     done.houses.push({ x: x * TILE, w: w * TILE, roof: row(roof) * TILE, y: row(up) * TILE });
@@ -686,7 +687,7 @@ function buildTower(): Level {
   flake(7, 0);
   bell(14.5, 0);
   flake(14, 0, 5);
-  ground(20, 47, 1);
+  ground(20, 48, 1);
   enemy('hedgehog', 24, 1, 2.4);
   flake(24, 1, 3);
   platform(27, 3, 2);
@@ -702,30 +703,31 @@ function buildTower(): Level {
   tree(0, [2, 58], [10, 44], [18, 50]);
   tree(1, [22, 62], [36, 40], [45, 56]);
 
-  // 2. Foggy Square: bells as stepping stones, one and then two.
+  // 2. Foggy Square: bells as stepping stones. Wherever a bell stops, both sides of its gap are in reach.
   checkpoint(46, 1);
-  mist(48, 7, 1);
-  bell(51.5, 1, 0.2, 26);
+  mist(49, 5, 1);
+  bell(51.5, 1, 0.2, 26, 0.35);
   flake(51, 1, 5);
-  ground(55, 66, 1);
+  ground(54, 66, 1);
   enemy('hedgehog', 60, 1, 3);
   flake(58, 1);
   platform(62, 3, 3);
   flake(63, 3);
   flake(65, 1);
   mist(67, 11, 1);
-  bell(70.2, 1, 0, 26);
-  flake(72, 1, 6);
-  bell(75, 2, 0.4, 28);
+  bell(69.5, 1, 0, 26, 0.35);
+  flake(70, 1, 5);
+  platform(72, 1, 3);
   ground(78, 90, 2);
-  flake(80, 2);
+  checkpoint(79, 2);
+  flake(81, 2);
   enemy('bear', 85, 2, 2);
   flake(85, 2, 3);
   flake(88, 2);
   tree(1, [57, 60], [65, 46]);
   tree(2, [79, 52], [82, 40], [88, 64]);
 
-  // 3. Winding Stair: up through the floors of the tower, back and forth. A slip only drops her a floor.
+  // 3. Winding Stair: up through the floors of the tower, back and forth, with one bell at the bottom. A slip only drops her a floor.
   ground(91, 124, 2, BRICK);
   wall(91, 93, 6, 36);
   wall(122, 124, 2, 28);
@@ -733,7 +735,6 @@ function buildTower(): Level {
   wall(94, 121, 35, 36);
   checkpoint(95, 2);
   flake(98, 2);
-  enemy('hedgehog', 102, 2, 3);
   bell(110, 2);
   flake(110, 2, 5);
   platform(119, 4, 3);
@@ -744,13 +745,13 @@ function buildTower(): Level {
   storey(99, 115, 9);
   flake(111, 9);
   enemy('penguin', 108, 9, 3);
-  bell(101.5, 9, 0.5);
+  platform(98, 11, 3);
   storey(94, 97, 13);
   flake(95, 13);
   platform(100, 15, 3);
   flake(101, 15);
   storey(104, 117, 16);
-  checkpoint(105, 16, true);
+  checkpoint(105, 16);
   enemy('sprite', 110, 17, 1.6);
   flake(108, 16);
   flake(113, 16, 3);
@@ -758,41 +759,42 @@ function buildTower(): Level {
   platform(115, 20, 3);
   flake(116, 20);
   storey(98, 112, 22);
-  bell(106, 22, 0.3);
-  flake(109, 22);
+  checkpoint(111, 22);
+  flake(108, 22);
   flake(100, 22);
   platform(94, 24, 3);
   flake(95, 24);
   platform(97, 26, 3);
   platform(101, 28, 6);
   flake(104, 28);
-  bell(110.5, 28, 0.6, 26);
-  flake(110, 28, 5);
-  platform(114, 28, 8);
+  flake(108, 28, 3);
+  platform(110, 28, 12);
   flake(118, 28);
 
   // 4. Tower Roofs: high above the fog.
-  ground(125, 133, 28, BRICK);
+  ground(125, 134, 28, BRICK);
   checkpoint(126, 28);
   flake(129, 28);
   flake(131, 28, 3);
-  mist(134, 7, 28);
-  bell(137.5, 28, 0.7, 26);
+  mist(135, 5, 28);
+  bell(137.5, 28, 0.7, 26, 0.35);
   flake(137, 28, 5);
-  ground(141, 147, 29, BRICK);
+  ground(140, 147, 29, BRICK);
+  checkpoint(141, 29);
   enemy('penguin', 144, 29, 2);
   flake(144, 29, 3);
   mist(148, 12, 29);
-  bell(151.2, 29, 0.1, 26, 3.4);
-  flake(153, 29, 6);
-  bell(156.4, 30, 0.6, 28, 3.4);
-  flake(156, 30, 5);
+  bell(150.5, 29, 0.1, 26, 0.35);
+  flake(150, 29, 5);
+  platform(153, 30, 4);
+  flake(158, 30, 3);
   ground(160, 171, 31, BRICK);
-  enemy('bear', 164, 31, 2);
-  flake(162, 31);
-  // Too tall a step to jump, so this bell is the way up.
-  bell(168.5, 31, 0.3);
-  flake(168, 31, 5);
+  checkpoint(161, 31);
+  enemy('penguin', 165, 31, 2);
+  flake(163, 31);
+  bell(166, 31, 0.3);
+  flake(166, 31, 5);
+  platform(170, 33, 2);
 
   // 5. The Belfry: a bell in the way, then the great bell's clapper and the sleeper under it.
   ground(172, W - 1, 35, BRICK);
@@ -804,7 +806,8 @@ function buildTower(): Level {
   bell(187, 35, 0.4);
   flake(187, 35, 5);
   flake(191, 35);
-  done.bells.push({ x: 199.5 * TILE, y: row(35) * TILE - 32 - 84, long: 84, swing: 0.5, period: 4.2, start: 0, clapper: true });
+  checkpoint(193, 35);
+  done.bells.push({ x: 200 * TILE, y: row(35) * TILE - 32 - 84, long: 84, swing: 0.3, period: 4.8, start: 0, clapper: true });
   flake(196, 35);
   fill(203, 205, row(38), row(35) - 1, KEEPER);
   flake(204, 35, 5);
