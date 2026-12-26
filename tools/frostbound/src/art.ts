@@ -11,6 +11,9 @@ export const COLORS: Record<string, string> = {
   j: '#985a2e',
   X: '#9a7bbb', // bat
   x: '#62497f',
+  A: '#c08a6c', // kangaroo
+  E: '#7f5247',
+  I: '#f0dcc0',
   w: '#f3f8fa', // snow white
   f: '#a4dcee', // frost blue
   b: '#579fc7', // princess blue
@@ -432,6 +435,73 @@ const BAT: Grid[] = [
   ],
 ];
 
+// A grown-up kangaroo, since the princess has to fit in the pouch.
+const KANGAROO_HEAD: Grid = [
+  '.A....A......',
+  'EA...EA......',
+  'EqA..EqA.....',
+  'EqA..EqA.....',
+  'EqqA.EqqA....',
+  '.EqA..EqA....',
+  '..EqA.EqA....',
+  '..EAAAAA.....',
+  '..EAAAAAAA...',
+  '..EAAAkAAAA..',
+  '..EAAAkAAAAk.',
+  '..EAAAAAIIIIk',
+  '..EEAAAIIIII.',
+  '...EAAAAII...',
+];
+const KANGAROO_BODY: Grid = [
+  '.......EAAAAI....',
+  '.......EAAAAII...',
+  '......EAAAAAII...',
+  '......EAAAAAIII..',
+  '.....EAAAAAAIII..',
+  '.....EAAAAAAAII..',
+  '....EAAAAAAAAIII.',
+  '....EAAAAAAAAIII.',
+  '...EAAAAAAAAAIII.',
+  '...EAAEEEEAAAIIII',
+  '..EAAEAAAAEAAIIII',
+  '..EAAAAAAAAEAIIII',
+  '..EAAAAAAAAAEAIII',
+  '.EAAAAAAAAAAEAIII',
+  '.EAAAAAAAAAAEAII.',
+  '.EAAAAAAAAAAEAII.',
+  '.EAAAAAAAAAAAII..',
+  '..EAAAAAAAAAAI...',
+];
+const KANGAROO_ARM: Grid = ['EAA...', '.EAA..', '..EAAo', '...EEo'];
+const KANGAROO_LEGS: Record<string, Grid> = {
+  stand: ['....EEAAAAAAE......', '.....EEAAAAE.......', '......EAAE.........', '.....EAAAAAAAAA....', '.....EEEEEEEEEEoo..'],
+  // Pushing off, tucked at the top of a hop, and stretched out in a jump.
+  push: ['....EEAAAAAAE......', '....EEAAAE.........', '...EAAAE...........', '..EAAE.............', '..EEAAAo...........'],
+  tuck: ['....EEAAAAAAE......', '......EAAAAAAAA....', '.....EEEEEEEEAAoo..', '...................', '...................'],
+  air: ['....EEAAAAAAE......', '......EEAAAAAE.....', '.........EEAAAAA...', '...........EEEAAoo.', '...................'],
+};
+const KANGAROO_TAIL: Record<string, Grid> = {
+  down: ['......EA', '.....EAA', '....EAA.', '...EAA..', '..EAA...', 'EEAA....', '.EE.....'],
+  up: ['EE......', 'EAA.....', '.EAAA...', '..EEAAAA', '....EEAA'],
+};
+/** The pouch with nobody in it, and the front of it when she's sitting inside. */
+const POUCH: Grid = ['EEEEEE', 'IIIIIE', 'IIIIIE'];
+const POUCH_FRONT: Grid = [
+  '..IppIIIIIIIIIk..',
+  '.EEEEEEEEEEEEEEk.',
+  'AAAAAAAIIIIIIIIEk',
+  'AAAAAAIIIIIIIIIEk',
+  'AAAAAAIIIIIIIIIEk',
+  'AAAAAAAIIIIIIIEk.',
+  'EAAAAAAAIIIIIEk..',
+  '.EEAAAAAAEEEEk...',
+  '...kkkkkkkkkk....',
+];
+
+/** Every kangaroo picture is this size, so she and the pouch line up with all of them. */
+const KANGAROO_W = 36;
+const KANGAROO_H = 38;
+
 const FLAKE: Grid = ['...w.w...', '.w..w..w.', '..w.w.w..', 'w..www..w', '.wwwfwww.', 'w..www..w', '..w.w.w..', '.w..w..w.', '...w.w...'];
 const HEART: Grid = ['.rr...rr.', 'rwrr.rrrr', 'rwrrrrrrr', 'rrrrrrrrR', '.rrrrrrR.', '..rrrrR..', '...rrR...', '....R....'];
 const BOLT: Grid[] = [
@@ -629,6 +699,7 @@ export function buildArt() {
       cast: paint(pose('stand', 'cast', null)),
       castRun: runs.map(([l, bob]) => paint(pose(l, 'cast', 'run', bob))),
       castAir: paint(pose('jump', 'cast', 'jump')),
+      pouch: { rest: tucked(body, 'rest'), up: tucked(body, 'up'), cast: tucked(body, 'cast') },
       hurt: paint(pose('jump', 'rest', 'fall').map((r) => r.replace(/k(p+)k/, 'q$1q'))),
     };
   };
@@ -674,6 +745,13 @@ export function buildArt() {
       air: paint(bison('run1')),
       sit: [paint(bison('stand')), paint(bison('stand', 1))],
     },
+    kangaroo: {
+      stand: [paint(kangaroo('stand', 'down')), paint(kangaroo('stand', 'down', 1))],
+      run: [paint(kangaroo('push', 'down')), paint(kangaroo('tuck', 'up'))],
+      air: paint(kangaroo('air', 'up')),
+      sit: [paint(kangaroo('stand', 'down')), paint(kangaroo('stand', 'down', 1))],
+    },
+    pouch: paint(stamp(KANGAROO_W, KANGAROO_H, [POUCH_FRONT, 11, 28]), null),
     bat: { stand: bats, run: bats, air: bats[0], sit: bats },
     flake: [paint(FLAKE, '#2f6490'), paint(['..w.w..', '.w.w.w.', '..www..', 'w.www.w', '.wwfww.', 'w.www.w', '..www..', '.w.w.w.', '..w.w..'], '#2f6490')],
     heart: paint(HEART),
@@ -695,6 +773,14 @@ export function buildArt() {
   }
   function bison(legs: string, bob = 0): Grid {
     return stamp(20, 17, [BISON_LEGS[legs], 0, 13], [BISON_BODY, 0, 1 + bob]);
+  }
+  function kangaroo(legs: string, tail: string, bob = 0): Grid {
+    return stamp(KANGAROO_W, KANGAROO_H, [KANGAROO_LEGS[legs], 5, 33], [KANGAROO_TAIL[tail], 0, tail === 'up' ? 26 : 30], [KANGAROO_BODY, 5, 15 + bob], [POUCH, 16, 26 + bob], [KANGAROO_HEAD, 10, 1 + bob], [KANGAROO_ARM, 15, 20 + bob]);
+  }
+  /** The part of her that shows above the pouch, placed to go on top of the kangaroo. */
+  function tucked(body: Grid, arm: string): Sprite {
+    const top = stamp(26, 16, [body.slice(0, 15), 3, 1], [ARM[arm].grid, 3 + ARM[arm].at[0], 1 + ARM[arm].at[1]]);
+    return paint(stamp(KANGAROO_W, KANGAROO_H, [top, 9, 14]));
   }
   function moose(legs: string, bob = 0): Grid {
     return stamp(22, 21, [MOOSE_LEGS[legs], 0, 15], [MOOSE_BODY, 0, 1 + bob]);
