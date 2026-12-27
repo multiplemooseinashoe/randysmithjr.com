@@ -38,7 +38,7 @@ main{max-width:none;padding:0}
 .pad [data-act=jump]{background:#8a4048;border-color:#e59a9f}
 .pad [data-act=jump].on{background:#d2555f}
 #game:not(.has-pet) [data-act=ride]{display:none}
-#game[data-cue=ride] [data-act=ride],#game[data-cue=move] [data-act=right],#game[data-cue=jump] [data-act=jump],#game[data-cue=climb] [data-act=jump],#game[data-cue=freeze] [data-act=wand],#game[data-cue=shatter] [data-act=wand],#game[data-cue=bell] [data-act=wand],#game[data-cue=fall] [data-act=wand]{border-color:#ffe08a}
+#game[data-cue=ride] [data-act=ride],#game[data-cue=move] [data-act=right],#game[data-cue=jump] [data-act=jump],#game[data-cue=climb] [data-act=jump],#game[data-cue=freeze] [data-act=wand],#game[data-cue=shatter] [data-act=wand],#game[data-cue=bell] [data-act=wand],#game[data-cue=fall] [data-act=wand],#game[data-cue=aim] [data-act=wand]{border-color:#ffe08a}
 /* Phones on their side: buttons beside the picture */
 .touch.in-game:not(.tall) #stage{inset:0 calc(var(--r) + 136px) 0 calc(var(--l) + 136px)}
 .touch:not(.tall) .pad{bottom:max(16px,env(safe-area-inset-bottom))}
@@ -60,6 +60,20 @@ main{max-width:none;padding:0}
 .touch:not(.tall) #hud{font-size:21px;padding:2px 0 2px 8px}
 .touch:not(.tall) #hud dl{gap:4px 10px}
 .touch:not(.tall) #hud .pic,.touch:not(.tall) #hud-hearts i{width:18px;height:17px}
+/* Tablets and unfolded phones on their side: the picture as wide as it goes, and the buttons under its corners */
+.touch.in-game.square:not(.tall) #stage{inset:0 var(--r) 0 var(--l);place-items:start center}
+.touch.square:not(.tall) #hud{font-size:27px;padding:8px 8px 8px 16px}
+.touch.square:not(.tall) #hud .pic,.touch.square:not(.tall) #hud-hearts i{width:22px;height:20px}
+@media(max-width:899px){
+.touch.square:not(.tall) #title{padding-bottom:14px}
+.touch.square:not(.tall) #title .row{gap:8px;flex-wrap:nowrap}
+.touch.square:not(.tall) #title .row button{min-width:0;padding:8px 12px;font-size:23px}
+}
+@media(min-width:900px){
+.touch.square:not(.tall) #pad-move{left:calc(var(--l) + 24px)}
+.touch.square:not(.tall) #pad-act{right:calc(var(--r) + 24px)}
+.touch.square:not(.tall) .pad button,.touch.square:not(.tall) #pad-act button{width:84px;height:72px}
+}
 /* Phones held upright: status, picture, then buttons */
 .tall #stage{top:0;bottom:auto;height:min(56.25vw,60%)}
 .tall.in-game #stage{top:96px}
@@ -104,7 +118,10 @@ main{max-width:none;padding:0}
 .big{font-size:68px;line-height:.9;color:#e3cd92}
 #title p:empty{display:none}
 #won{background:#0f1a334d}
+#game:not(.tall) #scores-levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 #scores-levels button{min-width:0;padding-inline:6px}
+.many #scores-levels,#game.many:not(.tall) #scores-levels{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px 6px}
+.many #scores-levels button{padding-inline:0}
 .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .modes button{display:grid;align-content:start;gap:6px;padding:14px 16px;text-align:left}
 .modes button:disabled{opacity:.6;cursor:default}
@@ -129,6 +146,22 @@ main{max-width:none;padding:0}
 .panel th,.panel td{padding:3px 6px;text-align:right;font-weight:400;white-space:nowrap}
 .panel thead th{color:#a4dcee}
 .panel tbody tr:first-child td{color:#e3cd92}
+#setup .card{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center}
+#setup .head,#setup .row{grid-column:1/-1}
+#setup-pic{width:100%;height:auto;max-height:46vh}
+#setup-pic[hidden],#setup-pic[hidden]+#setup-ask{grid-column:1/-1}
+#setup-pic[hidden]{display:none}
+#setup-ask{display:grid;gap:8px}
+#setup-steps{color:#a9cde2}
+#setup-pic .body{fill:#28435b;stroke:#6689ab;stroke-width:3}
+#setup-pic [data-part]{fill:#141d31;stroke:#6689ab;stroke-width:2}
+#setup-pic [data-part].done{fill:#579fc7;stroke:#f3f8fa}
+#setup-pic [data-part].now{fill:#e3cd92;stroke:#fff3cf;animation:setup-now 1s steps(2,jump-none) infinite}
+#setup-pic .arrows{fill:#fff;pointer-events:none}
+#setup-pic text{fill:#fff;font:400 15px/1 "Jersey 10",Overpass,sans-serif}
+@keyframes setup-now{to{fill:#7d6f4b}}
+@media (prefers-reduced-motion:reduce){#setup-pic [data-part].now{animation:none}}
+@media (max-width:480px){#setup .card{grid-template-columns:minmax(0,1fr)}}
 .panel .keys th,.panel .keys td{text-align:left;padding:6px 8px 6px 0;white-space:normal;vertical-align:top}
 .panel .keys tbody tr:first-child td{color:inherit}
 .panel .keys tbody th{color:#e3cd92}
@@ -159,6 +192,7 @@ main{max-width:none;padding:0}
 footer{padding-left:5vw;padding-right:5vw}
 .tall .modes,.tall #level .modes{grid-template-columns:minmax(0,1fr)}
 @media(max-width:560px){
+.many #scores-levels{grid-template-columns:repeat(6,minmax(0,1fr))}
 .demo{grid-template-columns:minmax(0,1fr);justify-items:center}
 .demo>div{width:100%}
 .demo canvas{width:174px;height:174px}
@@ -203,4 +237,227 @@ footer{padding-left:5vw;padding-right:5vw}
 .demo canvas{width:174px;height:174px}
 #pause .card{grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,520px)}
 #pause h2,#pause-note,#pause .main{grid-column:1/-1}
+}
+
+/* Tablets and the iPhone Duo. The closed Duo's camera strip is on one side only, so center things on the picture. */
+#game.square #stage{inset:0 var(--r) 0 var(--l)}
+#game.touch #hud,#game.square #hud{left:calc(50% + (var(--l) - var(--r))/2)}
+#game.square .pad button{opacity:.88}
+/* Just clear of the home bar, so the picture can reach further down. */
+#game.square .pad{bottom:max(16px,calc(env(safe-area-inset-bottom,0px) - 12px))}
+@media(min-width:1000px) and (min-height:700px){
+#game{font-size:26px}
+#game.square #hud{font-size:34px;gap:18px;padding:12px 12px 12px 20px}
+#game.square #hud .pic,#game.square #hud-hearts i{width:28px;height:26px}
+#game.square #hud-pause{width:56px;height:52px;padding:14px 16px}
+#game.square #pad-move{left:calc(var(--l) + 28px)}
+#game.square #pad-act{right:calc(var(--r) + 28px)}
+#game.square .pad button,#game.square #pad-act button{width:100px;height:84px;font-size:31px}
+#game.square #pad-move [data-act=down]{width:100%;height:60px}
+#game .panel button{padding:12px 26px;font-size:31px}
+#game .panel h2{font-size:52px}
+#game .card{width:min(100%,440px);gap:16px;padding:28px}
+#game .card.wide{width:min(100%,760px)}
+#game #level .card{width:min(100%,980px)}
+#game .panel table{font-size:27px}
+#game .modes b{font-size:38px}
+#game .modes span{font-size:25px}
+#game #title p{font-size:26px}
+#game .many #scores-levels button{padding-inline:0}
+#game .pets .pic{width:104px;height:82px}
+}
+/* The Lodge and Costumes. --across comes from how many there are. */
+#sidekick .card,#game #sidekick .card,#costumes .card,#game #costumes .card{width:min(100%,960px)}
+#game .pets{grid-template-columns:repeat(var(--across,2),minmax(0,1fr))}
+#game .pets [data-pet=""]{grid-column:auto}
+#sound:not(.settings) .only-title{display:none}
+/* Every menu has its name on the left and Back in the top right corner, which stays put while the rest scrolls. */
+.panel{padding-top:max(14px,env(safe-area-inset-top,0px));padding-bottom:max(14px,env(safe-area-inset-bottom,0px));scroll-padding:76px 0 14px}
+.head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;background:#182b46;box-shadow:0 -12px 0 #182b46}
+.head h2{flex:1}
+/* Gold around the outside is only ever where the controller is. A tick is what's picked. */
+#game .pets [aria-pressed=true],#game #crowns [aria-pressed=true],#game .modes [aria-pressed=true]{position:relative;background:#36597a;border-color:#a4dcee;color:#fff}
+.pets [aria-pressed=true]::after,#crowns [aria-pressed=true]::after,.modes [aria-pressed=true]::after{content:"";position:absolute;top:5px;right:5px;width:20px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 8'%3E%3Cpath fill='%23a4dcee' d='M8 0h2v2H9v1H8v1H7v1H6v1H5v1H4v1H3V7H2V6H1V5H0V3h2v1h1v1h1V4h1V3h1V2h1V1h1z'/%3E%3C/svg%3E") center/contain no-repeat}
+#costumes #crowns:not([hidden]){display:flex;align-items:center;gap:14px}
+#costumes #crowns h3{margin:0}
+#crowns .row{flex:1}
+#game .pets button{position:relative;gap:4px;padding:8px 4px}
+.pets small{font-size:.8em;line-height:1;color:#a9cde2}
+.pets .asleep{opacity:1;background:#1f3450;border-style:dashed;color:#a9cde2;cursor:default}
+#game .pets .next{color:#fff}
+.lock{position:absolute;top:6px;right:6px;width:16px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 9'%3E%3Cpath fill='%23a9cde2' fill-rule='evenodd' d='M2 0h4v1h1v3h1v5H0V4h1V1h1zm0 2v2h4V2H5V1H3v1zm1 4v1h2V6z'/%3E%3C/svg%3E") center/contain no-repeat}
+.signs{display:flex;align-items:center;gap:6px;height:30px}
+.signs i{display:block;width:26px;height:26px}
+.signs svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
+#rescue{background:#0f1a334d}
+#rescue-pic{width:100%;aspect-ratio:160/76;image-rendering:pixelated;border:3px solid #6689ab}
+#rescue-text{min-height:2.6em}
+
+/* The title screen. Play keeps its place on the right, and the snow and the hero stay clear above. */
+#game #title{grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;align-content:stretch;justify-items:stretch;align-items:end;text-align:left;padding-right:calc(var(--r) + 8px);padding-left:calc(var(--l) + 8px);padding-bottom:max(calc(var(--gap,0px) + 12px),calc(env(safe-area-inset-bottom,0px) + 8px))}
+#title .notes{align-self:start;justify-content:flex-start}
+#title-settings{align-self:start;padding:0;width:52px;height:52px}
+#game #title #title-settings{padding:0}
+#title-settings svg{display:block;width:28px;margin:auto;fill:#fff;shape-rendering:crispEdges}
+.picks{grid-column:1/-1;justify-self:center;width:min(100%,calc(var(--w,100%) - 20px),860px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr);gap:12px}
+#game .picks button{padding-inline:6px}
+.picks .pic{display:inline-block;width:.8em;height:.9em;margin-right:.4em;vertical-align:-.1em}
+.picks [data-do=name]{grid-area:1/1}
+.picks [data-do=mode]{grid-area:2/1}
+.picks [data-do=sidekick]{grid-area:1/2}
+.picks [data-do=scores]{grid-area:2/2}
+.picks [data-do=play]{grid-area:1/3}
+.picks [data-do=choose]{grid-area:2/3}
+.new .picks [data-do=play]{grid-row:1/3}
+.main svg{height:.72em;margin-right:.45em;fill:currentColor;shape-rendering:crispEdges}
+#game #title .picks .main{font-size:1.5em}
+
+/* Results and Game over: the main thing to press is always in the same place. */
+.ended #hud{display:none}
+#won .card,#game #won .card,#over .card,#game #over .card{width:min(100%,720px)}
+#won .result{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:center}
+#won-pic{display:block;width:100%;aspect-ratio:176/108;object-fit:cover;object-position:50% 100%;image-rendering:pixelated;border:3px solid #6689ab}
+.facts{display:grid;gap:8px;align-content:center}
+.facts p:empty{display:none}
+#game .facts .tally{display:flex;align-items:center;gap:10px;font-size:46px;line-height:1}
+.facts .tally .pic{flex:none;width:36px;height:36px}
+.facts b{font-weight:400}
+.facts .score{font-size:30px}
+.facts .score b,#won-total{color:#e3cd92}
+#won-crown{display:flex;align-items:center;gap:8px;color:#e3cd92}
+#won-crown[hidden]{display:none}
+#won-crown .pic{flex:none;width:36px;height:18px}
+#won-costume{display:flex;align-items:center;gap:14px}
+#won-costume[hidden]{display:none}
+#won-costume .pic{width:58px;height:52px}
+#won-costume p{flex:1;color:#e3cd92}
+#won-costume button:disabled{opacity:.7;cursor:default}
+#won .row,#over .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);gap:12px}
+#game #won .row button,#game #over .row button{padding-inline:6px}
+#won .row :nth-child(1),#over .row :nth-child(1){grid-area:1/1}
+#won .row :nth-child(2),#over .row :nth-child(2){grid-area:1/2}
+#won .row :nth-child(3),#over .row :nth-child(3){grid-area:1/3}
+#won .row :nth-child(4),#over .row :nth-child(4){grid-area:2/1}
+#won .row :nth-child(5),#over .row :nth-child(5){grid-area:2/2}
+#won .row :nth-child(6),#over .row :nth-child(6){grid-area:2/3}
+/* The end of the game: a bigger picture, no sums, and one row. */
+#game .finale .tally,.finale .score,.finale #won-best,.finale .row [data-do=details],.finale .row [data-do=costumes],.finale .row [data-do=sidekick]{display:none}
+#won.finale .row #won-other{grid-area:1/1}
+#won.finale .row #won-again{grid-area:1/2}
+#won.finale .row #won-title{grid-area:1/3}
+#won-total{font-size:30px}
+/* Picking and naming the hero. It sits at the top, so the box is clear of the phone's keyboard. */
+#name .card{margin-top:0}
+#name label{display:flex;align-items:center;gap:12px;font-size:30px;color:#e3cd92}
+#name input{flex:1;min-height:48px;padding:4px 12px;border:3px solid #6689ab;border-radius:0;background:#0f1a33;color:#fff;font:400 30px/1 "Jersey 10",Overpass,sans-serif;-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none}
+#name input::placeholder{color:#a9cde2;opacity:.7}
+#name input:focus{outline:3px solid #e3cd92;outline-offset:0}
+#name-note{color:#a9cde2}
+@media(max-height:500px){
+#name .card{grid-template-columns:minmax(210px,auto) minmax(0,1fr);gap:8px 14px;align-items:center}
+#name .head{grid-column:1/-1}
+#name .pets{grid-row:2/5;align-self:stretch}
+#game #name .pets .pic{width:80px;height:72px}
+#name .row{flex-wrap:nowrap}
+#sidekick p,#costumes p{display:block}
+#game .head h2{font-size:32px}
+#game .pets button{padding:6px 4px;gap:3px}
+#game .pets .pic{width:52px;height:42px}
+/* The picture and the words side by side, so both buttons fit. */
+#rescue .card{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:18px;width:min(100%,680px)}
+#rescue-pic{grid-row:1/4}
+#rescue h2,#rescue p,#rescue .row{grid-column:2}
+#rescue .row{align-self:end}
+#rescue-text{min-height:3.9em}
+/* Everything in one piece, so nobody has to scroll. */
+#won,#rescue{padding-block:6px}
+#won .card{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding-block:10px}
+#won h2{margin:0;align-self:center;font-size:30px;text-wrap:balance}
+#won .result,#won .row{grid-column:1/-1}
+#won .row,#over .row{gap:8px}
+#won-costume{grid-area:1/2;gap:8px}
+/* A long name and a new costume share the top line. */
+#won h2:has(~#won-costume:not([hidden])){font-size:26px;line-height:.95}
+#game #won-costume p{max-width:6em;line-height:1}
+.facts{gap:6px}
+#game .facts .tally{font-size:34px}
+.facts .tally .pic{width:28px;height:28px}
+#sound .card{grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,520px)}
+#sound .head,#sound-result{grid-column:1/-1}
+#sound-result:empty{display:none}
+#game .facts .score,#game #won-total{font-size:26px;line-height:1}
+#game .facts p:not(.tally,.score){line-height:1.05}
+}
+@media(max-height:440px){
+.panel button{min-height:48px}
+#costumes p{display:none!important}
+#game #costumes .pets button{padding:4px;gap:2px}
+#won-costume .pic{width:44px;height:40px}
+#game #won-costume button{padding:2px 14px}
+#won .result{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.facts{grid-template-columns:auto minmax(0,1fr);gap:5px 18px;align-items:center}
+.facts p{grid-column:1/-1}
+.facts .tally{grid-column:1}
+.facts .score{grid-column:2}
+#won-pic{aspect-ratio:auto;height:calc(100vh - 224px);height:calc(100dvh - 224px);min-height:88px;max-height:190px}
+.finale #won-pic{height:calc(100vh - 168px);height:calc(100dvh - 168px)}
+.modes{gap:10px}
+.picks{gap:8px}
+#game #title{padding-top:max(8px,env(safe-area-inset-top,0px));padding-bottom:max(calc(var(--gap,0px) + 8px),env(safe-area-inset-bottom,0px))}
+#title-settings{width:48px;height:48px}
+#game #title #pad-note:not(:empty){display:block}
+}
+/* The smallest iPhone on its side and a closed iPhone Duo, so smaller names and pictures. */
+@media(max-width:700px) and (orientation:landscape){
+#game .pets button{font-size:18px}
+#game .pets .pic{width:52px;height:42px}
+#game .picks button,#game #won .row button,#game #over .row button{font-size:22px}
+}
+@media(max-height:340px){
+#sidekick p{display:none!important}
+#sidekick .card{padding-block:8px}
+#game #sidekick .pets button{padding:4px 2px;gap:1px;font-size:17px}
+#game #sidekick .pets .pic{height:36px}
+}
+/* Hints that are only in later levels light up their button too. */
+#game[data-cue=cloth] [data-act=wand]{border-color:#ffe08a}
+
+/* Web pages can be played with the phone upright, so the menus have to fit there too. */
+#game.tall #title{grid-template:auto auto/minmax(0,1fr) auto;align-content:start;padding-inline:max(14px,var(--l)) max(14px,var(--r))}
+.tall .picks{width:min(100%,420px);grid-template-columns:repeat(2,minmax(0,1fr))}
+.tall .picks button{grid-area:auto!important}
+.tall .picks [data-do=play],.tall .picks [data-do=choose]{grid-column:1/-1!important}
+#game.tall #hud{left:0}
+.tall .head{flex-wrap:wrap}
+.tall #lodge-again{order:1;width:100%}
+.tall .head h2{font-size:34px}
+#game.tall .pets{grid-template-columns:repeat(2,minmax(0,1fr))}
+#game.tall #won .result{grid-template-columns:minmax(0,1fr);gap:10px}
+.tall #won .card{gap:10px;padding:14px}
+.tall #won h2{font-size:32px}
+.tall #won-pic{aspect-ratio:auto;height:22vh}
+.tall .facts{grid-template-columns:auto minmax(0,1fr);gap:6px 18px;align-items:center}
+.tall .facts p{grid-column:1/-1}
+#game.tall .facts .tally{grid-column:1;font-size:36px}
+.tall .facts .score{grid-column:2}
+#game.tall #title{gap:8px;padding-block:8px}
+.tall .picks,#game.tall #won .row{gap:8px}
+#game.tall .picks button,#game.tall #won .row button{min-height:48px;padding-block:4px}
+#game.tall #won .row,#game.tall #over .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tall #won .row button,.tall #over .row button,.tall #won.finale .row button{grid-area:auto!important}
+.tall #won .row .main,.tall #over .row .main{grid-column:1/-1!important;order:-1}
+@media(max-width:360px){
+#game.tall .picks button{padding-inline:4px;font-size:24px;white-space:nowrap}
+#game.tall #title .picks .main{font-size:33px}
+#game.tall .facts .tally{font-size:30px;gap:8px}
+#game.tall .facts .score{font-size:26px;white-space:nowrap}
+}
+/* A phone on its side has little height left under the page's header. The app has no `main`. */
+@media(max-height:440px){
+.top{min-height:44px}
+.top a{padding:6px 0}
+main #game:not(:fullscreen){height:calc(100svh - 44px)}
+.frostbound-playing main #game:not(:fullscreen){height:auto}
+main #game:not(.tall) .picks{width:min(100%,640px)}
+main #game:not(.tall) .picks button{white-space:nowrap}
 }
