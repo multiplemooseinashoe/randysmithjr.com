@@ -1,7 +1,11 @@
 /* A box of old school flashcards: buff paper, cream card, navy ink, green and strawberry red.
    Card corners are 11px, buttons 9px, small printed things 3px. No gradients, no glows. */
 /* Both reading faces have a t with a straight stem, no curl at the foot. Any replacement needs one too. */
-:root{color-scheme:light;--paper:#f2ead9;--card:#fffdf6;--navy:#1c2d4a;--soft:#535a66;--green:#24523b;--red:#a63641;--amber:#c4851c;--rule:#cfc2a5;--edge:#bfb08f;--head:Fraunces,Georgia,serif;--ui:"DM Sans",system-ui,sans-serif;--read:Lexend,Futura,"Century Gothic",sans-serif;--track:0}
+@font-face{font-family:Jost;font-weight:600;font-display:block;src:url(fonts/jost-600-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Jost;font-weight:600;font-display:block;src:url(fonts/jost-600-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Lexend;font-weight:600;font-display:block;src:url(fonts/lexend-600-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Lexend;font-weight:600;font-display:block;src:url(fonts/lexend-600-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:light;--paper:#f2ead9;--card:#fffdf6;--navy:#1c2d4a;--soft:#535a66;--green:#24523b;--red:#a63641;--amber:#9a5f08;--rule:#cfc2a5;--edge:#bfb08f;--head:Fraunces,Georgia,serif;--ui:"DM Sans",system-ui,sans-serif;--read:Lexend,Futura,"Century Gothic",sans-serif;--track:0}
 [data-letters=book]{--read:Jost,Futura,"Century Gothic",sans-serif;--track:.03em}
 :is(#word,.words,.drawn,.fields .word,.tile,.order ol,tbody th){letter-spacing:var(--track)}
 *{box-sizing:border-box;min-width:0}
@@ -99,6 +103,12 @@ summary{cursor:pointer;color:var(--green);font-weight:700;min-height:48px;paddin
 output{font:650 1.35rem var(--head);width:1.9em;text-align:center}
 .stepper{display:inline-flex;align-items:center}
 .step{width:48px;padding:0;font-size:1.4rem}
+.settings>summary{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;list-style:none;padding:12px 0;border-top:1.5px solid var(--navy);border-bottom:1px solid var(--rule)}
+.settings>summary::-webkit-details-marker{display:none}
+.settings>summary b{font:650 1.25rem/1.2 var(--head);color:var(--navy)}
+.settings>summary span{grid-row:2;font-weight:500;font-size:.95rem;color:var(--soft)}
+.settings>summary::after{content:"Change";grid-area:1/2/3/3}
+.settings[open]>summary::after{content:"Done"}
 .set{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;min-height:62px;padding:6px 0;border-top:1px solid var(--rule);font-weight:700}
 .set:last-child{border-bottom:1px solid var(--rule)}
 .set small{display:block;font-weight:400;line-height:1.35}
@@ -166,12 +176,12 @@ tbody th{font:600 1.15rem/1.3 var(--read);white-space:nowrap}
 :fullscreen .fill .out{display:inline}
 .small{padding-inline:14px}
 .time{font-size:.9rem;font-weight:500;color:var(--soft);font-variant-numeric:tabular-nums;width:max-content}
-.time.late{background:#f8dc9c;color:#8c2430;font-weight:700;border-radius:3px;padding:0 6px;margin-left:-6px}
 .round{margin-right:auto;white-space:nowrap;line-height:1.3;font-weight:700;font-size:1.1rem}
 .candies{grid-area:candies;display:grid;grid-template-columns:repeat(var(--n),minmax(0,76px));gap:min(12px,2vw);justify-content:center}
 .card{grid-area:card;position:relative;background:var(--card);border-radius:11px;box-shadow:inset 0 0 0 1px var(--edge),0 2px 0 var(--edge),0 4px 0 -1px var(--card),0 5px 0 -1px var(--edge);margin-bottom:5px;display:grid;place-items:center;padding:24px 28px;overflow:hidden}
 .card::before,.card::after{content:"";position:absolute;inset:11px;border:1.5px solid var(--green);border-radius:4px;opacity:.55;pointer-events:none}
 .card::after{border-color:#d0606a;opacity:.3;transform:translate(1.5px,1.5px)}
+#word.waiting{visibility:hidden}
 #word{font:600 100px/1.5 var(--read);white-space:nowrap;width:max-content}
 .place{grid-area:place;text-align:center;color:var(--soft);font-weight:500;font-size:.95rem}
 .marks{display:flex;justify-content:center;gap:8px;margin-top:6px}
@@ -192,28 +202,20 @@ tbody th{font:600 1.15rem/1.3 var(--read);white-space:nowrap}
 
 /* The end of a pass */
 .part{display:grid}
+.card:has(.passed) #word{visibility:hidden}
 .part>*{grid-area:1/1}
-.part>.candy:last-child{clip-path:inset(0 calc(100% - var(--share)) 0 0);transition:clip-path .7s .15s ease-in-out}
-.passed{position:absolute;inset:16px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;justify-items:center;text-align:center;padding-bottom:10px;animation:appear .2s ease-out}
-.passed:not(:has(p)){grid-template-rows:minmax(0,1fr);padding:0}
+.part>.candy:last-child{clip-path:inset(calc(100% - var(--share)) 0 0 0);transition:clip-path .7s .15s ease-in-out}
+.passed{position:absolute;inset:16px;z-index:1;border-radius:4px;background:var(--card);font:inherit;filter:none!important;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;justify-items:center;text-align:center;padding-bottom:10px;animation:appear .2s ease-out}
+.passed:not(:has(.caption)){grid-template-rows:minmax(0,1fr);padding:0}
 .passed .part{width:100%;max-width:420px;height:100%;min-height:0;grid-template:minmax(0,1fr)/minmax(0,1fr);--under:var(--card)}
 .passed .candy{height:100%}
-.passed p{font:650 clamp(1.7rem,7vw,2.6rem)/1.12 var(--head)}
+.caption{font:650 clamp(1.7rem,7vw,2.6rem)/1.12 var(--head)}
 .card:has(.passed) #word{visibility:hidden}
-.deck{isolation:isolate;display:grid;place-items:center;width:100%;height:100%;min-height:0}
-.passed p{text-wrap:balance}
-.deck+p{font-size:clamp(1.4rem,6vw,2.4rem)}
-.deck i{grid-area:1/1;height:min(72%,210px);aspect-ratio:1.35;background:var(--green);border:5px solid var(--card);outline:1.5px solid var(--navy);border-radius:9px;box-shadow:inset 0 0 0 1.5px #cbd6b6}
-.deck i:nth-child(1){transform:rotate(-7deg)}
-.deck i:nth-child(2){transform:rotate(3deg)}
-.deck i:nth-child(3){transform:rotate(-1deg);animation:tuck .8s .35s ease-in-out both}
-.between .score{opacity:.4}
 .marks .last .tick{animation:check .45s ease-out both}
-.score{transition:opacity .2s}
+.score button{transition:opacity .2s}
+.score [aria-disabled]{opacity:.4;cursor:default}
 @keyframes appear{from{opacity:0}}
 @keyframes check{from{transform:scale(.4);opacity:0}55%{transform:scale(1.6)}}
-/* The top card slides out and goes to the bottom of the deck. */
-@keyframes tuck{0%{transform:rotate(-1deg);z-index:1}50%{transform:translateX(62%) rotate(9deg);z-index:1}51%{z-index:-1}100%{transform:rotate(-4deg);z-index:-1}}
 
 /* Reading mode: candies, one word, and buttons that keep to themselves */
 .plain{max-width:1000px;grid-template:"bar" auto "card" minmax(0,1fr) "score" auto "undo" auto/minmax(0,1fr)}
@@ -236,7 +238,7 @@ body:not(.stirred) .plain :is(.score,.undo,[data-do=pause]):not(:focus-visible,:
 .lid{animation:shut .35s 1.45s ease-in both}
 @keyframes drop{from{transform:translateY(-70px);opacity:0}30%{opacity:1}80%{transform:none}90%{transform:translateY(-4px)}}
 @keyframes shut{from{transform:translateY(-34px);opacity:0}40%{opacity:1}}
-@media(prefers-reduced-motion:reduce){.fresh,.jar *,.passed,.deck i,.marks .tick{animation:none!important}.part .candy{transition:none!important}.plain *{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.fresh,.jar *,.passed,.marks .tick{animation:none!important}.part .candy{transition:none!important}.plain *{transition:none!important}}
 
 @media(max-height:520px) and (orientation:landscape){
 .session{max-width:none;grid-template:"card bar" auto "card candies" auto "card place" 1fr "card score" auto "card undo" auto/minmax(0,1.5fr) minmax(258px,1fr);gap:8px 18px;padding:10px 16px}

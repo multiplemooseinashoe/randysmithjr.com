@@ -1,5 +1,5 @@
 import * as R from './rules.js';
-import { data, load, save, clear, failed, onOtherTab } from './store.js';
+import { data, load, save, clear, onOtherTab } from './store.js';
 
 const app = document.getElementById('app');
 const $ = (sel, root = app) => root.querySelector(sel);
@@ -7,7 +7,6 @@ const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const bagOf = (bagId) => data.bags.find((b) => b.id === bagId);
 
-const LATE_MS = 15 * 60 * 1000; // when the timer changes color
 const LOCK_MS = 400; // long enough to swallow a double tap, shorter than reading a word
 const SLEEP_MS = 5000; // a gap between ticks longer than this means the device was asleep
 const SAMPLE = { name: 'Sample bag', words: ['the', 'and', 'said', 'you', 'they', 'was', 'have', 'like', 'come', 'here'] };
@@ -25,8 +24,8 @@ const when = (ms) => new Date(ms).toLocaleString([], { month: 'short', day: 'num
 // Four candies, in turn when there are more rounds than that.
 const KINDS = 4;
 const candy = (i, on = true, extra = '') => `<svg class="candy ${on ? '' : 'empty'} ${extra}" viewBox="0 0 120 80" aria-hidden="true"><use href="#candy-${i % KINDS}"/></svg>`;
-// A candy with only part of it colored in, from the left.
-const shareStyle = (share) => `--share:${share ? 6 + share * 88 : 0}%`;
+// A candy with only part of it colored in, from the bottom up, so it never looks finished early.
+const shareStyle = (share) => `--share:${share ? 20 + share * 60 : 0}%`;
 const partCandy = (i, share) => `<span class="part" style="${shareStyle(share)}">${candy(i, false)}${candy(i)}</span>`;
 const candyRow = (s, count = R.candies(s)) => `<div class="candies" style="--n:${R.roundsOf(s)}" role="img" aria-label="${count} of ${R.roundsOf(s)} candies earned">${Array.from({ length: R.roundsOf(s) }, (_, i) => (i === count && s.phase === 'play' ? partCandy(i, R.candyShare(s)) : candy(i, i < count))).join('')}</div>`;
 
@@ -48,7 +47,18 @@ const mark = (good, i) => (good ? tick(i) : '<i class="dot"></i>');
 
 const PREFS = { shuffle: 'rounds', letters: 'school', reading: false };
 const prefs = () => ({ ...PREFS, ...data.prefs });
-const showLetters = () => { document.body.dataset.letters = prefs().letters; };
+const FACES = { school: 'Lexend', book: 'Jost' };
+const face = () => `600 1em ${FACES[prefs().letters] ?? FACES.school}`;
+// The reading faces ship with the page and load ahead of need: a stand-in font could bring back a curled t.
+const showLetters = () => { document.body.dataset.letters = prefs().letters; document.fonts?.load(face()).catch(() => {}); };
+const FACE_WAIT_MS = 3000;
+function awaitFace() {
+  if (!document.fonts || document.fonts.check(face())) return;
+  const word = $('#word');
+  word.classList.add('waiting');
+  Promise.race([document.fonts.load(face()), new Promise((done) => { setTimeout(done, FACE_WAIT_MS); })])
+    .catch(() => {}).then(() => { word.classList.remove('waiting'); fit(); });
+}
 
 /* Full screen. iPhone browsers don't offer it to web pages, so there the way in is
    the Home Screen: app.webmanifest makes the page open with no browser bars. */
@@ -113,6 +123,16 @@ function render() {
   if (s) return renderSession();
   shown = null;
   if (['setup', 'edit'].includes(view.name) && view.bagId && !bagOf(view.bagId) && !view.pool) view = { name: 'home' };
+  // Back can return to a bag's settings after its words have changed, so they're checked afresh.
+  if (view.name === 'setup' && bagOf(view.bagId)) {
+    const bag = bagOf(view.bagId);
+    if (R.bagReady(bag)) {
+      if (view.pool) { const has = new Set(bag.words); view = { ...view, pool: bag.words, picked: view.picked.filter((w) => has.has(w)) }; }
+    } else if (!view.pool) {
+      view = { name: 'edit', bagId: bag.id };
+      try { history.replaceState(view, ''); } catch { /* as in go */ }
+    }
+  }
   if (view.name === 'results' && !data.sessions.some((x) => x.id === view.id)) view = { name: 'history' };
   screens[view.name]();
   scrollTo(0, 0);
@@ -137,7 +157,7 @@ ${ready ? (last ? `<p class="hand">last read ${esc(dayName(last.startedAt))}</p>
 <div class="row"><button type="button" class="main" data-practice="${bag.id}" ${ready ? '' : 'disabled'} aria-label="Practice ${esc(bag.name)}">Practice</button><button type="button" class="soft" data-edit="${bag.id}" aria-label="Edit ${esc(bag.name)}">Edit</button><button type="button" class="text danger" data-delete="${bag.id}" aria-label="Delete ${esc(bag.name)}">Delete</button></div></li>`;
   }).join('');
   page(`<header class="lid-label"><h1 tabindex="-1">Snap Words</h1><div>${[0, 1, 2, 3].map((n) => candy(n)).join('')}</div></header>
-${bags ? `<ul class="bags">${bags}</ul>` : '<section class="note-block"><h2>Start with a bag of 10 words</h2><p>A child reads one word aloud and a grown-up taps once to score it. Every round ends with a candy.</p></section>'}
+${bags ? `<ul class="bags">${bags}</ul>` : '<section class="note-block"><h2>Start with a bag of 10 words</h2><p>For grown-ups helping a kindergartner with snap words, without the bags of cut-up paper. They read a word aloud, you tap once to score it, and every round ends with a candy.</p></section>'}
 <div class="row"><button type="button" class="${bags ? 'soft' : 'main'}" data-new>New bag</button>${bags ? '' : '<button type="button" class="soft" data-sample>Try a sample bag</button>'}${data.sessions.length ? '<button type="button" class="soft" data-history>Past results</button>' : ''}${fillButton()}</div>
 ${askHomeScreen ? '<section class="note-block"><h2>Full screen on iPhone</h2><p>In Safari, tap Share, then Add to Home Screen, and open Snap Words from its icon. That version keeps its own bags. Use Back up to bring over any you’ve made here.</p></section>' : ''}
 <footer><p>Saved in this browser, on this device only.</p><div><button type="button" class="text" data-backup>Back up</button>${data.bags.length || data.sessions.length ? '<button type="button" class="text danger" data-clear>Clear all data</button>' : ''}<a href="https://randysmithjr.com/">randysmithjr.com</a></div></footer>`);
@@ -273,6 +293,8 @@ function edit() {
 
 /* Choosing today's words */
 
+const SHUFFLE_SAYS = { rounds: 'Shuffle between rounds', passes: 'Shuffle between every pass', keep: 'Original order' };
+
 function setup() {
   const bag = bagOf(view.bagId);
   const pool = view.pool ?? bag.words;
@@ -284,20 +306,20 @@ function setup() {
   const amount = { rounds: R.ROUNDS, passes: R.PASSES, ...data.amount };
   const most = { rounds: R.MOST_ROUNDS, passes: R.MOST_PASSES };
   const pref = prefs();
-  const pickNote = view.picked ? `Tricky words are picked. Tap to change them.${view.gone ? ` ${view.gone} more ${view.gone === 1 ? 'isn’t' : 'aren’t'} in this bag now.` : ''}` : '';
+  const pickNote = view.picked ? `${view.why === 'missed' ? 'Missed' : 'Tricky'} words are picked. Tap to change them.${view.gone ? ` ${view.gone} more ${view.gone === 1 ? 'isn’t' : 'aren’t'} in this bag now.` : ''}` : '';
   const options = (name, list) => list.map(([v, text]) => `<option value="${v}" ${pref[name] === v ? 'selected' : ''}>${text}</option>`).join('');
 
   page(`<div class="top">${back()}${bag ? '<button type="button" class="text" data-edit>Edit bag</button>' : ''}</div><h1 tabindex="-1">${esc(bagName)}</h1>
 <fieldset class="modes"><legend class="sr">Today’s words</legend>${[['all', `All ${pool.length}`], ['pick', 'Pick words'], ['draw', 'Random selection']].map(([v, text]) => `<label><input type="radio" name="mode" value="${v}" ${v === mode ? 'checked' : ''}><span>${text}</span></label>`).join('')}</fieldset>
 <div id="choose"></div>
-<fieldset class="settings"><legend>Practice settings</legend>
+<details class="settings"><summary><b>Practice settings</b><span id="now"></span></summary>
 ${[['rounds', 'Rounds'], ['passes', 'Passes per round']].map(([k, text]) => `<div class="set" role="group" aria-label="${text}"><span>${text}</span><span class="stepper"><button type="button" class="soft step" data-amount="${k}" data-by="-1" aria-label="Fewer">−</button><output id="${k}" aria-live="polite"></output><button type="button" class="soft step" data-amount="${k}" data-by="1" aria-label="More">+</button></span></div>`).join('')}
 <label class="set" for="shuffle"><span>Shuffle</span><select id="shuffle">${options('shuffle', [['rounds', 'Between rounds'], ['passes', 'Between every pass'], ['keep', 'Keep original order']])}</select></label>
 <label class="set" for="limit"><span>Time limit, in minutes</span><input id="limit" type="number" inputmode="numeric" min="1" max="180" step="1" placeholder="Off" aria-describedby="limit-note"></label>
 <p class="danger" id="limit-note" role="status" hidden>Use a whole number from 1 to 180, or leave it blank.</p>
 <div class="set" role="radiogroup" aria-label="Letter shapes"><span>Letter shapes</span><span class="letters">${[['school', 'Handwriting a and g'], ['book', 'Book a and g']].map(([v, text]) => `<label title="${text}"><input type="radio" name="letters" value="${v}" aria-label="${text}" ${pref.letters === v ? 'checked' : ''}><span class="${v}" aria-hidden="true">a g</span></label>`).join('')}</span></div>
 <label class="set" for="reading"><span>Reading mode<small>Hides the timer and counts.<span class="laptop"> The buttons fade out too: G is Good, A is Again, U is Undo and Space pauses.</span></small></span><input id="reading" type="checkbox" ${pref.reading ? 'checked' : ''}></label>
-</fieldset>
+</details>
 <details class="order"><summary>Card order</summary><ol id="order"></ol></details>
 <div class="start"><p id="total" role="status"></p><button type="button" class="main large" data-begin>Start practice</button></div>`);
 
@@ -347,7 +369,10 @@ ${[['rounds', 'Rounds'], ['passes', 'Passes per round']].map(([k, text]) => `<di
     ready();
   }
   function ready() {
+    const { shuffle, reading } = prefs();
+    $('#now').textContent = [plural(amount.rounds, 'round'), plural(amount.passes, 'pass', 'passes'), SHUFFLE_SAYS[shuffle], limit.value && limitOk() && `${limit.value} min limit`, reading && 'Reading mode'].filter(Boolean).join(' · ');
     $('#limit-note').hidden = limitOk();
+    if (!limitOk()) $('.settings').open = true;
     $('[data-begin]').disabled = !chosen().length || !limitOk();
   }
   function setMode(next) {
@@ -355,7 +380,7 @@ ${[['rounds', 'Rounds'], ['passes', 'Passes per round']].map(([k, text]) => `<di
     if (mode === 'draw') drawn = R.draw(pool, count);
     choose();
   }
-  const setPref = (name, value) => { data.prefs = { ...prefs(), [name]: value }; save('prefs'); showLetters(); };
+  const setPref = (name, value) => { data.prefs = { ...prefs(), [name]: value }; save('prefs'); showLetters(); ready(); };
 
   on('[name=mode]', (el) => setMode(el.value), 'change');
   on('[data-amount]', (b) => { amount[b.dataset.amount] += Number(b.dataset.by); preview(); });
@@ -365,6 +390,9 @@ ${[['rounds', 'Rounds'], ['passes', 'Passes per round']].map(([k, text]) => `<di
   limit.addEventListener('input', ready);
   on('[data-edit]', () => go('edit', { bagId: bag.id }));
   on('[data-begin]', () => {
+    // The bag may have been changed in another tab since this screen was drawn.
+    const now = bagOf(view.bagId);
+    if (bag && (!now || (!view.pool && now.words.join('\n') !== pool.join('\n')))) { render(); return; }
     data.current = R.startSession({ bagId: view.bagId, bagName, bagWords: pool, words: chosen(), limitMinutes: Number(limit.value) || null, shuffle: prefs().shuffle, ...amount });
     data.amount = amount;
     save('current', 'amount');
@@ -387,9 +415,18 @@ const lock = () => { lockedUntil = performance.now() + LOCK_MS; };
 const TAB = Math.random().toString(36).slice(2);
 const keep = () => { lastSave = performance.now(); data.current.tab = TAB; save('current'); };
 
+// A press only scores the card it began on, so one that started before the card came up doesn't count.
+let dealt = 0; // goes up with every card shown
+let pressed = null; // what it was when the current press began
+addEventListener('pointerdown', () => { pressed = dealt; }, true);
+addEventListener('pointercancel', () => { pressed = null; }, true);
+addEventListener('click', () => { pressed = null; });
+
 // Every session button and key comes through here, so one tap can never count twice.
-function act(fn, scoring = false) {
-  if (performance.now() < lockedUntil || box.open || (scoring && between)) return;
+const KEY = 'key';
+const PRESS = 'press';
+function act(fn, scoring = null) {
+  if (performance.now() < lockedUntil || box.open || (scoring && between) || (scoring === PRESS && pressed !== null && pressed !== dealt)) return;
   clock();
   endBetween();
   if (!fn(data.current)) { renderSession(); return; }
@@ -399,8 +436,8 @@ function act(fn, scoring = false) {
   renderSession();
 }
 const actions = {
-  good: () => act((s) => R.score(s, true), true),
-  missed: () => act((s) => R.score(s, false), true),
+  good: (by = PRESS) => act((s) => R.score(s, true), by),
+  missed: (by = PRESS) => act((s) => R.score(s, false), by),
   undo: () => act(R.undo),
   pause: () => act(R.pause),
   resume: () => act(R.resume),
@@ -416,9 +453,11 @@ const actions = {
 
 function close() {
   const s = R.finish(data.current);
-  data.sessions.push(s);
+  const at = data.sessions.findIndex((x) => x.id === s.id);
+  if (at < 0) data.sessions.push(s); else data.sessions[at] = s;
   data.current = null;
-  save('sessions', 'current');
+  // Until the results are safely stored, the finished session stays in storage as the copy.
+  if (save('sessions')) save('current');
   go('results', { id: s.id }, true);
 }
 
@@ -441,7 +480,6 @@ function showTime(s) {
   if (!el) return;
   const text = clockFace(s.activeMs);
   if (el.textContent !== text) el.textContent = text;
-  el.classList.toggle('late', s.activeMs >= LATE_MS);
 }
 
 function leaveTab() {
@@ -454,33 +492,44 @@ function leaveTab() {
 document.addEventListener('visibilitychange', () => { if (document.hidden) leaveTab(); });
 addEventListener('pagehide', leaveTab);
 
-/* The end of a pass, in three beats: the last box gets its check while the word stays up, the
-   round's candy colors in a little more, and the deck is turned over for the next pass. Then the
-   first word comes up by itself. Tapping the card skips ahead. Scoring waits and the clock stops,
-   but Undo and Pause work. The last pass of a round goes to the candy break instead. */
+/* The end of a pass: the last box gets its check while the word stays up, then the round's candy
+   colors in a little more. Then the first word comes up by itself, or sooner with a tap on the card.
+   Scoring waits and the clock stops, but Undo and Pause work. The last pass of a round goes to the
+   candy break instead. */
 
-const HOLD_MS = 1100;
-const CANDY_MS = 1600;
-const DECK_MS = 1900;
-const NAMES = ['peppermint', 'lime chew', 'blueberry chew', 'strawberry twist'];
+const HOLD_MS = 700;
+const CANDY_MS = 1300;
 let between = 0;
 
+const COUNT = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+function setScoring(ready) {
+  app.querySelectorAll('.score button').forEach((el) => { if (ready) el.removeAttribute('aria-disabled'); else el.setAttribute('aria-disabled', 'true'); });
+}
 function startBetween(s) {
-  const share = R.candyShare(s);
-  const done = Math.round(share * R.passesOf(s));
   $('.session').classList.add('between');
   $('.marks > i:last-child')?.classList.add('on', 'last');
-  between = setTimeout(() => {
-    $('#card').insertAdjacentHTML('beforeend', `<div class="passed" role="status">${partCandy(R.candies(s), (done - 1) / R.passesOf(s))}${prefs().reading ? '' : `<p>Pass ${done} done!</p>`}</div>`);
-    $('.passed').getBoundingClientRect(); // so the coloring starts from where the last pass left it
-    for (const el of app.querySelectorAll('.part')) el.style = shareStyle(share);
-    between = setTimeout(() => {
-      const say = done === R.passesOf(s) - 1 ? `Last time through wins the ${NAMES[R.candies(s) % KINDS]}!`
-        : s.shuffle === 'passes' && s.words.length > 1 ? 'Shuffle the deck!' : 'Back to the top of the deck!';
-      $('.passed').innerHTML = `<div class="deck" aria-hidden="true"><i></i><i></i><i></i></div><p>${say}</p>`;
-      between = setTimeout(renderSession, DECK_MS);
-    }, CANDY_MS);
-  }, HOLD_MS);
+  $('[data-do=undo]').disabled = false;
+  setScoring(false);
+  $('#said').textContent = `Pass ${COUNT[Math.round(R.candyShare(s) * R.passesOf(s))]} complete.`;
+  between = setTimeout(() => showCandy(s), HOLD_MS);
+}
+function showCandy(s) {
+  const share = R.candyShare(s);
+  const done = Math.round(share * R.passesOf(s));
+  $('#card').insertAdjacentHTML('beforeend', `<button type="button" class="passed" aria-label="Go on to the next word">${partCandy(R.candies(s), (done - 1) / R.passesOf(s))}${prefs().reading ? '' : `<span class="caption">Pass ${done} done!</span>`}</button>`);
+  $('.passed').addEventListener('click', nextPass);
+  $('.passed').getBoundingClientRect(); // so the coloring starts from where the last pass left it
+  for (const el of app.querySelectorAll('.part')) el.style = shareStyle(share);
+  between = setTimeout(nextPass, CANDY_MS);
+}
+// The one way on from here, whether by itself or by a tap. The clock starts from this moment, and
+// the same short lock as after any score keeps a stray tap off a word nobody has read yet.
+function nextPass() {
+  endBetween();
+  if (!data.current) return;
+  lastTick = performance.now();
+  lock();
+  renderSession();
 }
 function endBetween() {
   if (!between) return;
@@ -488,6 +537,8 @@ function endBetween() {
   between = 0;
   $('.passed')?.remove();
   $('.session')?.classList.remove('between');
+  setScoring(true);
+  if ($('#said')) $('#said').textContent = '';
 }
 
 function renderSession() {
@@ -513,14 +564,14 @@ function cardScreen(s) {
   const plain = prefs().reading;
   const pause = '<button type="button" class="soft small" data-do="pause">Pause</button>';
   app.innerHTML = `<div class="session ${plain ? 'plain' : ''}"><h1 class="sr">Practice</h1>${plain ? `<header class="bar">${candyRow(s)}${pause}</header>` : bar(s, R.card(s).round + 1, pause) + candyRow(s)}
-<div class="card" id="card"><p id="word" aria-live="assertive"></p></div>
+<div class="card" id="card"><p id="word"></p></div><p id="said" class="sr" role="status"></p>
 ${plain ? '' : `<div class="place"><p id="place"></p><div class="marks" aria-hidden="true">${s.words.map((_, i) => `<i class="tickbox">${tick(i)}</i>`).join('')}</div></div>`}
 <div class="score"><button type="button" class="again" data-do="missed">Again</button><button type="button" class="good" data-do="good">Good</button></div>
 <button type="button" class="text undo" data-do="undo">Undo last word</button></div>`;
-  $('#card').addEventListener('click', () => { if ($('.passed')) { renderSession(); lock(); } });
   sizer.disconnect();
   sizer.observe($('#card'));
   if (plain) stir();
+  awaitFace();
 }
 
 // In reading mode on a laptop the buttons fade away, and come back while the mouse is moving.
@@ -535,6 +586,7 @@ document.addEventListener('pointermove', (e) => { if (data.current && e.pointerT
 function deal(s) {
   const c = R.card(s);
   const word = $('#word');
+  dealt += 1;
   word.textContent = c.text;
   if ($('#place')) {
     $('#place').textContent = `Pass ${c.pass + 1} of ${R.passesOf(s)} · Word ${c.place + 1} of ${s.words.length}`;
@@ -591,7 +643,7 @@ document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const does = KEYS[e.key.toLowerCase()];
   const paused = showing('pause');
-  if (does && $(`[data-do=${does}]`)) { e.preventDefault(); actions[does](); }
+  if (does && $(`[data-do=${does}]`)) { e.preventDefault(); actions[does](KEY); }
   // Space pauses even when Good still has focus from a click. While paused, it works a focused button as usual.
   if (e.key === ' ' && (showing('card') || (paused && !e.target.closest?.('button')))) { e.preventDefault(); swallow = true; actions[paused ? 'resume' : 'pause'](); }
 });
@@ -602,7 +654,7 @@ document.addEventListener('keyup', (e) => { if (e.key === ' ' && swallow) { e.pr
 /* Results */
 
 const practice = (bagId, bagName, choice) => go('setup', { bagId, bagName, ...choice });
-const trickyButton = (choice, attrs = '') => (choice.picked.length ? `<button type="button" class="main" data-tricky ${attrs}>Practice tricky words</button>` : '');
+const againButton = (choice, text, attrs = '') => (choice.picked.length ? `<button type="button" class="main" data-again ${attrs}>${text}</button>` : '');
 
 function results() {
   const s = data.sessions.find((x) => x.id === view.id);
@@ -613,13 +665,13 @@ function results() {
   page(`${back()}<div><h1 tabindex="-1">${esc(s.bagName)}</h1><p class="hand">${esc(dayName(s.startedAt))}</p></div>
 ${R.isPartial(s) ? `<p>Finished early, with ${s.scores.length} of ${R.planned(s)} reads scored.</p>` : ''}
 <div class="scroll"><table class="record"><thead><tr><th scope="col">Word</th>${total.rounds.map((_, i) => `<th scope="col"><abbr title="Round ${i + 1}">R${i + 1}</abbr></th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.word)}</th>${r.rounds.map(cell).join('')}</tr>`).join('')}</tbody></table></div>
-<div class="row">${trickyButton(choice)}<button type="button" class="soft" data-history>Past results</button></div>
+<div class="row">${againButton(choice, 'Practice missed words')}<button type="button" class="soft" data-history>Past results</button></div>
 <section class="numbers"><h2>By the numbers</h2>
 <p>${total.tries ? `${total.good} of ${plural(total.tries, 'read')} good (${R.accuracy(total.good, total.tries)}), and ${firsts.good} of ${plural(firsts.tries, 'word')} right on the first attempt. ` : ''}${plural(R.candies(s), 'candy', 'candies')} in ${duration(s.activeMs)}.</p>
 <table><thead><tr><th scope="col">Word</th><th scope="col">First attempt</th><th scope="col">Overall</th><th scope="col">Last round</th></tr></thead><tbody>${R.byTrouble(rows).map((r) => `<tr><th scope="row">${esc(r.word)}</th><td>${r.tries ? (r.first ? 'Good' : '<span class="miss">Missed</span>') : '–'}</td><td>${R.accuracy(r.good, r.tries)}</td><td>${r.last ? `${r.last.good}/${r.last.tries}` : '–'}</td></tr>`).join('')}</tbody></table></section>`);
   wireHome();
   on('[data-history]', () => go('history'));
-  on('[data-tricky]', () => practice(s.bagId, s.bagName, choice));
+  on('[data-again]', () => practice(s.bagId, s.bagName, { ...choice, why: 'missed' }));
 }
 
 /* Past results */
@@ -662,13 +714,13 @@ ${[...groups].map(([bagId, list]) => {
     const name = bag?.name ?? list[0].bagName;
     const items = list.map((s) => item(s, name));
     return `<section class="past"><h2>${esc(name)}${bag ? '' : ' <small>(deleted bag)</small>'}</h2>${progress(list, bag)}
-<div class="row">${trickyButton(choices.get(bagId), `data-bag="${bagId}" aria-label="Practice tricky words from ${esc(name)}"`)}</div>
+<div class="row">${againButton(choices.get(bagId), 'Practice tricky words', `data-bag="${bagId}" aria-label="Practice tricky words from ${esc(name)}"`)}</div>
 <ul>${items.slice(0, SHORT).join('')}</ul>${items.length > SHORT ? `<details><summary>${plural(items.length - SHORT, 'earlier session')}</summary><ul>${items.slice(SHORT).join('')}</ul></details>` : ''}</section>`;
   }).join('')}
-<p class="quiet">Clearing this browser’s data erases these, and Safari may do it after a week or so of not opening the page. <button type="button" class="link" data-backup>Back up</button> to keep a copy.</p>`);
+<p class="quiet">Clearing this browser’s data erases these${fromHomeScreen ? '' : ', and Safari may do it after a week or so of not opening the page'}. <button type="button" class="link" data-backup>Back up</button> to keep a copy.</p>`);
   wireHome();
   on('[data-backup]', () => go('backup'));
-  on('[data-tricky]', (el) => practice(el.dataset.bag, groups.get(el.dataset.bag)[0].bagName, choices.get(el.dataset.bag)));
+  on('[data-again]', (el) => practice(el.dataset.bag, groups.get(el.dataset.bag)[0].bagName, choices.get(el.dataset.bag)));
   on('[data-open]', (el) => go('results', { id: el.dataset.open }));
   on('[data-delete]', (el) => ask({ title: 'Delete these results?', text: 'This session will be gone from your history for good.', yes: 'Delete results' }, () => {
     data.sessions = data.sessions.filter((s) => s.id !== el.dataset.delete);
@@ -693,8 +745,14 @@ function backup() {
     const got = R.unpack(text);
     if (!got) { $('#added').textContent = 'That isn’t a Snap Words backup, so nothing changed.'; return; }
     const { bags, sessions, added } = R.merge(data, got);
+    const before = { bags: data.bags, sessions: data.sessions };
     Object.assign(data, { bags, sessions });
-    save('bags', 'sessions');
+    if (!save('bags', 'sessions')) {
+      Object.assign(data, before);
+      save('bags', 'sessions');
+      $('#added').textContent = 'This browser couldn’t save that, so nothing was added. Keep the backup.';
+      return;
+    }
     const already = got.bags.length + got.sessions.length - added.bags - added.sessions;
     backup();
     $('#added').textContent = [`Added ${plural(added.bags, 'bag')} and ${plural(added.sessions, 'past result')}.`, already && `${already} already here.`, got.skipped && `${got.skipped} couldn’t be read.`].filter(Boolean).join(' ');
@@ -746,8 +804,8 @@ onOtherTab(() => {
 });
 
 load();
-if (failed) save();
-document.getElementById('store-note').hidden = !failed;
+// Its results were saved, but the browser closed before it was cleared away.
+if (data.current && data.sessions.some((s) => s.id === data.current.id)) { data.current = null; save('current'); }
 if (data.current) R.pause(data.current);
 if (data.draft) view = data.draft.bagId ? { name: 'edit', bagId: data.draft.bagId } : { name: 'edit' };
 try { history.replaceState(view, ''); } catch { /* as above */ }
