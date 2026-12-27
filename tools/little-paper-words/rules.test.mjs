@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as R from '../../little-paper-words/rules.js';
 
 const TEN = ['snow', 'mitten', 'sled', 'ice', 'cold', 'hat', 'scarf', 'boots', 'cocoa', 'frost'];
-const start = (words, more) => R.startSession({ bagId: 'b', bagName: 'Winter words', bagWords: TEN, words, ...more });
+const start = (words, more) => R.startSession({ bagId: 'b', bagName: 'Winter words', bagWords: TEN, words, rounds: 4, passes: 3, ...more });
 const read = (s, n, good = true) => { while (n--) { if (s.phase === 'break') R.startRound(s); assert.ok(R.score(s, good)); } };
 
 test('a full bag awards candies on reads 30, 60, 90 and 120, even when every word is missed', () => {
@@ -96,4 +96,120 @@ test('rounds and reads can change per session, and older results keep the ones t
   assert.deepEqual([s.phase, R.candies(s), R.isPartial(s), R.results(s).rows[0].rounds], ['done', 2, false, Array(2).fill({ good: 5, tries: 5, marks: [1, 1, 1, 1, 1] })]);
   const old = start(['ice']); read(old, 12); delete old.rounds; delete old.passes;
   assert.deepEqual([R.planned(old), R.isPartial(old), R.candies(old), R.results(old).total.rounds.length], [12, false, 4, 4]);
+});
+
+/* Mixing bags */
+
+const bagOfTen = (n) => ({ id: `bag${n}`, name: `Bag ${n}`, words: Array.from({ length: 10 }, (_, i) => `w${n}x${i}`) });
+const BAGS = Array.from({ length: 10 }, (_, n) => bagOfTen(n));
+const mixOf = (bags, words, more) => { const all = R.mixWords(bags); return R.startSession({ bagId: R.MIX, bagName: 'Mixed bags', bagWords: all, words: words ?? all, rounds: 1, passes: 1, ...more }); };
+
+test('ten bags mix into 100 words, each read once for one candy, and the result survives a backup', () => {
+  const s = mixOf(BAGS);
+  assert.equal(R.planned(s), 100);
+  const seen = new Set();
+  while (s.phase === 'play') { seen.add(R.card(s).text); R.score(s, R.card(s).text !== 'w3x4'); }
+  assert.deepEqual([seen.size, R.candies(s), R.results(s).missed], [100, 1, ['w3x4']]);
+  R.finish(s);
+  const got = R.unpack(R.pack({ bags: BAGS, sessions: [s] }));
+  assert.deepEqual([got.skipped, got.bags.length, got.sessions[0].words.length, got.sessions[0].scores.length], [0, 10, 100, 100]);
+  assert.deepEqual(R.missedSelection(s, undefined, BAGS), { bags: ['bag3'], picked: ['w3x4'], extra: [], gone: 0 });
+  assert.equal(R.missedSelection(s, undefined, BAGS.slice(0, 2)).gone, 1);
+});
+
+test('a word in two bags comes up once in a mix, whatever its case', () => {
+  const twin = { ...BAGS[1], words: ['W0X0', ...BAGS[1].words.slice(1)] };
+  const words = R.mixWords([BAGS[0], twin]);
+  assert.equal(words.length, 19);
+  assert.ok(words.includes('w0x0') && !words.includes('W0X0'));
+});
+
+test('mixed reads count for the bag each word is in, and never show up as another bag\'s words', () => {
+  const [a, b, c] = BAGS;
+  const mix = mixOf([a, b]); read(mix, 20, false); R.finish(mix);
+  const own = R.startSession({ bagId: a.id, bagName: a.name, bagWords: a.words, words: [...a.words, b.words[0]], rounds: 1, passes: 1 });
+  read(own, 11, false); R.finish(own);
+  assert.deepEqual(R.addedWords(own), [b.words[0]]);
+  const all = [mix, own];
+  assert.deepEqual([a, b, c].map((x) => R.sessionsWith(x, all).length), [2, 2, 0]);
+  assert.ok(R.trickyWords(R.sessionsWith(b, all), b).every((w) => b.words.includes(w)));
+  // Gone, the bag still has its own words and not the added one.
+  assert.deepEqual([...R.bagKeys([own], undefined)], a.words);
+  assert.equal(R.trickySelection([own], undefined).gone, 0);
+});
+
+test('missed words added from other bags come back as extra words', () => {
+  const [a, b] = BAGS;
+  const s = R.startSession({ bagId: a.id, bagName: a.name, bagWords: a.words, words: [a.words[2], b.words[5]], rounds: 1, passes: 1 });
+  read(s, 2, false);
+  const got = R.missedSelection(s, a, BAGS);
+  assert.deepEqual([got.picked, got.extra, got.gone], [[a.words[2]], [b.words[5]], 0]);
+});
+
+test('counts of words step by ones to ten, then by fives, and stop at the ends', () => {
+  assert.deepEqual([[4, 1, 10], [10, 1, 100], [23, 1, 100], [95, 1, 97], [97, -1, 97], [15, -1, 97], [10, -1, 97], [0, -1, 9]].map((x) => R.stepCount(...x)), [5, 15, 25, 97, 95, 10, 9, 0]);
+});
+
+test('a miss only starts the pass over when that is turned on', () => {
+  const s = start(TEN);
+  read(s, 3); R.score(s, false);
+  assert.deepEqual([s.startOver, s.scores.length, R.card(s).place, R.startedOver(s)], [false, 4, 4, false]);
+});
+
+test('starting over goes back to the first word of the same pass, and earlier passes stay done', () => {
+  const s = start(TEN.slice(0, 3), { startOver: true });
+  read(s, 3); assert.ok(R.passDone(s));
+  read(s, 2); R.score(s, false);
+  assert.deepEqual([R.card(s).round, R.card(s).pass, R.card(s).place, R.card(s).text], [0, 1, 0, 'snow']);
+  assert.ok(R.startedOver(s)); assert.equal(R.passDone(s), false);
+  R.score(s, false); assert.equal(R.passDone(s), false);
+  read(s, 6); assert.equal(s.phase, 'break'); assert.equal(R.candies(s), 1);
+  R.startRound(s); R.score(s, false);
+  assert.deepEqual([s.phase, R.card(s).round, R.card(s).place, R.candies(s)], ['play', 1, 0, 1]);
+  read(s, 27); assert.equal(s.phase, 'done'); assert.equal(R.isPartial(s), false);
+});
+
+test('undo steps back through every start over, for each shuffle', () => {
+  for (const shuffle of R.SHUFFLES) for (const n of [1, 2, 10]) for (let k = 0; k < 20; k++) {
+    const s = start(TEN.slice(0, n), { startOver: true, rounds: 2, passes: 2, shuffle });
+    const spot = () => JSON.stringify([s.phase, s.scores, s.redone]);
+    const before = [];
+    for (let i = 0; i < 80 && s.phase !== 'done'; i++) {
+      if (s.phase === 'break') R.startRound(s);
+      before.push(spot());
+      R.score(s, Math.random() < 0.8);
+    }
+    while (before.length) { assert.ok(R.undo(s)); assert.equal(spot(), before.pop()); }
+    assert.equal(R.canUndo(s), false); assert.equal(R.undo(s), false);
+  }
+});
+
+test('reads from a pass that was started over count in the results and survive a backup', () => {
+  const s = start(['snow', 'ice'], { startOver: true, rounds: 1, passes: 2 });
+  R.score(s, false); R.score(s, true); R.score(s, false); // then two clean passes
+  read(s, 4); R.finish(s);
+  const { rows, total, firsts, missed } = R.results(s);
+  assert.deepEqual([total.good, total.tries, firsts.good], [5, 7, 0]);
+  assert.deepEqual(rows.map((r) => [r.good, r.tries, r.first, r.rounds[0].marks]), [[3, 4, 0, [0, 1]], [2, 3, 0, [0, 1]]]);
+  assert.deepEqual(missed, ['ice', 'snow']);
+  const pack = (x) => R.unpack(R.pack({ bags: [], sessions: [x], amount: null }));
+  assert.deepEqual(R.results(pack(s).sessions[0]), R.results(s));
+  assert.equal(pack({ ...s, redone: [[[0, 0, 9, 0]]] }).skipped, 1);
+  const old = start(['ice']); read(old, 12); delete old.redone; delete old.startOver;
+  assert.deepEqual([pack(old).sessions[0].redone, R.results(old).total.tries], [[], 12]);
+});
+
+test('a session stopped before any pass was finished still shows up by day', () => {
+  const s = start(['snow', 'ice'], { startOver: true }); R.score(s, false); R.finish(s);
+  assert.equal(R.byDay([s]).days.length, 1);
+  assert.deepEqual(R.trickyWords([s], null), ['snow']);
+});
+
+test('practice starts from 2 rounds of 3 passes, and results from before that could change keep their 4', () => {
+  const s = R.startSession({ bagId: 'b', bagName: 'Winter words', bagWords: TEN, words: TEN });
+  assert.deepEqual([R.roundsOf(s), R.passesOf(s), R.planned(s)], [2, 3, 60]);
+  const old = start(TEN); read(old, 120); R.finish(old);
+  for (const key of ['rounds', 'passes', 'startOver', 'redone']) delete old[key];
+  const [back] = R.unpack(R.pack({ bags: [], sessions: [old] })).sessions;
+  for (const x of [old, back]) assert.deepEqual([R.roundsOf(x), R.passesOf(x), R.candies(x), R.isPartial(x)], [4, 3, 4, false]);
 });
