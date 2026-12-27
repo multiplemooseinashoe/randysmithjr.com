@@ -1,4 +1,4 @@
-// Everything that depends on where Snap Words is running. This is the web version. The iPhone app
+// Everything that depends on where Little Paper Words is running. This is the web version. The iPhone app
 // swaps in its own file with the same exports, so nothing else here knows which one it's in.
 
 const PREFIX = 'snap-words:v1:';

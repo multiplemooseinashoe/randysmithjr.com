@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as R from '../../snap-words/rules.js';
+import * as R from '../../little-paper-words/rules.js';
 
 const TEN = ['snow', 'mitten', 'sled', 'ice', 'cold', 'hat', 'scarf', 'boots', 'cocoa', 'frost'];
 const start = (words, more) => R.startSession({ bagId: 'b', bagName: 'Winter words', bagWords: TEN, words, ...more });

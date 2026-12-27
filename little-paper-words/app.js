@@ -154,10 +154,10 @@ function home() {
 ${ready ? (last ? `<p class="hand">last read ${esc(dayName(last.startedAt))}</p>` : '') : `<p class="quiet">${count} of 10 different words. Add the rest to practice.</p>`}
 <div class="row"><button type="button" class="main" data-practice="${bag.id}" ${ready ? '' : 'disabled'} aria-label="Practice ${esc(bag.name)}">Practice</button><button type="button" class="soft" data-edit="${bag.id}" aria-label="Edit ${esc(bag.name)}">Edit</button><button type="button" class="text danger" data-delete="${bag.id}" aria-label="Delete ${esc(bag.name)}">Delete</button></div></li>`;
   }).join('');
-  page(`<header class="lid-label"><h1 tabindex="-1">Snap Words</h1><div>${[0, 1, 2, 3].map((n) => candy(n)).join('')}</div></header>
-${bags ? `<ul class="bags">${bags}</ul>` : '<section class="note-block"><h2>Start with a bag of 10 words</h2><p>For grown-ups helping a kindergartner with snap words, without the bags of cut-up paper. They read a word aloud, you tap once to score it, and every round ends with a candy.</p></section>'}
+  page(`<header class="lid-label"><h1 tabindex="-1">Little Paper Words</h1><div>${[0, 1, 2, 3].map((n) => candy(n)).join('')}</div></header>
+${bags ? `<ul class="bags">${bags}</ul>` : '<section class="note-block"><h2>Start with a bag of 10 words</h2><p>For grown-ups helping a kindergartner with sight words, without the bags of cut-up paper. They read a word aloud, you tap once to score it, and every round ends with a candy.</p></section>'}
 <div class="row"><button type="button" class="${bags ? 'soft' : 'main'}" data-new>New bag</button>${bags ? '' : '<button type="button" class="soft" data-sample>Try a sample bag</button>'}${data.sessions.length ? '<button type="button" class="soft" data-history>Past results</button>' : ''}${fillButton()}</div>
-${here.askHomeScreen ? '<section class="note-block"><h2>Full screen on iPhone</h2><p>In Safari, tap Share, then Add to Home Screen, and open Snap Words from its icon. That version keeps its own bags. Use Back up to bring over any you’ve made here.</p></section>' : ''}
+${here.askHomeScreen ? '<section class="note-block"><h2>Full screen on iPhone</h2><p>In Safari, tap Share, then Add to Home Screen, and open Little Paper Words from its icon. That version keeps its own bags. Use Back up to bring over any you’ve made here.</p></section>' : ''}
 <footer><p>${here.SAYS.savedHere}</p><div><button type="button" class="text" data-backup>Back up</button>${data.bags.length || data.sessions.length ? '<button type="button" class="text danger" data-clear>Clear all data</button>' : ''}${here.footerLink}</div></footer>`);
   on('[data-backup]', () => go('backup'));
   on('[data-clear]', () => ask({
@@ -764,7 +764,7 @@ function backup() {
   const saved = (text) => { if ($('#saved')) $('#saved').textContent = text; };
   const bring = async (text) => {
     const got = R.unpack(text);
-    if (!got) { $('#added').textContent = 'That isn’t a Snap Words backup, so nothing changed.'; return; }
+    if (!got) { $('#added').textContent = 'That isn’t a Little Paper Words backup, so nothing changed.'; return; }
     const { bags, sessions, added } = R.merge(data, got);
     const before = { bags: data.bags, sessions: data.sessions };
     Object.assign(data, { bags, sessions });
@@ -780,7 +780,7 @@ function backup() {
   };
   on('[data-export]', async () => {
     const d = new Date();
-    const name = `snap-words-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+    const name = `little-paper-words-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
     saved(await here.saveFile(name, R.pack(data)));
   });
   on('[data-copy]', async () => {

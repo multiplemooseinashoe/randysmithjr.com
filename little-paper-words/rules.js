@@ -1,4 +1,4 @@
-// The rules of a Snap Words session. Nothing here touches the page or the browser's storage.
+// The rules of a Little Paper Words session. Nothing here touches the page or the browser's storage.
 
 export const BAG_SIZE = 10;
 // What a session starts from, and the most it can be set to.
@@ -277,6 +277,8 @@ export function trickySelection(sessions, bag) {
 }
 
 /* Backups
+   The app was called Snap Words at first. Backups, and the names things are saved under, keep
+   snap-words, so nothing anyone has saved is lost.
    A backup is read as untrusted: only known fields are copied, each one checked. */
 
 export const pack = ({ bags, sessions, amount }, now = Date.now()) => JSON.stringify({ app: 'snap-words', version: 1, savedAt: now, bags, sessions, amount });
@@ -315,7 +317,7 @@ function readSession(s) {
   };
 }
 
-// Returns null if the text isn't a Snap Words backup. skipped counts entries that didn't check out.
+// Returns null if the text isn't a Little Paper Words backup. skipped counts entries that didn't check out.
 export function unpack(text) {
   let raw;
   try { raw = JSON.parse(text); } catch { return null; }

@@ -1,4 +1,4 @@
-// Everything Snap Words remembers, on this device only. platform.js says where: in a browser
+// Everything Little Paper Words remembers, on this device only. platform.js says where: in a browser
 // it's localStorage, under these names.
 //   snap-words:v1:bags      saved bags
 //   snap-words:v1:sessions  finished sessions, oldest first
