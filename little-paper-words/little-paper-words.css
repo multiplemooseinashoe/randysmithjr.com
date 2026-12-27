@@ -58,7 +58,7 @@ button:disabled{opacity:.42;cursor:default}
 .page{max-width:720px;margin:auto;padding:22px 20px 40px;display:grid;gap:20px}
 .page>nav,.top{margin:-8px 0 -12px -10px}
 .top{display:flex;justify-content:space-between;margin-right:-10px}
-nav .text::before{content:"‹ "}
+nav .text::before{content:"‹ ";content:"‹ "/""}
 .lid-label{background:var(--green);color:var(--card);border-radius:11px;padding:26px 24px 20px;position:relative;text-align:center;display:grid;gap:12px;justify-items:center;--under:var(--card)}
 .lid-label::before{content:"";position:absolute;inset:8px;border:1.5px solid #cbd6b6;border-radius:5px;pointer-events:none}
 .lid-label h1{font-size:clamp(2.7rem,12vw,4.2rem);line-height:1}
