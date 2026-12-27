@@ -104,14 +104,17 @@ export const draw = (words, count, random) => shuffle(words, random).slice(0, co
            round repeats, or every pass in turn when each has its own order
    scores  one [round, pass, word, good] per card, all counted from 0, good being 1 or 0
    phase   'play', 'break' or 'done'
+   startOver  whether a miss sends the pass back to its first word
+   redone  the passes that were started over, oldest first, each a list like scores that ends
+           in the miss. Their reads count in the results, but not toward finishing
 */
 
-export function startSession({ bagId, bagName, bagWords, words, limitMinutes, rounds = ROUNDS, passes = PASSES, shuffle: mix = 'rounds' }, now = Date.now(), random = Math.random) {
+export function startSession({ bagId, bagName, bagWords, words, limitMinutes, rounds = ROUNDS, passes = PASSES, shuffle: mix = 'rounds', startOver = false }, now = Date.now(), random = Math.random) {
   const first = mix === 'passes' ? shufflePasses(words.length, passes, null, random) : words.map((_, i) => i);
   return {
-    id: id(), bagId, bagName, bagWords: [...bagWords], words: [...words], rounds, passes, shuffle: mix,
+    id: id(), bagId, bagName, bagWords: [...bagWords], words: [...words], rounds, passes, shuffle: mix, startOver,
     startedAt: now, finishedAt: null,
-    orders: [first], scores: [],
+    orders: [first], scores: [], redone: [],
     phase: 'play', paused: false,
     activeMs: 0, limitMs: limitMinutes ? limitMinutes * 60000 : null,
   };
@@ -125,8 +128,19 @@ export const planned = (s) => roundSize(s) * roundsOf(s);
 export const candies = (s) => Math.floor(s.scores.length / roundSize(s));
 // How much of this round's candy is colored in: the share of its passes that are done, 0 to 1.
 export const candyShare = (s) => Math.floor((s.scores.length % roundSize(s)) / s.words.length) / passesOf(s);
+// Sessions saved before a pass could be started over don't have redone.
+export const redoneOf = (s) => s.redone ?? [];
+// True on the first word of a pass that was just sent back to it.
+export function startedOver(s) {
+  const n = s.scores.length;
+  const last = redoneOf(s).at(-1);
+  return Boolean(last) && n % s.words.length === 0 && (last[0][0] * passesOf(s) + last[0][1]) * s.words.length === n;
+}
+export const canUndo = (s) => s.scores.length > 0 || redoneOf(s).length > 0;
+// Every read in the order it happened. The sort is stable, so a pass's earlier tries come first.
+export const reads = (s) => [...redoneOf(s).flat(), ...s.scores].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 // True right after the last word of a pass, unless that ended the round too.
-export const passDone = (s) => s.phase === 'play' && s.scores.length % s.words.length === 0 && candyShare(s) > 0;
+export const passDone = (s) => s.phase === 'play' && !startedOver(s) && s.scores.length % s.words.length === 0 && candyShare(s) > 0;
 export const isPartial = (s) => s.scores.length < planned(s);
 export const overLimit = (s) => s.limitMs !== null && s.activeMs >= s.limitMs;
 
@@ -145,14 +159,17 @@ export function score(s, good) {
   if (s.phase !== 'play' || s.paused) return false;
   const c = card(s);
   s.scores.push([c.round, c.pass, c.word, good ? 1 : 0]);
+  if (s.startOver && !good) { s.redone.push(s.scores.splice(-(c.place + 1))); return true; }
   if (s.scores.length === planned(s)) s.phase = 'done';
   else if (s.scores.length % roundSize(s) === 0) s.phase = 'break';
   return true;
 }
 
 export function undo(s) {
-  if (s.paused || !s.scores.length) return false;
-  s.scores.pop();
+  if (s.paused || !canUndo(s)) return false;
+  // Taking back a miss that started the pass over puts back the words read before it.
+  if (startedOver(s)) s.scores.push(...s.redone.pop().slice(0, -1));
+  else s.scores.pop();
   s.phase = 'play';
   return true;
 }
@@ -215,17 +232,19 @@ const blankRow = (word, count) => ({ word, good: 0, tries: 0, missed: 0, first: 
 
 // Rows come in the order the words were picked. In a row, first is the very first read of the
 // word (1 good, 0 missed, null not reached), last the latest round it was read in, and
-// marks[pass] in a round is the score of that read.
+// marks[pass] in a round is the score of that read. If the pass was started over, all its reads
+// are counted, and the mark is good only if the word was never missed in it.
 export function results(s) {
   const rows = s.words.map((word) => blankRow(word, roundsOf(s)));
   const total = blankRow('All words', roundsOf(s));
-  for (const [round, pass, word, good] of s.scores) {
+  for (const [round, pass, word, good] of reads(s)) {
     for (const row of [rows[word], total]) {
       for (const cell of [row, row.rounds[round]]) { cell.good += good; cell.tries += 1; }
       row.missed += 1 - good;
       row.last = row.rounds[round];
     }
-    rows[word].rounds[round].marks[pass] = good;
+    const { marks } = rows[word].rounds[round];
+    marks[pass] = Math.min(marks[pass] ?? 1, good);
     rows[word].first ??= good;
   }
   const tried = rows.filter((r) => r.first !== null);
@@ -284,7 +303,7 @@ export function byDay(sessions) {
   const days = new Map();
   const names = new Map();
   for (const s of [...sessions].sort((a, b) => a.startedAt - b.startedAt)) {
-    if (!s.scores.length) continue;
+    if (!canUndo(s)) continue;
     const key = dayOf(s.startedAt);
     if (!days.has(key)) days.set(key, { at: s.startedAt, words: new Map() });
     const { words } = days.get(key);
@@ -351,17 +370,20 @@ function readSession(s) {
   if (!isTime(s.startedAt) || !Number.isFinite(s.activeMs) || s.activeMs < 0) return null;
   const n = s.words.length;
   if (!Array.isArray(s.scores) || s.scores.length > n * rounds * passes) return null;
+  const isRead = (e) => Array.isArray(e) && whole(e[0], 0, rounds - 1) && whole(e[1], 0, passes - 1) && whole(e[2], 0, n - 1) && whole(e[3], 0, 1);
+  const redone = redoneOf(s);
+  if (!Array.isArray(redone) || !redone.every((list) => Array.isArray(list) && list.length >= 1 && list.length <= n && list.every(isRead))) return null;
   const seen = new Set();
   for (const e of s.scores) {
-    if (!Array.isArray(e) || !whole(e[0], 0, rounds - 1) || !whole(e[1], 0, passes - 1) || !whole(e[2], 0, n - 1) || !whole(e[3], 0, 1)) return null;
+    if (!isRead(e)) return null;
     seen.add(`${e[0]} ${e[1]} ${e[2]}`);
   }
   if (seen.size !== s.scores.length) return null;
   return {
     id: s.id, bagId: s.bagId, bagName: s.bagName.slice(0, 60), bagWords: [...s.bagWords], words: [...s.words],
-    rounds, passes, shuffle: SHUFFLES.includes(s.shuffle) ? s.shuffle : 'rounds',
+    rounds, passes, shuffle: SHUFFLES.includes(s.shuffle) ? s.shuffle : 'rounds', startOver: s.startOver === true,
     startedAt: s.startedAt, finishedAt: isTime(s.finishedAt) ? s.finishedAt : s.startedAt,
-    scores: s.scores.map((e) => e.slice(0, 4)), phase: 'done', paused: false, activeMs: s.activeMs, limitMs: null,
+    scores: s.scores.map((e) => e.slice(0, 4)), redone: redone.map((list) => list.map((e) => e.slice(0, 4))), phase: 'done', paused: false, activeMs: s.activeMs, limitMs: null,
   };
 }
 

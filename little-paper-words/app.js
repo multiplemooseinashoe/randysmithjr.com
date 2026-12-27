@@ -46,7 +46,7 @@ function jar(s, full) {
 const tick = (i = 0) => `<svg class="tick" viewBox="0 0 20 20" aria-hidden="true"><use href="#tick-${i % 3}"/></svg>`;
 const mark = (good, i) => (good ? tick(i) : '<i class="dot"></i>');
 
-const PREFS = { shuffle: 'rounds', letters: 'school', reading: false };
+const PREFS = { shuffle: 'rounds', letters: 'school', reading: false, startOver: false };
 const prefs = () => ({ ...PREFS, ...data.prefs });
 const FACES = { school: 'Lexend', book: 'Jost' };
 const face = () => `600 1em ${FACES[prefs().letters] ?? FACES.school}`;
@@ -356,6 +356,7 @@ ${[['rounds', 'Rounds'], ['passes', 'Passes per round']].map(([k, text]) => `<di
 <p class="danger" id="limit-note" role="status" hidden>Use a whole number from 1 to 180, or leave it blank.</p>
 <div class="set" role="radiogroup" aria-label="Letter shapes"><span>Letter shapes</span><span class="letters">${[['school', 'Handwriting a and g'], ['book', 'Book a and g']].map(([v, text]) => `<label title="${text}"><input type="radio" name="letters" value="${v}" aria-label="${text}" ${pref.letters === v ? 'checked' : ''}><span class="${v}" aria-hidden="true">a g</span></label>`).join('')}</span></div>
 <label class="set" for="reading"><span>Reading mode<small>Hides the timer and counts.<span class="laptop"> The buttons fade out too: G is Good, A is Again, U is Undo and Space pauses.</span></small></span><input id="reading" type="checkbox" ${pref.reading ? 'checked' : ''}></label>
+<label class="set" for="start-over"><span>Start over on a miss<small>Again goes back to the first word of the pass.</small></span><input id="start-over" type="checkbox" ${pref.startOver ? 'checked' : ''}></label>
 </details>
 <div class="order"><details ${mix ? '' : open}><summary><b>Card order</b><span id="first" aria-live="polite"></span></summary><ol id="order"></ol></details><button type="button" class="soft" data-shuffle>Shuffle</button></div>
 <div class="start"><p id="total" role="status"></p><button type="button" class="main large" data-begin>Start practice</button></div>`);
@@ -375,7 +376,7 @@ ${[['rounds', 'Rounds'], ['passes', 'Passes per round']].map(([k, text]) => `<di
   function startDeal() {
     const last = data.sessions.findLast((s) => s.bagId === view.bagId);
     if (prefs().shuffle === 'keep') deal = [...pool, ...spare];
-    else shuffleDeal(last?.words[last.scores[0]?.[2]]);
+    else shuffleDeal(last?.words[R.reads(last)[0]?.[2]]);
   }
   const limit = $('#limit');
   const limitOk = () => limit.validity.valid;
@@ -427,12 +428,12 @@ ${[['rounds', 'Rounds'], ['passes', 'Passes per round']].map(([k, text]) => `<di
     $('#first').textContent = words.length ? `Starts with “${words[0]}”` : '';
     $('[data-shuffle]').disabled = words.length < 2;
     $('#order').innerHTML = words.map((w) => `<li>${esc(w)}</li>`).join('');
-    $('#total').textContent = words.length ? [plural(words.length, 'word'), plural(words.length * passes * rounds, 'read'), plural(rounds, 'candy', 'candies')].join(' · ') : mix && !mixed.size ? 'Pick at least one bag' : 'Pick at least one word';
+    $('#total').textContent = words.length ? [plural(words.length, 'word'), plural(words.length * passes * rounds, 'read') + (prefs().startOver ? ' or more' : ''), plural(rounds, 'candy', 'candies')].join(' · ') : mix && !mixed.size ? 'Pick at least one bag' : 'Pick at least one word';
     ready();
   }
   function ready() {
-    const { shuffle, reading } = prefs();
-    $('#now').textContent = [plural(amount.rounds, 'round'), plural(amount.passes, 'pass', 'passes'), SHUFFLE_SAYS[shuffle], limit.value && limitOk() && `${limit.value} min limit`, reading && 'Reading mode'].filter(Boolean).join(' · ');
+    const { shuffle, reading, startOver } = prefs();
+    $('#now').textContent = [plural(amount.rounds, 'round'), plural(amount.passes, 'pass', 'passes'), SHUFFLE_SAYS[shuffle], limit.value && limitOk() && `${limit.value} min limit`, reading && 'Reading mode', startOver && 'Start over on a miss'].filter(Boolean).join(' · ');
     $('#limit-note').hidden = limitOk();
     if (!limitOk()) $('.settings').open = true;
     $('[data-begin]').disabled = !chosen().length || !limitOk();
@@ -482,12 +483,13 @@ ${[['rounds', 'Rounds'], ['passes', 'Passes per round']].map(([k, text]) => `<di
   on('[data-shuffle]', () => { shuffleDeal(chosen()[0]); preview(); });
   on('[name=letters]', (el) => setPref('letters', el.value), 'change');
   on('#reading', (el) => setPref('reading', el.checked), 'change');
+  on('#start-over', (el) => { setPref('startOver', el.checked); preview(); }, 'change');
   limit.addEventListener('input', ready);
   on('[data-edit]', () => go('edit', { bagId: bag.id }));
   on('[data-begin]', () => {
     // The bag may have been changed in another tab since this screen was drawn.
     if (JSON.stringify(data.bags) !== asDrawn) { render(); return; }
-    data.current = R.startSession({ bagId: view.bagId, bagName, bagWords: pool, words: chosen(), limitMinutes: Number(limit.value) || null, shuffle: prefs().shuffle, ...amount });
+    data.current = R.startSession({ bagId: view.bagId, bagName, bagWords: pool, words: chosen(), limitMinutes: Number(limit.value) || null, shuffle: prefs().shuffle, startOver: prefs().startOver, ...amount });
     data.amount = mix ? { ...data.amount, mix: amount } : amount;
     save('current', 'amount');
     lock();
@@ -545,9 +547,14 @@ const actions = {
   finish: () => {
     if (performance.now() < lockedUntil) return;
     const s = data.current;
-    ask({ title: 'Finish now?', text: `${s.scores.length} of ${R.planned(s)} reads are scored. You’ll see the results, and this session can’t be picked up again.`, yes: 'Finish', no: 'Keep going' }, close);
+    ask({ title: 'Finish now?', text: 'You’ll see the results so far. To practice more, start a new session.', yes: 'Finish', no: 'Keep going' }, close);
   },
 };
+
+// How far a session got. Reads can outnumber the plan when passes start over, so there it goes by passes.
+const soFar = (s) => (s.startOver
+  ? `${Math.floor(s.scores.length / s.words.length)} of ${plural(R.roundsOf(s) * R.passesOf(s), 'pass', 'passes')} done`
+  : `${s.scores.length} of ${R.planned(s)} reads scored`);
 
 function close() {
   const s = R.finish(data.current);
@@ -688,15 +695,16 @@ function deal(s) {
   const word = $('#word');
   dealt += 1;
   word.textContent = c.text;
+  $('#said').textContent = R.startedOver(s) ? 'Back to the first word.' : '';
   if ($('#place')) {
-    $('#place').textContent = `Pass ${c.pass + 1} of ${R.passesOf(s)} · Word ${c.place + 1} of ${s.words.length}`;
+    $('#place').textContent = `Pass ${c.pass + 1} of ${R.passesOf(s)} · ${R.startedOver(s) ? 'Back to the first word' : `Word ${c.place + 1} of ${s.words.length}`}`;
     // More than a bag of words is too many boxes, so it's a line that fills up.
     if ($('.track')) $('.track i').style.width = `${(c.place / s.words.length) * 100}%`;
     else [...$('.marks').children].forEach((el, i) => { el.classList.toggle('on', i < c.place); el.classList.remove('last'); });
   }
   const part = $('.candies .part');
   if (part) part.style = shareStyle(R.candyShare(s));
-  $('[data-do=undo]').disabled = !s.scores.length;
+  $('[data-do=undo]').disabled = !R.canUndo(s);
   fit();
   // The same small motion whatever the score, so a repeated word still reads as a new card.
   for (const a of word.getAnimations()) a.cancel();
@@ -773,11 +781,11 @@ function results() {
   // Marks sit in lines of five at most, so ten passes still make a narrow column.
   const cell = (c, i) => `<td>${c.tries ? `<span class="reads" style="--w:${Math.min(R.passesOf(s), 5)}" role="img" aria-label="Round ${i + 1}: ${c.good} of ${c.tries} good">${c.marks.map(mark).join('')}</span>` : ''}</td>`;
   page(`${back()}<div><h1 tabindex="-1">${esc(s.bagName)}</h1><p class="hand">${esc(dayName(s.startedAt))}</p>${toWorkOn}</div>
-${R.isPartial(s) ? `<p>Finished early, with ${s.scores.length} of ${R.planned(s)} reads scored.</p>` : ''}
+${R.isPartial(s) ? `<p>Finished early, with ${soFar(s)}.</p>` : ''}
 <div class="scroll"><table class="record"><thead><tr><th scope="col">Word</th>${total.rounds.map((_, i) => `<th scope="col"><abbr title="Round ${i + 1}">R${i + 1}</abbr></th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.word)}</th>${r.rounds.map(cell).join('')}</tr>`).join('')}</tbody></table></div>
 <div class="row">${againButton(choice, 'Practice missed words')}<button type="button" class="soft" data-history>Past results</button></div>
 <section class="numbers"><h2>By the numbers</h2>
-<p>${total.tries ? `${total.good} of ${plural(total.tries, 'read')} good (${R.accuracy(total.good, total.tries)}), and ${firsts.good} of ${plural(firsts.tries, 'word')} right on the first attempt. ` : ''}${plural(R.candies(s), 'candy', 'candies')} in ${duration(s.activeMs)}.</p>
+<p>${total.tries ? `${total.good} of ${plural(total.tries, 'read')} good (${R.accuracy(total.good, total.tries)}), and ${firsts.good} of ${plural(firsts.tries, 'word')} right on the first attempt. ` : ''}${plural(R.candies(s), 'candy', 'candies')} in ${duration(s.activeMs)}.${R.redoneOf(s).length ? ` Started over ${plural(R.redoneOf(s).length, 'time')}.` : ''}</p>
 <table><thead><tr><th scope="col">Word</th><th scope="col">First attempt</th><th scope="col">Overall</th><th scope="col">Last round</th></tr></thead><tbody>${R.byTrouble(rows).map((r) => `<tr><th scope="row">${esc(r.word)}</th><td>${r.tries ? (r.first ? 'Good' : '<span class="miss">Missed</span>') : '–'}</td><td>${R.accuracy(r.good, r.tries)}</td><td>${r.last ? `${r.last.good}/${r.last.tries}` : '–'}</td></tr>`).join('')}</tbody></table></section>`);
   wireHome();
   on('[data-history]', () => go('history'));

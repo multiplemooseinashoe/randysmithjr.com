@@ -4,7 +4,7 @@
 //   snap-words:v1:sessions  finished sessions, oldest first
 //   snap-words:v1:current   the session in progress, saved after every action
 //   snap-words:v1:amount    the rounds and reads picked last time
-//   snap-words:v1:prefs     card order, letter shapes and reading mode
+//   snap-words:v1:prefs     card order, letter shapes, reading mode and starting over on a miss
 //   snap-words:v1:draft     a bag being edited, so a reload doesn't lose the typing
 
 import { storage, SAYS } from './platform.js';
