@@ -213,3 +213,68 @@ test('practice starts from 2 rounds of 3 passes, and results from before that co
   const [back] = R.unpack(R.pack({ bags: [], sessions: [old] })).sessions;
   for (const x of [old, back]) assert.deepEqual([R.roundsOf(x), R.passesOf(x), R.candies(x), R.isPartial(x)], [4, 3, 4, false]);
 });
+
+/* Slow words */
+
+const slowly = (s, good = true) => { R.tick(s, R.SLOW_MS + 1); assert.ok(R.score(s, good)); };
+
+test('a word is slow only after more than five seconds, not counting pauses, and each word starts fresh', () => {
+  const s = start(TEN);
+  R.tick(s, 5000); R.score(s, true);
+  R.tick(s, 5001); R.score(s, true);
+  R.tick(s, 3000); R.pause(s); R.tick(s, 60000); R.resume(s); R.tick(s, 1000); R.score(s, true);
+  R.tick(s, 3000); R.pause(s); R.resume(s); R.tick(s, 3000); R.score(s, true);
+  assert.deepEqual(s.scores.map((e) => e[4]), [0, 1, 0, 1]);
+  const old = start(TEN); delete old.cardMs;
+  R.score(old, true); delete old.cardMs; slowly(old);
+  assert.deepEqual(old.scores.map((e) => e[4]), [0, 1]);
+});
+
+test('slow reads count as good in every number, and are marked', () => {
+  const s = start(['snow', 'ice', 'hat'], { rounds: 1, passes: 2 });
+  slowly(s); read(s, 1); slowly(s, false); read(s, 1); slowly(s); read(s, 1);
+  const { rows, total, firsts, missed, toWorkOn } = R.results(s);
+  assert.deepEqual([total.good, total.tries, total.slow, firsts.good], [5, 6, 2, 2]);
+  assert.deepEqual(rows.map((r) => [r.first, r.slow, r.rounds[0].marks]), [[R.SLOW, 1, [R.SLOW, 1]], [1, 1, [1, R.SLOW]], [0, 0, [0, 1]]]);
+  assert.deepEqual([missed, toWorkOn], [['hat'], ['hat', 'snow', 'ice']]);
+});
+
+test('undoing a slow word keeps it slow, and undoing a quick one does not make it slow', () => {
+  for (const startOver of [false, true]) {
+    const s = start(TEN, { startOver });
+    read(s, 2); slowly(s, false); R.undo(s); R.score(s, true);
+    assert.deepEqual(s.scores.map((e) => e[4]), [0, 0, 1]);
+    read(s, 1); R.tick(s, 9000); R.undo(s); R.score(s, true);
+    assert.equal(s.scores.at(-1)[4], 0);
+  }
+});
+
+test('a slow good read never starts the pass over', () => {
+  const s = start(TEN, { startOver: true });
+  slowly(s);
+  assert.deepEqual([s.scores.length, s.redone.length], [1, 0]);
+});
+
+test('slow words are picked for tricky words, after the missed ones', () => {
+  const s = start(TEN, { rounds: 1, passes: 1 });
+  slowly(s); read(s, 1); read(s, 1, false); read(s, 7); R.finish(s);
+  const bag = { id: 'b', name: 'Winter words', words: TEN };
+  assert.deepEqual(R.missedSelection(s, bag).picked, ['snow', 'sled']);
+  assert.deepEqual(R.trickyWords([s], bag), ['sled', 'snow']);
+  const mix = mixOf(BAGS.slice(0, 2)); slowly(mix); read(mix, 19); R.finish(mix);
+  assert.deepEqual(R.missedSelection(mix, undefined, BAGS).picked, ['w0x0']);
+  // Quick on a later day, it isn't tricky any more.
+  const later = start(TEN, { rounds: 1, passes: 1 }); read(later, 10); later.startedAt = s.startedAt + 2 * 86400000;
+  assert.deepEqual(R.trickyWords([s, later], bag), ['sled']);
+});
+
+test('slow reads survive a backup, untimed ones still load, and a bad one is turned away', () => {
+  const s = start(['snow', 'ice'], { startOver: true, rounds: 1, passes: 1 });
+  slowly(s); R.score(s, false); slowly(s); read(s, 1); R.finish(s);
+  const pack = (x) => R.unpack(R.pack({ bags: [], sessions: [x] }));
+  assert.deepEqual(R.results(pack(s).sessions[0]), R.results(s));
+  assert.equal(R.results(s).total.slow, 2);
+  const old = { ...s, scores: s.scores.map((e) => e.slice(0, 4)), redone: s.redone.map((l) => l.map((e) => e.slice(0, 4))) };
+  assert.deepEqual([pack(old).skipped, R.results(pack(old).sessions[0]).total.slow], [0, 0]);
+  for (const bad of [2, -1, 'x', null]) assert.equal(pack({ ...s, scores: s.scores.map((e) => [...e.slice(0, 4), bad]) }).skipped, 1);
+});

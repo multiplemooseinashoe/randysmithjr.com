@@ -12,6 +12,11 @@ export const MOST_PASSES = 10;
 // The bagId of a session that mixes bags. No bag has it, since theirs are all longer.
 export const MIX = 'mix';
 export const EXTRA_MS = 2 * 60 * 1000;
+// Teachers give a child five seconds to read a word. A good read that took longer still counts as
+// good, but the results mark it as slow.
+export const SLOW_MS = 5000;
+// How a slow good read is marked, between good (1) and missed (0).
+export const SLOW = 0.5;
 // When the words change order: never, at each new round, or at every pass through them.
 export const SHUFFLES = ['rounds', 'passes', 'keep'];
 
@@ -105,7 +110,10 @@ export const draw = (words, count, random) => shuffle(words, random).slice(0, co
    shuffle one of SHUFFLES
    orders  one list per round so far, of positions in words. It holds one pass, which the
            round repeats, or every pass in turn when each has its own order
-   scores  one [round, pass, word, good] per card, all counted from 0, good being 1 or 0
+   scores  one [round, pass, word, good, slow] per card, all counted from 0. good is 1 or 0, and
+           slow is 1 if the card was up for more than SLOW_MS. Reads saved before words were
+           timed don't have slow
+   cardMs  how long the card on the table has been up, not counting pauses
    phase   'play', 'break' or 'done'
    startOver  whether a miss sends the pass back to its first word
    redone  the passes that were started over, oldest first, each a list like scores that ends
@@ -119,7 +127,7 @@ export function startSession({ bagId, bagName, bagWords, words, limitMinutes, ro
     startedAt: now, finishedAt: null,
     orders: [first], scores: [], redone: [],
     phase: 'play', paused: false,
-    activeMs: 0, limitMs: limitMinutes ? limitMinutes * 60000 : null,
+    activeMs: 0, cardMs: 0, limitMs: limitMinutes ? limitMinutes * 60000 : null,
   };
 }
 
@@ -161,7 +169,8 @@ export function card(s) {
 export function score(s, good) {
   if (s.phase !== 'play' || s.paused) return false;
   const c = card(s);
-  s.scores.push([c.round, c.pass, c.word, good ? 1 : 0]);
+  s.scores.push([c.round, c.pass, c.word, good ? 1 : 0, s.cardMs > SLOW_MS ? 1 : 0]);
+  s.cardMs = 0;
   if (s.startOver && !good) { s.redone.push(s.scores.splice(-(c.place + 1))); return true; }
   if (s.scores.length === planned(s)) s.phase = 'done';
   else if (s.scores.length % roundSize(s) === 0) s.phase = 'break';
@@ -171,8 +180,10 @@ export function score(s, good) {
 export function undo(s) {
   if (s.paused || !canUndo(s)) return false;
   // Taking back a miss that started the pass over puts back the words read before it.
-  if (startedOver(s)) s.scores.push(...s.redone.pop().slice(0, -1));
-  else s.scores.pop();
+  if (startedOver(s)) s.scores.push(...s.redone.pop());
+  const [, , , , slow] = s.scores.pop();
+  // A word that was slow stays slow when a wrong tap is corrected.
+  s.cardMs = slow ? SLOW_MS + 1 : 0;
   s.phase = 'play';
   return true;
 }
@@ -215,6 +226,7 @@ export function addTime(s) {
 export function tick(s, ms) {
   if (s.phase !== 'play' || s.paused) return false;
   s.activeMs += ms;
+  s.cardMs = (s.cardMs ?? 0) + ms; // a session begun before words were timed has none yet
   if (!overLimit(s)) return false;
   s.activeMs = s.limitMs;
   s.paused = true;
@@ -231,31 +243,35 @@ export function finish(s, now = Date.now()) {
 
 export const accuracy = (good, tries) => (tries ? `${Math.round((good / tries) * 100)}%` : '–');
 
-const blankRow = (word, count) => ({ word, good: 0, tries: 0, missed: 0, first: null, last: null, rounds: Array.from({ length: count }, () => ({ good: 0, tries: 0, marks: [] })) });
+const blankRow = (word, count) => ({ word, good: 0, tries: 0, missed: 0, slow: 0, first: null, last: null, rounds: Array.from({ length: count }, () => ({ good: 0, tries: 0, marks: [] })) });
 
 // Rows come in the order the words were picked. In a row, first is the very first read of the
-// word (1 good, 0 missed, null not reached), last the latest round it was read in, and
-// marks[pass] in a round is the score of that read. If the pass was started over, all its reads
-// are counted, and the mark is good only if the word was never missed in it.
+// word (1 good, SLOW good but slow, 0 missed, null not reached), slow how many good reads were
+// slow, last the latest round it was read in, and marks[pass] in a round is the score of that read,
+// the same way as first. If the pass was started over, all its reads are counted, and the mark is
+// the worst of them. toWorkOn is the missed words and then the slow ones.
 export function results(s) {
   const rows = s.words.map((word) => blankRow(word, roundsOf(s)));
   const total = blankRow('All words', roundsOf(s));
-  for (const [round, pass, word, good] of reads(s)) {
+  for (const [round, pass, word, good, slow] of reads(s)) {
+    const score = good && slow ? SLOW : good;
     for (const row of [rows[word], total]) {
       for (const cell of [row, row.rounds[round]]) { cell.good += good; cell.tries += 1; }
       row.missed += 1 - good;
+      if (score === SLOW) row.slow += 1;
       row.last = row.rounds[round];
     }
     const { marks } = rows[word].rounds[round];
-    marks[pass] = Math.min(marks[pass] ?? 1, good);
-    rows[word].first ??= good;
+    marks[pass] = Math.min(marks[pass] ?? 1, score);
+    rows[word].first ??= score;
   }
   const tried = rows.filter((r) => r.first !== null);
-  return { rows, total, firsts: { good: tried.filter((r) => r.first).length, tries: tried.length }, missed: byTrouble(rows).filter((r) => r.missed).map((r) => r.word) };
+  const wordsWith = (test) => byTrouble(rows).filter(test).map((r) => r.word);
+  return { rows, total, firsts: { good: tried.filter((r) => r.first).length, tries: tried.length }, missed: wordsWith((r) => r.missed), toWorkOn: wordsWith((r) => r.missed || r.slow) };
 }
 
-// Most missed first. The sort is stable, so ties keep their order.
-export const byTrouble = (rows) => [...rows].sort((a, b) => b.missed - a.missed || a.good - b.good);
+// Most missed first, then most often slow. The sort is stable, so ties keep their order.
+export const byTrouble = (rows) => [...rows].sort((a, b) => b.missed - a.missed || b.slow - a.slow || a.good - b.good);
 
 const keysOf = (words) => new Set(words.map(keyOf));
 
@@ -277,11 +293,11 @@ function pick(words, bag, spare, bags = []) {
   return { pool, picked, extra, gone: wanted.size - picked.length - extra.length };
 }
 
-// For a mix there's no one bag to go back to, so it's the bags that have the missed words.
+// For a mix there's no one bag to go back to, so it's the bags that have the words to work on.
 export function missedSelection(s, bag, bags = []) {
-  const { missed } = results(s);
-  if (s.bagId !== MIX) return pick(missed, bag, s.bagWords, bags);
-  const wanted = keysOf(missed);
+  const { toWorkOn } = results(s);
+  if (s.bagId !== MIX) return pick(toWorkOn, bag, s.bagWords, bags);
+  const wanted = keysOf(toWorkOn);
   const from = bags.filter((b) => bagReady(b) && b.words.some((w) => wanted.has(keyOf(w))));
   const picked = mixWords(from).filter((w) => wanted.has(keyOf(w)));
   return { bags: from.map((b) => b.id), picked, extra: [], gone: wanted.size - picked.length };
@@ -323,7 +339,7 @@ export function byDay(sessions) {
   return { days: [...days.values()], words: [...names].map(([key, word]) => ({ key, word })) };
 }
 
-// A word is tricky if its first read was missed on the latest day it came up, or if it was
+// A word is tricky if its first read was missed or slow on the latest day it came up, or if it was
 // good less than nine times in ten over its last three days. Hardest first, five at most.
 export const TRICKY_DAYS = 3;
 export const MOST_TRICKY = 5;
@@ -334,7 +350,7 @@ export function trickyWords(sessions, bag) {
     const cells = days.map((d) => d.words.get(key)).filter(Boolean).slice(-TRICKY_DAYS);
     const sum = (what) => cells.reduce((n, c) => n + c[what], 0);
     return { word, rate: sum('good') / sum('tries'), first: cells.at(-1).first };
-  }).filter((w) => !w.first || w.rate < 0.9)
+  }).filter((w) => w.first < 1 || w.rate < 0.9)
     .sort((a, b) => a.rate - b.rate || a.first - b.first)
     .slice(0, MOST_TRICKY).map((w) => w.word);
 }
@@ -373,7 +389,7 @@ function readSession(s) {
   if (!isTime(s.startedAt) || !Number.isFinite(s.activeMs) || s.activeMs < 0) return null;
   const n = s.words.length;
   if (!Array.isArray(s.scores) || s.scores.length > n * rounds * passes) return null;
-  const isRead = (e) => Array.isArray(e) && whole(e[0], 0, rounds - 1) && whole(e[1], 0, passes - 1) && whole(e[2], 0, n - 1) && whole(e[3], 0, 1);
+  const isRead = (e) => Array.isArray(e) && whole(e[0], 0, rounds - 1) && whole(e[1], 0, passes - 1) && whole(e[2], 0, n - 1) && whole(e[3], 0, 1) && (e[4] === undefined || whole(e[4], 0, 1));
   const redone = redoneOf(s);
   if (!Array.isArray(redone) || !redone.every((list) => Array.isArray(list) && list.length >= 1 && list.length <= n && list.every(isRead))) return null;
   const seen = new Set();
@@ -386,7 +402,7 @@ function readSession(s) {
     id: s.id, bagId: s.bagId, bagName: s.bagName.slice(0, 60), bagWords: [...s.bagWords], words: [...s.words],
     rounds, passes, shuffle: SHUFFLES.includes(s.shuffle) ? s.shuffle : 'rounds', startOver: s.startOver === true,
     startedAt: s.startedAt, finishedAt: isTime(s.finishedAt) ? s.finishedAt : s.startedAt,
-    scores: s.scores.map((e) => e.slice(0, 4)), redone: redone.map((list) => list.map((e) => e.slice(0, 4))), phase: 'done', paused: false, activeMs: s.activeMs, limitMs: null,
+    scores: s.scores.map((e) => e.slice(0, 5)), redone: redone.map((list) => list.map((e) => e.slice(0, 5))), phase: 'done', paused: false, activeMs: s.activeMs, limitMs: null,
   };
 }
 
