@@ -429,6 +429,7 @@ function clock() {
   const s = data.current;
   if (!s || s.phase !== 'play' || s.paused) return;
   if (gap > SLEEP_MS) { R.pause(s); keep(); renderSession(); return; }
+  if (between) return;
   const full = R.tick(s, gap);
   showTime(s);
   if (full) { keep(); renderSession(); } else if (now - lastSave > 1000) keep();
@@ -453,23 +454,33 @@ function leaveTab() {
 document.addEventListener('visibilitychange', () => { if (document.hidden) leaveTab(); });
 addEventListener('pagehide', leaveTab);
 
-/* The end of a pass: every box is checked, and the card shows this round's candy with one more
-   part colored in. Then the next word comes up by itself. Scoring waits, but Undo and Pause work.
-   The last pass of a round goes to the candy break instead. */
+/* The end of a pass, in three beats: the last box gets its check while the word stays up, the
+   round's candy colors in a little more, and the deck is turned over for the next pass. Then the
+   first word comes up by itself. Tapping the card skips ahead. Scoring waits and the clock stops,
+   but Undo and Pause work. The last pass of a round goes to the candy break instead. */
 
-const BETWEEN_MS = 1700;
+const HOLD_MS = 1100;
+const CANDY_MS = 1600;
+const DECK_MS = 1900;
+const NAMES = ['peppermint', 'lime chew', 'blueberry chew', 'strawberry twist'];
 let between = 0;
+
 function startBetween(s) {
-  between = setTimeout(() => { endBetween(); if (data.current) renderSession(); }, BETWEEN_MS);
   const share = R.candyShare(s);
-  const before = share - 1 / R.passesOf(s);
+  const done = Math.round(share * R.passesOf(s));
   $('.session').classList.add('between');
-  app.querySelectorAll('.marks > i').forEach((el, i) => { el.style.setProperty('--i', i); el.classList.add('on'); });
-  $('#card').insertAdjacentHTML('beforeend', `<div class="passed" role="status">${partCandy(R.candies(s), before)}${prefs().reading ? '' : `<p>Pass ${Math.round(share * R.passesOf(s))} done!</p>`}</div>`);
-  if ($('#place')) $('#place').textContent = `${plural(s.words.length, 'word')} read`;
-  const big = $('.passed .part');
-  big.getBoundingClientRect(); // so the coloring starts from where the last pass left it
-  for (const el of app.querySelectorAll('.part')) el.style = shareStyle(share);
+  $('.marks > i:last-child')?.classList.add('on', 'last');
+  between = setTimeout(() => {
+    $('#card').insertAdjacentHTML('beforeend', `<div class="passed" role="status">${partCandy(R.candies(s), (done - 1) / R.passesOf(s))}${prefs().reading ? '' : `<p>Pass ${done} done!</p>`}</div>`);
+    $('.passed').getBoundingClientRect(); // so the coloring starts from where the last pass left it
+    for (const el of app.querySelectorAll('.part')) el.style = shareStyle(share);
+    between = setTimeout(() => {
+      const say = done === R.passesOf(s) - 1 ? `Last time through wins the ${NAMES[R.candies(s) % KINDS]}!`
+        : s.shuffle === 'passes' && s.words.length > 1 ? 'Shuffle the deck!' : 'Back to the top of the deck!';
+      $('.passed').innerHTML = `<div class="deck" aria-hidden="true"><i></i><i></i><i></i></div><p>${say}</p>`;
+      between = setTimeout(renderSession, DECK_MS);
+    }, CANDY_MS);
+  }, HOLD_MS);
 }
 function endBetween() {
   if (!between) return;
@@ -506,6 +517,7 @@ function cardScreen(s) {
 ${plain ? '' : `<div class="place"><p id="place"></p><div class="marks" aria-hidden="true">${s.words.map((_, i) => `<i class="tickbox">${tick(i)}</i>`).join('')}</div></div>`}
 <div class="score"><button type="button" class="again" data-do="missed">Again</button><button type="button" class="good" data-do="good">Good</button></div>
 <button type="button" class="text undo" data-do="undo">Undo last word</button></div>`;
+  $('#card').addEventListener('click', () => { if ($('.passed')) { renderSession(); lock(); } });
   sizer.disconnect();
   sizer.observe($('#card'));
   if (plain) stir();
@@ -526,7 +538,7 @@ function deal(s) {
   word.textContent = c.text;
   if ($('#place')) {
     $('#place').textContent = `Pass ${c.pass + 1} of ${R.passesOf(s)} · Word ${c.place + 1} of ${s.words.length}`;
-    [...$('.marks').children].forEach((el, i) => el.classList.toggle('on', i < c.place));
+    [...$('.marks').children].forEach((el, i) => { el.classList.toggle('on', i < c.place); el.classList.remove('last'); });
   }
   const part = $('.candies .part');
   if (part) part.style = shareStyle(R.candyShare(s));
