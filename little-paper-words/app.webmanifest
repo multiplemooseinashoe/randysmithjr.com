@@ -1,6 +1,6 @@
 {
-  "name": "Snap Words",
-  "short_name": "Snap Words",
+  "name": "Little Paper Words",
+  "short_name": "Paper Words",
   "id": "/snap-words/",
   "start_url": "./",
   "scope": "./",

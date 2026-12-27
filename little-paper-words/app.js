@@ -1,5 +1,6 @@
 import * as R from './rules.js';
 import { data, load, save, clear, onOtherTab } from './store.js';
+import * as here from './platform.js';
 
 const app = document.getElementById('app');
 const $ = (sel, root = app) => root.querySelector(sel);
@@ -60,14 +61,10 @@ function awaitFace() {
     .catch(() => {}).then(() => { word.classList.remove('waiting'); fit(); });
 }
 
-/* Full screen. iPhone browsers don't offer it to web pages, so there the way in is
-   the Home Screen: app.webmanifest makes the page open with no browser bars. */
+/* Full screen, where the browser offers it */
 
-const canFill = Boolean(document.fullscreenEnabled);
-const fromHomeScreen = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-const askHomeScreen = !canFill && !fromHomeScreen && window === window.top && /iPhone|iPod/.test(navigator.userAgent);
 const FILL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="out" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
-const fillButton = (small) => (canFill ? `<button type="button" class="soft fill ${small ? 'small' : ''}" data-fullscreen>${FILL}<span${small ? ' class="sr"' : ''}></span></button>` : '');
+const fillButton = (small) => (here.canFill ? `<button type="button" class="soft fill ${small ? 'small' : ''}" data-fullscreen>${FILL}<span${small ? ' class="sr"' : ''}></span></button>` : '');
 
 function nameFill() {
   const text = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
@@ -121,6 +118,7 @@ function render() {
   document.body.classList.toggle('reading', Boolean(s));
   showLetters();
   if (s) return renderSession();
+  here.stayAwake(false);
   shown = null;
   if (['setup', 'edit'].includes(view.name) && view.bagId && !bagOf(view.bagId) && !view.pool) view = { name: 'home' };
   // Back can return to a bag's settings after its words have changed, so they're checked afresh.
@@ -156,15 +154,15 @@ function home() {
 ${ready ? (last ? `<p class="hand">last read ${esc(dayName(last.startedAt))}</p>` : '') : `<p class="quiet">${count} of 10 different words. Add the rest to practice.</p>`}
 <div class="row"><button type="button" class="main" data-practice="${bag.id}" ${ready ? '' : 'disabled'} aria-label="Practice ${esc(bag.name)}">Practice</button><button type="button" class="soft" data-edit="${bag.id}" aria-label="Edit ${esc(bag.name)}">Edit</button><button type="button" class="text danger" data-delete="${bag.id}" aria-label="Delete ${esc(bag.name)}">Delete</button></div></li>`;
   }).join('');
-  page(`<header class="lid-label"><h1 tabindex="-1">Snap Words</h1><div>${[0, 1, 2, 3].map((n) => candy(n)).join('')}</div></header>
-${bags ? `<ul class="bags">${bags}</ul>` : '<section class="note-block"><h2>Start with a bag of 10 words</h2><p>For grown-ups helping a kindergartner with snap words, without the bags of cut-up paper. They read a word aloud, you tap once to score it, and every round ends with a candy.</p></section>'}
+  page(`<header class="lid-label"><h1 tabindex="-1">Little Paper Words</h1><div>${[0, 1, 2, 3].map((n) => candy(n)).join('')}</div></header>
+${bags ? `<ul class="bags">${bags}</ul>` : '<section class="note-block"><h2>Start with a bag of 10 words</h2><p>For grown-ups helping a kindergartner with sight words, without the bags of cut-up paper. They read a word aloud, you tap once to score it, and every round ends with a candy.</p></section>'}
 <div class="row"><button type="button" class="${bags ? 'soft' : 'main'}" data-new>New bag</button>${bags ? '' : '<button type="button" class="soft" data-sample>Try a sample bag</button>'}${data.sessions.length ? '<button type="button" class="soft" data-history>Past results</button>' : ''}${fillButton()}</div>
-${askHomeScreen ? '<section class="note-block"><h2>Full screen on iPhone</h2><p>In Safari, tap Share, then Add to Home Screen, and open Snap Words from its icon. That version keeps its own bags. Use Back up to bring over any you’ve made here.</p></section>' : ''}
-<footer><p>Saved in this browser, on this device only.</p><div><button type="button" class="text" data-backup>Back up</button>${data.bags.length || data.sessions.length ? '<button type="button" class="text danger" data-clear>Clear all data</button>' : ''}<a href="https://randysmithjr.com/">randysmithjr.com</a></div></footer>`);
+${here.askHomeScreen ? '<section class="note-block"><h2>Full screen on iPhone</h2><p>In Safari, tap Share, then Add to Home Screen, and open Little Paper Words from its icon. That version keeps its own bags. Use Back up to bring over any you’ve made here.</p></section>' : ''}
+<footer><p>${here.SAYS.savedHere}</p><div><button type="button" class="text" data-backup>Back up</button>${data.bags.length || data.sessions.length ? '<button type="button" class="text danger" data-clear>Clear all data</button>' : ''}${here.footerLink}</div></footer>`);
   on('[data-backup]', () => go('backup'));
   on('[data-clear]', () => ask({
     title: 'Clear all data?',
-    text: `This erases ${plural(data.bags.length, 'bag')} and ${plural(data.sessions.length, 'past result')} from this browser. There’s no way to get them back.`,
+    text: `This erases ${plural(data.bags.length, 'bag')} and ${plural(data.sessions.length, 'past result')} from ${here.SAYS.here}. There’s no way to get them back.`,
     yes: 'Clear everything', typed: true,
   }, () => { clear(); go('home', {}, true); }));
   on('[data-practice]', (el) => go('setup', { bagId: el.dataset.practice }));
@@ -296,6 +294,7 @@ function edit() {
 const SHUFFLE_SAYS = { rounds: 'Shuffle between rounds', passes: 'Shuffle between every pass', keep: 'Original order' };
 
 function setup() {
+  const open = matchMedia('(min-width: 840px) and (min-height: 600px)').matches ? 'open' : ''; // room to show it all
   const bag = bagOf(view.bagId);
   const pool = view.pool ?? bag.words;
   const bagName = bag?.name ?? view.bagName;
@@ -312,7 +311,7 @@ function setup() {
   page(`<div class="top">${back()}${bag ? '<button type="button" class="text" data-edit>Edit bag</button>' : ''}</div><h1 tabindex="-1">${esc(bagName)}</h1>
 <fieldset class="modes"><legend class="sr">Today’s words</legend>${[['all', `All ${pool.length}`], ['pick', 'Pick words'], ['draw', 'Random selection']].map(([v, text]) => `<label><input type="radio" name="mode" value="${v}" ${v === mode ? 'checked' : ''}><span>${text}</span></label>`).join('')}</fieldset>
 <div id="choose"></div>
-<details class="settings"><summary><b>Practice settings</b><span id="now"></span></summary>
+<details class="settings" ${open}><summary><b>Practice settings</b><span id="now"></span></summary>
 ${[['rounds', 'Rounds'], ['passes', 'Passes per round']].map(([k, text]) => `<div class="set" role="group" aria-label="${text}"><span>${text}</span><span class="stepper"><button type="button" class="soft step" data-amount="${k}" data-by="-1" aria-label="Fewer">−</button><output id="${k}" aria-live="polite"></output><button type="button" class="soft step" data-amount="${k}" data-by="1" aria-label="More">+</button></span></div>`).join('')}
 <label class="set" for="shuffle"><span>Shuffle</span><select id="shuffle">${options('shuffle', [['rounds', 'Between rounds'], ['passes', 'Between every pass'], ['keep', 'Keep original order']])}</select></label>
 <label class="set" for="limit"><span>Time limit, in minutes</span><input id="limit" type="number" inputmode="numeric" min="1" max="180" step="1" placeholder="Off" aria-describedby="limit-note"></label>
@@ -320,7 +319,7 @@ ${[['rounds', 'Rounds'], ['passes', 'Passes per round']].map(([k, text]) => `<di
 <div class="set" role="radiogroup" aria-label="Letter shapes"><span>Letter shapes</span><span class="letters">${[['school', 'Handwriting a and g'], ['book', 'Book a and g']].map(([v, text]) => `<label title="${text}"><input type="radio" name="letters" value="${v}" aria-label="${text}" ${pref.letters === v ? 'checked' : ''}><span class="${v}" aria-hidden="true">a g</span></label>`).join('')}</span></div>
 <label class="set" for="reading"><span>Reading mode<small>Hides the timer and counts.<span class="laptop"> The buttons fade out too: G is Good, A is Again, U is Undo and Space pauses.</span></small></span><input id="reading" type="checkbox" ${pref.reading ? 'checked' : ''}></label>
 </details>
-<div class="order"><details><summary><b>Card order</b><span id="first" aria-live="polite"></span></summary><ol id="order"></ol></details><button type="button" class="soft" data-shuffle>Shuffle</button></div>
+<div class="order"><details ${open}><summary><b>Card order</b><span id="first" aria-live="polite"></span></summary><ol id="order"></ol></details><button type="button" class="soft" data-shuffle>Shuffle</button></div>
 <div class="start"><p id="total" role="status"></p><button type="button" class="main large" data-begin>Start practice</button></div>`);
 
   // The whole bag in the order the cards are dealt. Today's words are taken from it in turn, so
@@ -451,6 +450,7 @@ function act(fn, scoring = null) {
   if (!fn(data.current)) { renderSession(); return; }
   lock();
   keep();
+  if (scoring) here.scored();
   if (scoring && R.passDone(data.current)) { startBetween(data.current); return; }
   renderSession();
 }
@@ -475,9 +475,10 @@ function close() {
   const at = data.sessions.findIndex((x) => x.id === s.id);
   if (at < 0) data.sessions.push(s); else data.sessions[at] = s;
   data.current = null;
-  // Until the results are safely stored, the finished session stays in storage as the copy.
-  if (save('sessions')) save('current');
+  const stored = save('sessions');
   go('results', { id: s.id }, true);
+  // Until the results are safely stored, the finished session stays in storage as the copy.
+  stored.then((ok) => { if (ok && !data.current) save('current'); });
 }
 
 function clock() {
@@ -508,8 +509,7 @@ function leaveTab() {
   if (R.pause(s)) renderSession();
   keep();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) leaveTab(); });
-addEventListener('pagehide', leaveTab);
+here.onLeave(leaveTab);
 
 /* The end of a pass: the last box gets its check while the word stays up, then the round's candy
    colors in a little more. Then the first word comes up by itself, or sooner with a tap on the card.
@@ -573,6 +573,7 @@ function renderSession() {
     on('[data-do]', (el) => actions[el.dataset.do]());
     showTime(s);
   }
+  here.stayAwake(screen === 'card');
   if (screen === 'card') deal(s);
 }
 const showing = (screen) => Boolean(shown?.startsWith(`${screen} `));
@@ -629,7 +630,9 @@ function fit() {
   const width = card.clientWidth - 2 * parseFloat(style.paddingLeft);
   const height = card.clientHeight - 2 * parseFloat(style.paddingTop);
   word.style.fontSize = '100px';
-  const size = Math.min((width / word.offsetWidth) * 100, height / 1.5, prefs().reading ? 340 : 200);
+  // A short word stops growing before it shouts, a little later on a bigger card.
+  const most = prefs().reading ? Math.max(340, width * 0.42) : Math.max(200, width * 0.36);
+  const size = Math.min((width / word.offsetWidth) * 100, height / 1.5, most);
   word.style.fontSize = `${Math.max(size, 12)}px`;
 }
 const sizer = new ResizeObserver(fit);
@@ -734,11 +737,11 @@ ${[...groups].map(([bagId, list]) => {
     const bag = bagOf(bagId);
     const name = bag?.name ?? list[0].bagName;
     const items = list.map((s) => item(s, name));
-    return `<section class="past"><h2>${esc(name)}${bag ? '' : ' <small>(deleted bag)</small>'}</h2>${progress(list, bag)}
-<div class="row">${againButton(choices.get(bagId), 'Practice tricky words', `data-bag="${bagId}" aria-label="Practice tricky words from ${esc(name)}"`)}</div>
-<ul>${items.slice(0, SHORT).join('')}</ul>${items.length > SHORT ? `<details><summary>${plural(items.length - SHORT, 'earlier session')}</summary><ul>${items.slice(SHORT).join('')}</ul></details>` : ''}</section>`;
+    return `<section class="past"><h2>${esc(name)}${bag ? '' : ' <small>(deleted bag)</small>'}</h2><div>${progress(list, bag)}
+<div class="row">${againButton(choices.get(bagId), 'Practice tricky words', `data-bag="${bagId}" aria-label="Practice tricky words from ${esc(name)}"`)}</div></div>
+<div><ul>${items.slice(0, SHORT).join('')}</ul>${items.length > SHORT ? `<details><summary>${plural(items.length - SHORT, 'earlier session')}</summary><ul>${items.slice(SHORT).join('')}</ul></details>` : ''}</div></section>`;
   }).join('')}
-<p class="quiet">Clearing this browser’s data erases these${fromHomeScreen ? '' : ', and Safari may do it after a week or so of not opening the page'}. <button type="button" class="link" data-backup>Back up</button> to keep a copy.</p>`);
+<p class="quiet">${here.SAYS.atRisk} <button type="button" class="link" data-backup>Back up</button> to keep a copy.</p>`);
   wireHome();
   on('[data-backup]', () => go('backup'));
   on('[data-again]', (el) => practice(el.dataset.bag, groups.get(el.dataset.bag)[0].bagName, choices.get(el.dataset.bag)));
@@ -761,17 +764,17 @@ function backup() {
 <div class="row"><label class="button soft" for="backup-file">Choose file<input id="backup-file" type="file" accept=".json,.txt,application/json,text/plain"></label></div>
 <label class="field" for="backup-text"><span>Or paste the text</span><textarea id="backup-text" rows="4" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea></label>
 <div class="row"><button type="button" class="soft" data-paste disabled>Add pasted backup</button></div><p id="added" role="status"></p></section>`);
-  const saved = (text) => { $('#saved').textContent = text; };
-  const bring = (text) => {
+  const saved = (text) => { if ($('#saved')) $('#saved').textContent = text; };
+  const bring = async (text) => {
     const got = R.unpack(text);
-    if (!got) { $('#added').textContent = 'That isn’t a Snap Words backup, so nothing changed.'; return; }
+    if (!got) { $('#added').textContent = 'That isn’t a Little Paper Words backup, so nothing changed.'; return; }
     const { bags, sessions, added } = R.merge(data, got);
     const before = { bags: data.bags, sessions: data.sessions };
     Object.assign(data, { bags, sessions });
-    if (!save('bags', 'sessions')) {
+    if (!await save('bags', 'sessions')) {
       Object.assign(data, before);
       save('bags', 'sessions');
-      $('#added').textContent = 'This browser couldn’t save that, so nothing was added. Keep the backup.';
+      $('#added').textContent = here.SAYS.cantSave;
       return;
     }
     const already = got.bags.length + got.sessions.length - added.bags - added.sessions;
@@ -780,22 +783,12 @@ function backup() {
   };
   on('[data-export]', async () => {
     const d = new Date();
-    const name = `snap-words-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
-    const file = new File([R.pack(data)], name, { type: 'application/json' });
-    // On a phone or tablet the share sheet is the dependable way to a file.
-    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
-    }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(file);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    saved('If no file shows up, use Copy as text.');
+    const name = `little-paper-words-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+    saved(await here.saveFile(name, R.pack(data)));
   });
   on('[data-copy]', async () => {
     const text = R.pack(data);
-    try { await navigator.clipboard.writeText(text); saved('Copied. Paste it into a note to keep it.'); } catch {
+    try { await here.copyText(text); saved('Copied. Paste it into a note to keep it.'); } catch {
       $('#backup-text').value = text;
       $('#backup-text').select();
       saved('Copying was blocked, so the text is in the box below for you to copy.');
@@ -824,7 +817,7 @@ onOtherTab(() => {
   } else if (shown || ['home', 'history'].includes(view.name)) render();
 });
 
-load();
+await load();
 // Its results were saved, but the browser closed before it was cleared away.
 if (data.current && data.sessions.some((s) => s.id === data.current.id)) { data.current = null; save('current'); }
 if (data.current) R.pause(data.current);

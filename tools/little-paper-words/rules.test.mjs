@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as R from '../../snap-words/rules.js';
+import * as R from '../../little-paper-words/rules.js';
 
 const TEN = ['snow', 'mitten', 'sled', 'ice', 'cold', 'hat', 'scarf', 'boots', 'cocoa', 'frost'];
 const start = (words, more) => R.startSession({ bagId: 'b', bagName: 'Winter words', bagWords: TEN, words, ...more });
@@ -80,11 +80,12 @@ test('blanks and repeats are flagged whatever their case', () => {
   assert.equal(R.bagReady({ name: ' ', words: TEN }), false);
 });
 
-test('results put the most missed first, and practice missed survives an edited bag', () => {
+test('results put the most missed first, and practice missed leaves out words edited out of the bag', () => {
   const s = start(['snow', 'ice', 'hat']);
   for (let i = 0; i < 9; i++) { const { text } = R.card(s); R.score(s, text === 'snow' || (text === 'ice' && i > 3)); }
   assert.deepEqual(R.results(s).missed, ['hat', 'ice']);
-  assert.deepEqual(R.missedSelection(s, { name: 'x', words: TEN.map((w) => (w === 'hat' ? 'cap' : w === 'ice' ? 'Ice' : w)) }).picked, ['hat', 'Ice']);
+  const edited = R.missedSelection(s, { name: 'x', words: TEN.map((w) => (w === 'hat' ? 'cap' : w === 'ice' ? 'Ice' : w)) });
+  assert.deepEqual([edited.picked, edited.gone], [['Ice'], 1]);
   assert.equal(R.missedSelection(s, null).pool.length, 10);
 });
 
@@ -92,7 +93,7 @@ test('rounds and reads can change per session, and older results keep the ones t
   const s = start(TEN.slice(0, 2), { rounds: 2, passes: 5 });
   assert.deepEqual([R.roundSize(s), R.planned(s)], [10, 20]);
   read(s, 20);
-  assert.deepEqual([s.phase, R.candies(s), R.isPartial(s), R.results(s).rows[0].rounds], ['done', 2, false, [{ good: 5, tries: 5 }, { good: 5, tries: 5 }]]);
+  assert.deepEqual([s.phase, R.candies(s), R.isPartial(s), R.results(s).rows[0].rounds], ['done', 2, false, Array(2).fill({ good: 5, tries: 5, marks: [1, 1, 1, 1, 1] })]);
   const old = start(['ice']); read(old, 12); delete old.rounds; delete old.passes;
   assert.deepEqual([R.planned(old), R.isPartial(old), R.candies(old), R.results(old).total.rounds.length], [12, false, 4, 4]);
 });

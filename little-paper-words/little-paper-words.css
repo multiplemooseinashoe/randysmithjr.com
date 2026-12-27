@@ -5,6 +5,13 @@
 @font-face{font-family:Jost;font-weight:600;font-display:block;src:url(fonts/jost-600-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Lexend;font-weight:600;font-display:block;src:url(fonts/lexend-600-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Lexend;font-weight:600;font-display:block;src:url(fonts/lexend-600-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* Fraunces is cut with its corners fully soft. */
+@font-face{font-family:Caveat;font-weight:600;font-display:swap;src:url(fonts/caveat-600-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Caveat;font-weight:600;font-display:swap;src:url(fonts/caveat-600-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"DM Sans";font-weight:400 700;font-display:swap;src:url(fonts/dm-sans-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"DM Sans";font-weight:400 700;font-display:swap;src:url(fonts/dm-sans-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Fraunces;font-weight:500 700;font-display:swap;src:url(fonts/fraunces-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Fraunces;font-weight:500 700;font-display:swap;src:url(fonts/fraunces-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{color-scheme:light;--paper:#f2ead9;--card:#fffdf6;--navy:#1c2d4a;--soft:#535a66;--green:#24523b;--red:#a63641;--amber:#9a5f08;--rule:#cfc2a5;--edge:#bfb08f;--head:Fraunces,Georgia,serif;--ui:"DM Sans",system-ui,sans-serif;--read:Lexend,Futura,"Century Gothic",sans-serif;--track:0}
 [data-letters=book]{--read:Jost,Futura,"Century Gothic",sans-serif;--track:.03em}
 :is(#word,.words,.drawn,.fields .word,.tile,.order ol,tbody th){letter-spacing:var(--track)}
@@ -264,3 +271,96 @@ dialog p{margin:10px 0 20px}
 #ask-type{display:grid;gap:6px;margin-bottom:20px}
 .risky{background:var(--red)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Room to spare: iPad, an open iPhone Duo, a laptop. Chosen by the space there is, never by the
+   device or which way up it's held. Two columns wherever a page has two things to show. */
+.past>div{display:grid;gap:10px;align-content:start}
+:root{--cols:minmax(0,1fr) minmax(0,1fr);--between:40px;--edge-pad:20px}
+@media(min-width:840px) and (min-height:600px){
+:root{--edge-pad:28px}
+.page:has(.bags,.record,.past,.modes){max-width:1120px;padding-inline:var(--edge-pad)}
+.page:has(.bags) .lid-label{grid-template-columns:auto auto;justify-content:space-evenly;align-items:center;padding-block:28px}
+.lid-label div{min-width:300px}
+.bags{display:grid;grid-template-columns:var(--cols);column-gap:var(--between)}
+.bag{align-content:start;grid-template-rows:auto auto 1fr auto}
+.bag .row{grid-row:4}
+.bag:nth-last-child(2):nth-child(odd){border-bottom:1.5px solid var(--navy)}
+
+.page:has(.record,.modes){grid-template-columns:var(--cols);column-gap:var(--between);align-content:start}
+.page:has(.record,.modes)>*{grid-column:1/-1}
+.page:has(.record)>nav{grid-row:1}
+.page:has(.record)>nav+div{grid-row:2}
+.page:has(.record)>p{grid-row:3}
+.page:has(.record)>.scroll{grid-area:4/1;margin:0;padding:0}
+.page:has(.record)>.row{grid-area:5/1}
+.page:has(.record)>.numbers{grid-area:4/2/span 3;align-content:start;margin:0}
+
+/* A week of days needs more width than the list of sessions beside it */
+.past:has(.days){grid-template-columns:var(--days,minmax(0,1.55fr) minmax(0,1fr));column-gap:var(--between)}
+.past:has(.days)>h2{grid-column:1/-1}
+.past .scroll{margin:0;padding:0}
+.days td{padding-inline:3px}
+
+.page:has(.modes){grid-template-rows:auto auto auto auto 1fr auto;min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.page>.modes{grid-area:3/1}
+.page>#choose{grid-area:4/1}
+.page>.order{grid-area:5/1;align-self:start;margin:0;border-top:1.5px solid var(--navy)}
+.page:has(#choose:empty)>.order{grid-row:4/span 2}
+.page>.settings{grid-area:3/2/span 3}
+.settings>summary{border-top:0;padding-top:0}
+.start{grid-row:6;margin-inline:calc(var(--edge-pad)*-1);padding-inline:var(--edge-pad);grid-template-columns:1fr minmax(280px,auto);align-items:center}
+.start p{text-align:left}
+}
+
+/* The reading screen with more room: a bigger card and bigger buttons */
+@media(min-width:640px) and (min-height:600px){
+.session{max-width:900px;padding:20px 28px 12px}
+.score button{min-height:88px;font-size:1.45rem}
+.round{font-size:1.25rem}
+.time,.place{font-size:1.05rem}
+.marks{gap:10px}
+.tickbox{width:24px;height:24px}
+.tickbox .tick{width:26px;height:26px}
+.prize>*{max-width:560px}
+.prize .full{max-height:560px}
+.passed .part{max-width:560px}
+.plain{max-width:1280px}
+.plain .score button{min-height:68px}
+}
+/* Wider than tall: the card takes one side and the grown-up's controls the other */
+@media(min-width:840px) and (min-height:600px) and (min-aspect-ratio:6/5){
+.session:not(.plain){--side:clamp(290px,29vw,380px);max-width:none;grid-template:"card bar" auto "card candies" auto "card place" 1fr "card score" auto "card undo" auto/minmax(0,1fr) var(--side);gap:16px 28px}
+.session:not(.plain) .place{align-self:center}
+.session:not(.plain) .marks{gap:6px}
+.session:not(.plain) .candies{margin-top:8px}
+.still:not(.plain){grid-template:"card bar" auto "card candies" auto "card stack" 1fr/minmax(0,1fr) var(--side)}
+.treat:not(.plain){grid-template:"card bar" auto "card stack" 1fr/minmax(0,1fr) var(--side)}
+.stack{align-content:end}
+}
+
+/* Wide but short, a phone on its side or a closed Duo: the count and Start share one line */
+@media(max-height:520px) and (min-width:560px){
+.start{grid-template-columns:1fr auto;align-items:center;padding-block:8px calc(8px + env(safe-area-inset-bottom))}
+.start p{text-align:left}
+}
+
+/* iPhone Duo, partly folded. The app sets data-fold on <html> (v: the crease runs top to bottom,
+   h: side to side) with --crease, its middle in px from the left or top, and --crease-gap, the
+   strip to stay out of. Flat, closed and on the web none of this is set. */
+[data-fold=v]{--half:calc(var(--crease) - var(--crease-gap)/2 - env(safe-area-inset-left) - var(--edge-pad));--cols:var(--half) minmax(0,1fr);--days:var(--cols);--between:var(--crease-gap)}
+[data-fold=v] .page{max-width:none}
+[data-fold=v] .lid-label{grid-template-columns:calc(var(--half) - 24px) minmax(0,1fr);column-gap:var(--crease-gap)}
+[data-fold=v] .page:not(:has(.bags,.record,.past,.modes)){max-width:calc(var(--half) + 2*var(--edge-pad));margin-left:0;padding-inline:var(--edge-pad)}
+[data-fold=v] .session{max-width:none;padding-inline:var(--edge-pad);column-gap:var(--crease-gap)}
+[data-fold=v] .session:not(.plain){grid-template-columns:var(--cols)}
+[data-fold=v] .plain{grid-template:"card bar" auto "card ." 1fr "card score" auto "card undo" auto/var(--cols)}
+[data-fold=v] dialog{margin-left:calc(var(--crease) + var(--crease-gap)/2);margin-right:auto}
+[data-fold=h] .session{--top:calc(var(--crease) - var(--crease-gap)/2 - env(safe-area-inset-top) - 20px);row-gap:12px}
+[data-fold=h] .session:not(.plain,.still){grid-template:"bar" 48px "candies" 52px "card" calc(var(--top) - 124px) "place" 1fr "score" auto "undo" auto/minmax(0,1fr)}
+[data-fold=h] .plain{grid-template:"bar" 48px "card" calc(var(--top) - 60px) "." 1fr "score" auto "undo" auto/minmax(0,1fr)}
+[data-fold=h] .still{grid-template:"bar" 48px "candies" 52px "card" calc(var(--top) - 124px) "stack" 1fr/minmax(0,1fr)}
+[data-fold=h] .treat{grid-template:"bar" 48px "card" calc(var(--top) - 60px) "stack" 1fr/minmax(0,1fr)}
+[data-fold=h] .place{align-self:center;padding-top:var(--crease-gap)}
+[data-fold=h] .stack{align-content:end}
+[data-fold=h] .treat .prize:not(:has(.full)){grid-template:minmax(0,1fr)/minmax(0,1.6fr) minmax(0,1fr)}
+[data-fold=h] dialog{margin-top:calc(var(--crease) + var(--crease-gap)/2);margin-bottom:auto}

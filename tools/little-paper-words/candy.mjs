@@ -1,6 +1,6 @@
-// Draws the four Snap Words candies and the jar as SVG symbols, with a slightly unsteady pen
-// and the color printed a touch off the ink. Prints the symbols that sit in snap-words/index.html.
-//   node tools/snap-words/candy.mjs
+// Draws the four Little Paper Words candies and the jar as SVG symbols, with a slightly unsteady pen
+// and the color printed a touch off the ink. Prints the symbols that sit in little-paper-words/index.html.
+//   node tools/little-paper-words/candy.mjs
 let seed = 7;
 const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const wob = (n) => (rand() - 0.5) * 2 * n;
