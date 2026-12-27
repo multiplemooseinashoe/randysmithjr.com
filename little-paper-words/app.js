@@ -155,7 +155,7 @@ ${ready ? (last ? `<p class="hand">last read ${esc(dayName(last.startedAt))}</p>
 <div class="row"><button type="button" class="main" data-practice="${bag.id}" ${ready ? '' : 'disabled'} aria-label="Practice ${esc(bag.name)}">Practice</button><button type="button" class="soft" data-edit="${bag.id}" aria-label="Edit ${esc(bag.name)}">Edit</button><button type="button" class="text danger" data-delete="${bag.id}" aria-label="Delete ${esc(bag.name)}">Delete</button></div></li>`;
   }).join('');
   page(`<header class="lid-label"><h1 tabindex="-1">Little Paper Words</h1><div>${[0, 1, 2, 3].map((n) => candy(n)).join('')}</div></header>
-${bags ? `<ul class="bags">${bags}</ul>` : '<section class="note-block"><h2>Start with a bag of 10 words</h2><p>For grown-ups helping a kindergartner with sight words, without the bags of cut-up paper. They read a word aloud, you tap once to score it, and every round ends with a candy.</p></section>'}
+${bags ? `<ul class="bags">${bags}</ul>` : '<section class="note-block"><h2>Start with a bag of 10 words</h2><p>Show one word at a time while your kindergartner reads aloud. Tap <b>Good</b> if they got it, or <b>Again</b> if it needs more practice. Every round ends with a candy.</p></section>'}
 <div class="row"><button type="button" class="${bags ? 'soft' : 'main'}" data-new>New bag</button>${bags ? '' : '<button type="button" class="soft" data-sample>Try a sample bag</button>'}${data.sessions.length ? '<button type="button" class="soft" data-history>Past results</button>' : ''}${fillButton()}</div>
 ${here.askHomeScreen ? '<section class="note-block"><h2>Full screen on iPhone</h2><p>In Safari, tap Share, then Add to Home Screen, and open Little Paper Words from its icon. That version keeps its own bags. Use Back up to bring over any you’ve made here.</p></section>' : ''}
 <footer><p>${here.SAYS.savedHere}</p><div><button type="button" class="text" data-backup>Back up</button>${data.bags.length || data.sessions.length ? '<button type="button" class="text danger" data-clear>Clear all data</button>' : ''}${here.footerLink}</div></footer>`);
@@ -215,8 +215,12 @@ function edit() {
       $(`#flag-${i}`).textContent = flag;
     });
     const say = [note];
-    if (!c.ok) say.push(`${c.count} of 10 different words.`);
-    if (!R.tidy(bag.name)) say.push('The bag needs a name.');
+    const named = Boolean(R.tidy(bag.name));
+    if (!named && !c.count) say.push('Give the bag a name and 10 different words.');
+    else {
+      if (!c.ok) say.push(`${c.count} of 10 different words so far.`);
+      if (!named) say.push('Add a name to save the bag.');
+    }
     $('#status').textContent = say.filter(Boolean).join(' ');
     $('[data-start]').disabled = !R.bagReady(bag);
     $('[type=submit]').disabled = !R.tidy(bag.name);
@@ -291,7 +295,8 @@ function edit() {
 
 /* Choosing today's words */
 
-const SHUFFLE_SAYS = { rounds: 'Shuffle between rounds', passes: 'Shuffle between every pass', keep: 'Original order' };
+// The usual way goes unsaid.
+const SHUFFLE_SAYS = { rounds: '', passes: 'Shuffle between every pass', keep: 'Original order' };
 
 function setup() {
   const open = matchMedia('(min-width: 840px) and (min-height: 600px)').matches ? 'open' : ''; // room to show it all
@@ -305,14 +310,14 @@ function setup() {
   const amount = { rounds: R.ROUNDS, passes: R.PASSES, ...data.amount };
   const most = { rounds: R.MOST_ROUNDS, passes: R.MOST_PASSES };
   const pref = prefs();
-  const pickNote = view.picked ? `${view.why === 'missed' ? 'Missed' : 'Tricky'} words are picked. Tap to change them.${view.gone ? ` ${view.gone} more ${view.gone === 1 ? 'isn’t' : 'aren’t'} in this bag now.` : ''}` : '';
+  const pickNote = view.picked ? `The tricky words are picked. Tap any word to change that.${view.gone ? ` ${view.gone} more ${view.gone === 1 ? 'isn’t' : 'aren’t'} in this bag now.` : ''}` : '';
   const options = (name, list) => list.map(([v, text]) => `<option value="${v}" ${pref[name] === v ? 'selected' : ''}>${text}</option>`).join('');
 
   page(`<div class="top">${back()}${bag ? '<button type="button" class="text" data-edit>Edit bag</button>' : ''}</div><h1 tabindex="-1">${esc(bagName)}</h1>
-<fieldset class="modes"><legend class="sr">Today’s words</legend>${[['all', `All ${pool.length}`], ['pick', 'Pick words'], ['draw', 'Random selection']].map(([v, text]) => `<label><input type="radio" name="mode" value="${v}" ${v === mode ? 'checked' : ''}><span>${text}</span></label>`).join('')}</fieldset>
+<fieldset class="modes"><legend class="sr">Today’s words</legend>${[['all', `All ${pool.length}`], ['pick', 'Pick words'], ['draw', 'Random words']].map(([v, text]) => `<label><input type="radio" name="mode" value="${v}" ${v === mode ? 'checked' : ''}><span>${text}</span></label>`).join('')}</fieldset>
 <div id="choose"></div>
 <details class="settings" ${open}><summary><b>Practice settings</b><span id="now"></span></summary>
-${[['rounds', 'Rounds'], ['passes', 'Passes per round']].map(([k, text]) => `<div class="set" role="group" aria-label="${text}"><span>${text}</span><span class="stepper"><button type="button" class="soft step" data-amount="${k}" data-by="-1" aria-label="Fewer">−</button><output id="${k}" aria-live="polite"></output><button type="button" class="soft step" data-amount="${k}" data-by="1" aria-label="More">+</button></span></div>`).join('')}
+${[['rounds', 'Rounds', 'Each one ends with a candy.'], ['passes', 'Passes per round', 'Times through the words.']].map(([k, text, about]) => `<div class="set" role="group" aria-label="${text}" aria-describedby="${k}-about"><span>${text}<small id="${k}-about">${about}</small></span><span class="stepper"><button type="button" class="soft step" data-amount="${k}" data-by="-1" aria-label="Fewer">−</button><output id="${k}" aria-live="polite"></output><button type="button" class="soft step" data-amount="${k}" data-by="1" aria-label="More">+</button></span></div>`).join('')}
 <label class="set" for="shuffle"><span>Shuffle</span><select id="shuffle">${options('shuffle', [['rounds', 'Between rounds'], ['passes', 'Between every pass'], ['keep', 'Keep original order']])}</select></label>
 <label class="set" for="limit"><span>Time limit, in minutes</span><input id="limit" type="number" inputmode="numeric" min="1" max="180" step="1" placeholder="Off" aria-describedby="limit-note"></label>
 <p class="danger" id="limit-note" role="status" hidden>Use a whole number from 1 to 180, or leave it blank.</p>
@@ -466,7 +471,7 @@ const actions = {
   finish: () => {
     if (performance.now() < lockedUntil) return;
     const s = data.current;
-    ask({ title: 'Finish now?', text: `${s.scores.length} of ${R.planned(s)} reads are scored. You’ll see the results, and this session can’t be picked up again.`, yes: 'Finish', no: 'Keep going' }, close);
+    ask({ title: 'Finish now?', text: 'You’ll see the results so far. To practice more, start a new session.', yes: 'Finish', no: 'Keep going' }, close);
   },
 };
 
@@ -587,7 +592,7 @@ function cardScreen(s) {
 <div class="card" id="card"><p id="word"></p></div><p id="said" class="sr" role="status"></p>
 ${plain ? '' : `<div class="place"><p id="place"></p><div class="marks" aria-hidden="true">${s.words.map((_, i) => `<i class="tickbox">${tick(i)}</i>`).join('')}</div></div>`}
 <div class="score"><button type="button" class="again" data-do="missed">Again</button><button type="button" class="good" data-do="good">Good</button></div>
-<button type="button" class="text undo" data-do="undo">Undo last word</button></div>`;
+<button type="button" class="text undo" data-do="undo">Undo last word</button>${data.sessions.length ? '' : '<p class="hint" id="hint">Good if they got it, Again if not yet.</p>'}</div>`;
   sizer.disconnect();
   sizer.observe($('#card'));
   if (plain) stir();
@@ -615,6 +620,8 @@ function deal(s) {
   const part = $('.candies .part');
   if (part) part.style = shareStyle(R.candyShare(s));
   $('[data-do=undo]').disabled = !s.scores.length;
+  // Someone's very first card says what the buttons mean, where there's nothing to undo yet.
+  if ($('#hint')) $('#hint').hidden = Boolean(s.scores.length);
   fit();
   // The same small motion whatever the score, so a repeated word still reads as a new card.
   for (const a of word.getAnimations()) a.cancel();
@@ -642,7 +649,7 @@ document.fonts?.addEventListener?.('loadingdone', fit);
 function pauseScreen(s) {
   const limit = R.overLimit(s);
   app.innerHTML = `<div class="session still">${bar(s, R.card(s).round + 1)}${candyRow(s)}
-<div class="card note"><h1 tabindex="-1">${limit ? 'Time’s up' : 'Paused'}</h1><p>${duration(s.activeMs)} of reading so far</p></div>
+<div class="card note"><h1 tabindex="-1">${limit ? 'Good place to stop' : 'Paused'}</h1><p>${duration(s.activeMs)} of reading so far</p></div>
 <div class="stack">${limit ? '<button type="button" class="main large" data-do="more">Add 2 minutes</button>' : '<button type="button" class="main large" data-do="resume">Resume</button>'}<button type="button" class="soft large" data-do="finish">Finish now</button></div></div>`;
   $('.main').focus({ preventScroll: true });
 }
@@ -689,13 +696,14 @@ function results() {
   page(`${back()}<div><h1 tabindex="-1">${esc(s.bagName)}</h1><p class="hand">${esc(dayName(s.startedAt))}</p></div>
 ${R.isPartial(s) ? `<p>Finished early, with ${s.scores.length} of ${R.planned(s)} reads scored.</p>` : ''}
 <div class="scroll"><table class="record"><thead><tr><th scope="col">Word</th>${total.rounds.map((_, i) => `<th scope="col"><abbr title="Round ${i + 1}">R${i + 1}</abbr></th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.word)}</th>${r.rounds.map(cell).join('')}</tr>`).join('')}</tbody></table></div>
-<div class="row">${againButton(choice, 'Practice missed words')}<button type="button" class="soft" data-history>Past results</button></div>
+<p class="quiet key" aria-hidden="true"><span>${mark(1)} Good</span> <span>${mark(0)} Again</span></p>
+<div class="row">${againButton(choice, 'Practice tricky words')}<button type="button" class="soft" data-history>Past results</button></div>
 <section class="numbers"><h2>By the numbers</h2>
-<p>${total.tries ? `${total.good} of ${plural(total.tries, 'read')} good (${R.accuracy(total.good, total.tries)}), and ${firsts.good} of ${plural(firsts.tries, 'word')} right on the first attempt. ` : ''}${plural(R.candies(s), 'candy', 'candies')} in ${duration(s.activeMs)}.</p>
-<table><thead><tr><th scope="col">Word</th><th scope="col">First attempt</th><th scope="col">Overall</th><th scope="col">Last round</th></tr></thead><tbody>${R.byTrouble(rows).map((r) => `<tr><th scope="row">${esc(r.word)}</th><td>${r.tries ? (r.first ? 'Good' : '<span class="miss">Missed</span>') : '–'}</td><td>${R.accuracy(r.good, r.tries)}</td><td>${r.last ? `${r.last.good}/${r.last.tries}` : '–'}</td></tr>`).join('')}</tbody></table></section>`);
+<p>${total.tries ? `${total.good} of ${plural(total.tries, 'read')} good (${R.accuracy(total.good, total.tries)}), and ${firsts.good} of ${plural(firsts.tries, 'word')} right on the first try. ` : ''}${plural(R.candies(s), 'candy', 'candies')} in ${duration(s.activeMs)}.</p>
+<table><thead><tr><th scope="col">Word</th><th scope="col">First try</th><th scope="col">Overall</th><th scope="col">Last round</th></tr></thead><tbody>${R.byTrouble(rows).map((r) => `<tr><th scope="row">${esc(r.word)}</th><td>${r.tries ? (r.first ? 'Good' : '<span class="miss">Again</span>') : '–'}</td><td>${R.accuracy(r.good, r.tries)}</td><td>${r.last ? `${r.last.good}/${r.last.tries}` : '–'}</td></tr>`).join('')}</tbody></table></section>`);
   wireHome();
   on('[data-history]', () => go('history'));
-  on('[data-again]', () => practice(s.bagId, s.bagName, { ...choice, why: 'missed' }));
+  on('[data-again]', () => practice(s.bagId, s.bagName, choice));
 }
 
 /* Past results */
@@ -713,9 +721,9 @@ function progress(list, bag) {
   if (!rows.length) return '';
   const old = (i) => (i < recent.length - PHONE_DAYS ? 'class="older"' : '');
   const head = recent.map((d, i) => `<th scope="col" ${old(i)}>${new Date(d.at).toLocaleDateString([], { weekday: 'short' })}<small>${new Date(d.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}</small></th>`).join('');
-  const cell = (c, i) => `<td ${old(i)}>${c ? `<span class="day">${mark(c.first, i)}<span class="sr">First read ${c.first ? 'good' : 'missed'}, </span>${R.accuracy(c.good, c.tries)}</span>` : ''}</td>`;
+  const cell = (c, i) => `<td ${old(i)}>${c ? `<span class="day">${mark(c.first, i)}<span class="sr">First read ${c.first ? 'Good' : 'Again'}, </span>${R.accuracy(c.good, c.tries)}</span>` : ''}</td>`;
   return `<div class="scroll"><table class="days"><thead><tr><th scope="col">Word</th>${head}</tr></thead><tbody>${rows.map((key) => `<tr><th scope="row">${esc(names.get(key))}</th>${recent.map((d, i) => cell(d.words.get(key), i)).join('')}</tr>`).join('')}</tbody></table></div>
-<p class="quiet key"><span>${mark(1)} or ${mark(0)} is the first read that day.</span></p>`;
+<p class="quiet key"><span>${mark(1)} or ${mark(0)} is the first read that day. The percent covers all of that day’s reads.</span></p>`;
 }
 
 function historyScreen() {
@@ -760,7 +768,7 @@ function backup() {
   page(`${back()}<h1 tabindex="-1">Back up</h1>
 <section class="note-block"><h2>Save a copy</h2><p>${has ? `${plural(data.bags.length, 'bag')} and ${plural(data.sessions.length, 'past result')}.` : 'There’s nothing here to save yet.'}</p>
 <div class="row"><button type="button" class="main" data-export ${has ? '' : 'disabled'}>Save file</button><button type="button" class="soft" data-copy ${has ? '' : 'disabled'}>Copy as text</button></div><p id="saved" role="status"></p></section>
-<section class="note-block"><h2>Bring one in</h2><p>This adds to what’s here and replaces nothing.</p>
+<section class="note-block"><h2>Bring in a backup</h2><p>This adds to what’s here. Nothing gets replaced.</p>
 <div class="row"><label class="button soft" for="backup-file">Choose file<input id="backup-file" type="file" accept=".json,.txt,application/json,text/plain"></label></div>
 <label class="field" for="backup-text"><span>Or paste the text</span><textarea id="backup-text" rows="4" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea></label>
 <div class="row"><button type="button" class="soft" data-paste disabled>Add pasted backup</button></div><p id="added" role="status"></p></section>`);
