@@ -294,6 +294,7 @@ function edit() {
 const SHUFFLE_SAYS = { rounds: 'Shuffle between rounds', passes: 'Shuffle between every pass', keep: 'Original order' };
 
 function setup() {
+  const open = matchMedia('(min-width: 840px) and (min-height: 600px)').matches ? 'open' : ''; // room to show it all
   const bag = bagOf(view.bagId);
   const pool = view.pool ?? bag.words;
   const bagName = bag?.name ?? view.bagName;
@@ -310,7 +311,7 @@ function setup() {
   page(`<div class="top">${back()}${bag ? '<button type="button" class="text" data-edit>Edit bag</button>' : ''}</div><h1 tabindex="-1">${esc(bagName)}</h1>
 <fieldset class="modes"><legend class="sr">Today’s words</legend>${[['all', `All ${pool.length}`], ['pick', 'Pick words'], ['draw', 'Random selection']].map(([v, text]) => `<label><input type="radio" name="mode" value="${v}" ${v === mode ? 'checked' : ''}><span>${text}</span></label>`).join('')}</fieldset>
 <div id="choose"></div>
-<details class="settings"><summary><b>Practice settings</b><span id="now"></span></summary>
+<details class="settings" ${open}><summary><b>Practice settings</b><span id="now"></span></summary>
 ${[['rounds', 'Rounds'], ['passes', 'Passes per round']].map(([k, text]) => `<div class="set" role="group" aria-label="${text}"><span>${text}</span><span class="stepper"><button type="button" class="soft step" data-amount="${k}" data-by="-1" aria-label="Fewer">−</button><output id="${k}" aria-live="polite"></output><button type="button" class="soft step" data-amount="${k}" data-by="1" aria-label="More">+</button></span></div>`).join('')}
 <label class="set" for="shuffle"><span>Shuffle</span><select id="shuffle">${options('shuffle', [['rounds', 'Between rounds'], ['passes', 'Between every pass'], ['keep', 'Keep original order']])}</select></label>
 <label class="set" for="limit"><span>Time limit, in minutes</span><input id="limit" type="number" inputmode="numeric" min="1" max="180" step="1" placeholder="Off" aria-describedby="limit-note"></label>
@@ -318,7 +319,7 @@ ${[['rounds', 'Rounds'], ['passes', 'Passes per round']].map(([k, text]) => `<di
 <div class="set" role="radiogroup" aria-label="Letter shapes"><span>Letter shapes</span><span class="letters">${[['school', 'Handwriting a and g'], ['book', 'Book a and g']].map(([v, text]) => `<label title="${text}"><input type="radio" name="letters" value="${v}" aria-label="${text}" ${pref.letters === v ? 'checked' : ''}><span class="${v}" aria-hidden="true">a g</span></label>`).join('')}</span></div>
 <label class="set" for="reading"><span>Reading mode<small>Hides the timer and counts.<span class="laptop"> The buttons fade out too: G is Good, A is Again, U is Undo and Space pauses.</span></small></span><input id="reading" type="checkbox" ${pref.reading ? 'checked' : ''}></label>
 </details>
-<div class="order"><details><summary><b>Card order</b><span id="first" aria-live="polite"></span></summary><ol id="order"></ol></details><button type="button" class="soft" data-shuffle>Shuffle</button></div>
+<div class="order"><details ${open}><summary><b>Card order</b><span id="first" aria-live="polite"></span></summary><ol id="order"></ol></details><button type="button" class="soft" data-shuffle>Shuffle</button></div>
 <div class="start"><p id="total" role="status"></p><button type="button" class="main large" data-begin>Start practice</button></div>`);
 
   // The whole bag in the order the cards are dealt. Today's words are taken from it in turn, so
@@ -629,7 +630,9 @@ function fit() {
   const width = card.clientWidth - 2 * parseFloat(style.paddingLeft);
   const height = card.clientHeight - 2 * parseFloat(style.paddingTop);
   word.style.fontSize = '100px';
-  const size = Math.min((width / word.offsetWidth) * 100, height / 1.5, prefs().reading ? 340 : 200);
+  // A short word stops growing before it shouts, a little later on a bigger card.
+  const most = prefs().reading ? Math.max(340, width * 0.42) : Math.max(200, width * 0.36);
+  const size = Math.min((width / word.offsetWidth) * 100, height / 1.5, most);
   word.style.fontSize = `${Math.max(size, 12)}px`;
 }
 const sizer = new ResizeObserver(fit);
@@ -734,9 +737,9 @@ ${[...groups].map(([bagId, list]) => {
     const bag = bagOf(bagId);
     const name = bag?.name ?? list[0].bagName;
     const items = list.map((s) => item(s, name));
-    return `<section class="past"><h2>${esc(name)}${bag ? '' : ' <small>(deleted bag)</small>'}</h2>${progress(list, bag)}
-<div class="row">${againButton(choices.get(bagId), 'Practice tricky words', `data-bag="${bagId}" aria-label="Practice tricky words from ${esc(name)}"`)}</div>
-<ul>${items.slice(0, SHORT).join('')}</ul>${items.length > SHORT ? `<details><summary>${plural(items.length - SHORT, 'earlier session')}</summary><ul>${items.slice(SHORT).join('')}</ul></details>` : ''}</section>`;
+    return `<section class="past"><h2>${esc(name)}${bag ? '' : ' <small>(deleted bag)</small>'}</h2><div>${progress(list, bag)}
+<div class="row">${againButton(choices.get(bagId), 'Practice tricky words', `data-bag="${bagId}" aria-label="Practice tricky words from ${esc(name)}"`)}</div></div>
+<div><ul>${items.slice(0, SHORT).join('')}</ul>${items.length > SHORT ? `<details><summary>${plural(items.length - SHORT, 'earlier session')}</summary><ul>${items.slice(SHORT).join('')}</ul></details>` : ''}</div></section>`;
   }).join('')}
 <p class="quiet">${here.SAYS.atRisk} <button type="button" class="link" data-backup>Back up</button> to keep a copy.</p>`);
   wireHome();
