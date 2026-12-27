@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as R from '../../little-paper-words/rules.js';
 
 const TEN = ['snow', 'mitten', 'sled', 'ice', 'cold', 'hat', 'scarf', 'boots', 'cocoa', 'frost'];
-const start = (words, more) => R.startSession({ bagId: 'b', bagName: 'Winter words', bagWords: TEN, words, ...more });
+const start = (words, more) => R.startSession({ bagId: 'b', bagName: 'Winter words', bagWords: TEN, words, rounds: 4, passes: 3, ...more });
 const read = (s, n, good = true) => { while (n--) { if (s.phase === 'break') R.startRound(s); assert.ok(R.score(s, good)); } };
 
 test('a full bag awards candies on reads 30, 60, 90 and 120, even when every word is missed', () => {
@@ -203,4 +203,13 @@ test('a session stopped before any pass was finished still shows up by day', () 
   const s = start(['snow', 'ice'], { startOver: true }); R.score(s, false); R.finish(s);
   assert.equal(R.byDay([s]).days.length, 1);
   assert.deepEqual(R.trickyWords([s], null), ['snow']);
+});
+
+test('practice starts from 2 rounds of 3 passes, and results from before that could change keep their 4', () => {
+  const s = R.startSession({ bagId: 'b', bagName: 'Winter words', bagWords: TEN, words: TEN });
+  assert.deepEqual([R.roundsOf(s), R.passesOf(s), R.planned(s)], [2, 3, 60]);
+  const old = start(TEN); read(old, 120); R.finish(old);
+  for (const key of ['rounds', 'passes', 'startOver', 'redone']) delete old[key];
+  const [back] = R.unpack(R.pack({ bags: [], sessions: [old] })).sessions;
+  for (const x of [old, back]) assert.deepEqual([R.roundsOf(x), R.passesOf(x), R.candies(x), R.isPartial(x)], [4, 3, 4, false]);
 });

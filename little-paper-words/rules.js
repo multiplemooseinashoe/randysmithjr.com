@@ -2,8 +2,11 @@
 
 export const BAG_SIZE = 10;
 // What a session starts from, and the most it can be set to.
-export const ROUNDS = 4;
+export const ROUNDS = 2;
 export const PASSES = 3;
+// What every session had before the amount could be changed, and saved ones that don't say still do.
+const OLD_ROUNDS = 4;
+const OLD_PASSES = 3;
 export const MOST_ROUNDS = 8;
 export const MOST_PASSES = 10;
 // The bagId of a session that mixes bags. No bag has it, since theirs are all longer.
@@ -121,8 +124,8 @@ export function startSession({ bagId, bagName, bagWords, words, limitMinutes, ro
 }
 
 // Sessions saved before rounds and passes could be changed don't say how many they had.
-export const roundsOf = (s) => s.rounds ?? ROUNDS;
-export const passesOf = (s) => s.passes ?? PASSES;
+export const roundsOf = (s) => s.rounds ?? OLD_ROUNDS;
+export const passesOf = (s) => s.passes ?? OLD_PASSES;
 export const roundSize = (s) => s.words.length * passesOf(s);
 export const planned = (s) => roundSize(s) * roundsOf(s);
 export const candies = (s) => Math.floor(s.scores.length / roundSize(s));
