@@ -24,6 +24,7 @@ Push to `main`. GitHub Pages serves the repo root (Settings > Pages > Deploy fro
   - It has five levels: The Snowflake Trail, The Frozen Sea, The Windy Peak, The Bell Tower and The Meltwater Mill. Finishing the first, third and fifth frees a sidekick, and the second and fourth unlock a costume.
   - Everything it saves is in the browser, under keys that start with `frostbound:v1:`. That includes the name someone gives their hero, which may be a child's, so never send it anywhere.
   - The full screen button and F use the browser's own full screen. iPhones don't have that for web pages, so there the button explains Add to Home Screen, and `app.webmanifest` opens the page without browser bars.
+  - `help/` is the support page and privacy policy, for this game and its app. It comes with the build from `snowflake-trail`, so change it there. Keep its address, and keep the policy true when something changes.
   - Open `/games/frostbound/#test` to get a `frostbound` object for scripted testing.
 - `little-paper-words/` is Little Paper Words, reading practice with flash cards. It used to be called Snap Words, and the saves and backups keep that name so nothing is lost.
   - It's also the source for the iPhone and iPad app. The private repo `little-paper-words` copies this folder, so a change here ships in both.
