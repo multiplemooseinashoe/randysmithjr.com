@@ -25,7 +25,10 @@ const when = (ms) => new Date(ms).toLocaleString([], { month: 'short', day: 'num
 // Four candies, in turn when there are more rounds than that.
 const KINDS = 4;
 const candy = (i, on = true, extra = '') => `<svg class="candy ${on ? '' : 'empty'} ${extra}" viewBox="0 0 120 80" aria-hidden="true"><use href="#candy-${i % KINDS}"/></svg>`;
-const candyRow = (s, count = R.candies(s)) => `<div class="candies" style="--n:${R.roundsOf(s)}" role="img" aria-label="${count} of ${R.roundsOf(s)} candies earned">${Array.from({ length: R.roundsOf(s) }, (_, i) => candy(i, i < count)).join('')}</div>`;
+// A candy with only part of it colored in, from the left.
+const shareStyle = (share) => `--share:${share ? 6 + share * 88 : 0}%`;
+const partCandy = (i, share) => `<span class="part" style="${shareStyle(share)}">${candy(i, false)}${candy(i)}</span>`;
+const candyRow = (s, count = R.candies(s)) => `<div class="candies" style="--n:${R.roundsOf(s)}" role="img" aria-label="${count} of ${R.roundsOf(s)} candies earned">${Array.from({ length: R.roundsOf(s) }, (_, i) => (i === count && s.phase === 'play' ? partCandy(i, R.candyShare(s)) : candy(i, i < count))).join('')}</div>`;
 
 // Where each candy lands in the jar: middle x and y, and its tilt.
 const FEW = [[45, 121, -10], [77, 118, 12], [46, 95, 18], [76, 91, -14]];
@@ -385,17 +388,19 @@ const TAB = Math.random().toString(36).slice(2);
 const keep = () => { lastSave = performance.now(); data.current.tab = TAB; save('current'); };
 
 // Every session button and key comes through here, so one tap can never count twice.
-function act(fn) {
-  if (performance.now() < lockedUntil || box.open) return;
+function act(fn, scoring = false) {
+  if (performance.now() < lockedUntil || box.open || (scoring && between)) return;
   clock();
+  endBetween();
   if (!fn(data.current)) { renderSession(); return; }
   lock();
   keep();
+  if (scoring && R.passDone(data.current)) { startBetween(data.current); return; }
   renderSession();
 }
 const actions = {
-  good: () => act((s) => R.score(s, true)),
-  missed: () => act((s) => R.score(s, false)),
+  good: () => act((s) => R.score(s, true), true),
+  missed: () => act((s) => R.score(s, false), true),
   undo: () => act(R.undo),
   pause: () => act(R.pause),
   resume: () => act(R.resume),
@@ -448,8 +453,35 @@ function leaveTab() {
 document.addEventListener('visibilitychange', () => { if (document.hidden) leaveTab(); });
 addEventListener('pagehide', leaveTab);
 
+/* The end of a pass: every box is checked, and the card shows this round's candy with one more
+   part colored in. Then the next word comes up by itself. Scoring waits, but Undo and Pause work.
+   The last pass of a round goes to the candy break instead. */
+
+const BETWEEN_MS = 1700;
+let between = 0;
+function startBetween(s) {
+  between = setTimeout(() => { endBetween(); if (data.current) renderSession(); }, BETWEEN_MS);
+  const share = R.candyShare(s);
+  const before = share - 1 / R.passesOf(s);
+  $('.session').classList.add('between');
+  app.querySelectorAll('.marks > i').forEach((el, i) => { el.style.setProperty('--i', i); el.classList.add('on'); });
+  $('#card').insertAdjacentHTML('beforeend', `<div class="passed" role="status">${partCandy(R.candies(s), before)}${prefs().reading ? '' : `<p>Pass ${Math.round(share * R.passesOf(s))} done!</p>`}</div>`);
+  if ($('#place')) $('#place').textContent = `${plural(s.words.length, 'word')} read`;
+  const big = $('.passed .part');
+  big.getBoundingClientRect(); // so the coloring starts from where the last pass left it
+  for (const el of app.querySelectorAll('.part')) el.style = shareStyle(share);
+}
+function endBetween() {
+  if (!between) return;
+  clearTimeout(between);
+  between = 0;
+  $('.passed')?.remove();
+  $('.session')?.classList.remove('between');
+}
+
 function renderSession() {
   const s = data.current;
+  endBetween();
   const screen = s.phase === 'play' ? (s.paused ? (R.overLimit(s) ? 'limit' : 'pause') : 'card') : s.phase;
   // The round is part of it, since undoing the first card of a round goes back to the one before.
   const now = `${screen} ${R.candies(s)}`;
@@ -496,6 +528,8 @@ function deal(s) {
     $('#place').textContent = `Pass ${c.pass + 1} of ${R.passesOf(s)} · Word ${c.place + 1} of ${s.words.length}`;
     [...$('.marks').children].forEach((el, i) => el.classList.toggle('on', i < c.place));
   }
+  const part = $('.candies .part');
+  if (part) part.style = shareStyle(R.candyShare(s));
   $('[data-do=undo]').disabled = !s.scores.length;
   fit();
   // The same small motion whatever the score, so a repeated word still reads as a new card.

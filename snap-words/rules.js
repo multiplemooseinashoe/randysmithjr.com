@@ -106,6 +106,10 @@ export const passesOf = (s) => s.passes ?? PASSES;
 export const roundSize = (s) => s.words.length * passesOf(s);
 export const planned = (s) => roundSize(s) * roundsOf(s);
 export const candies = (s) => Math.floor(s.scores.length / roundSize(s));
+// How much of this round's candy is colored in: the share of its passes that are done, 0 to 1.
+export const candyShare = (s) => Math.floor((s.scores.length % roundSize(s)) / s.words.length) / passesOf(s);
+// True right after the last word of a pass, unless that ended the round too.
+export const passDone = (s) => s.phase === 'play' && s.scores.length % s.words.length === 0 && candyShare(s) > 0;
 export const isPartial = (s) => s.scores.length < planned(s);
 export const overLimit = (s) => s.limitMs !== null && s.activeMs >= s.limitMs;
 
