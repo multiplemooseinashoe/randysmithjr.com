@@ -44,7 +44,9 @@ function jar(s, full) {
 }
 
 const tick = (i = 0) => `<svg class="tick" viewBox="0 0 20 20" aria-hidden="true"><use href="#tick-${i % 3}"/></svg>`;
-const mark = (good, i) => (good ? tick(i) : '<i class="dot"></i>');
+const clockMark = '<svg class="tick slow" viewBox="0 0 20 20" aria-hidden="true"><use href="#slow"/></svg>';
+const mark = (score, i) => (score === R.SLOW ? clockMark : score ? tick(i) : '<i class="dot"></i>');
+const SLOW_KEY = `Good, but over ${R.SLOW_MS / 1000} seconds`;
 
 const PREFS = { shuffle: 'rounds', letters: 'school', reading: false, startOver: false };
 const prefs = () => ({ ...PREFS, ...data.prefs });
@@ -777,24 +779,25 @@ const againButton = (choice, text, attrs = '') => (choice.picked.length || choic
 
 function results() {
   const s = data.sessions.find((x) => x.id === view.id);
-  const { rows, total, firsts, missed } = R.results(s);
+  const { rows, total, firsts, toWorkOn: tricky } = R.results(s);
   // In the bag's order, not the shuffled one, so one day's page lines up with the next. Words
   // added from other bags come after.
   const place = (r) => (s.bagWords.indexOf(r.word) + 1 || Infinity);
   rows.sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b)));
   const choice = R.missedSelection(s, bagOf(s.bagId), data.bags);
   // With this many words the table is long, so the ones to work on come first.
-  const toWorkOn = rows.length > R.BAG_SIZE && missed.length ? `<p><b>${plural(missed.length, 'word')} to work on</b></p><p class="drawn">${missed.map((w) => `<span>${esc(w)}</span>`).join(' ')}</p>` : '';
+  const toWorkOn = rows.length > R.BAG_SIZE && tricky.length ? `<p><b>${plural(tricky.length, 'word')} to work on</b></p><p class="drawn">${tricky.map((w) => `<span>${esc(w)}</span>`).join(' ')}</p>` : '';
   // Marks sit in lines of five at most, so ten passes still make a narrow column.
-  const cell = (c, i) => `<td>${c.tries ? `<span class="reads" style="--w:${Math.min(R.passesOf(s), 5)}" role="img" aria-label="Round ${i + 1}: ${c.good} of ${c.tries} good">${c.marks.map(mark).join('')}</span>` : ''}</td>`;
+  const slowIn = (c) => c.marks.filter((m) => m === R.SLOW).length;
+  const cell = (c, i) => `<td>${c.tries ? `<span class="reads" style="--w:${Math.min(R.passesOf(s), 5)}" role="img" aria-label="Round ${i + 1}: ${c.good} of ${c.tries} good${slowIn(c) ? `, ${slowIn(c)} slow` : ''}">${c.marks.map(mark).join('')}</span>` : ''}</td>`;
   page(`${back()}<div><h1 tabindex="-1">${esc(s.bagName)}</h1><p class="hand">${esc(dayName(s.startedAt))}</p>${toWorkOn}</div>
 ${R.isPartial(s) ? `<p>Finished early, with ${soFar(s)}.</p>` : ''}
 <div class="scroll"><table class="record"><thead><tr><th scope="col">Word</th>${total.rounds.map((_, i) => `<th scope="col"><abbr title="Round ${i + 1}">R${i + 1}</abbr></th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.word)}</th>${r.rounds.map(cell).join('')}</tr>`).join('')}</tbody></table></div>
-<p class="quiet key" aria-hidden="true"><span>${mark(1)} Good</span> <span>${mark(0)} Again</span></p>
+<p class="quiet key" aria-hidden="true"><span>${mark(1)} Good</span> ${rows.some((r) => r.rounds.some(slowIn)) ? `<span>${mark(R.SLOW)} ${SLOW_KEY}</span> ` : ''}<span>${mark(0)} Again</span></p>
 <div class="row">${againButton(choice, 'Practice tricky words')}<button type="button" class="soft" data-history>Past results</button></div>
 <section class="numbers"><h2>By the numbers</h2>
-<p>${total.tries ? `${total.good} of ${plural(total.tries, 'read')} good (${R.accuracy(total.good, total.tries)}), and ${firsts.good} of ${plural(firsts.tries, 'word')} right on the first try. ` : ''}${plural(R.candies(s), 'candy', 'candies')} in ${duration(s.activeMs)}.${R.redoneOf(s).length ? ` Started over ${plural(R.redoneOf(s).length, 'time')}.` : ''}</p>
-<table><thead><tr><th scope="col">Word</th><th scope="col">First try</th><th scope="col">Overall</th><th scope="col">Last round</th></tr></thead><tbody>${R.byTrouble(rows).map((r) => `<tr><th scope="row">${esc(r.word)}</th><td>${r.tries ? (r.first ? 'Good' : '<span class="miss">Again</span>') : '–'}</td><td>${R.accuracy(r.good, r.tries)}</td><td>${r.last ? `${r.last.good}/${r.last.tries}` : '–'}</td></tr>`).join('')}</tbody></table></section>`);
+<p>${total.tries ? `${total.good} of ${plural(total.tries, 'read')} good (${R.accuracy(total.good, total.tries)}), and ${firsts.good} of ${plural(firsts.tries, 'word')} right on the first try. ` : ''}${plural(R.candies(s), 'candy', 'candies')} in ${duration(s.activeMs)}.${R.redoneOf(s).length ? ` Started over ${plural(R.redoneOf(s).length, 'time')}.` : ''}${total.slow ? ` ${plural(total.slow, 'good read')} took over ${R.SLOW_MS / 1000} seconds.` : ''}</p>
+<table><thead><tr><th scope="col">Word</th><th scope="col">First try</th><th scope="col">Overall</th><th scope="col">Last round</th></tr></thead><tbody>${R.byTrouble(rows).map((r) => `<tr><th scope="row">${esc(r.word)}</th><td>${r.tries ? (r.first === R.SLOW ? '<span class="miss">Good, slow</span>' : r.first ? 'Good' : '<span class="miss">Again</span>') : '–'}</td><td>${R.accuracy(r.good, r.tries)}</td><td>${r.last ? `${r.last.good}/${r.last.tries}` : '–'}</td></tr>`).join('')}</tbody></table></section>`);
   wireHome();
   on('[data-history]', () => go('history'));
   on('[data-again]', () => practice(s.bagId, s.bagName, choice));
@@ -815,9 +818,9 @@ function progress(list, bag) {
   if (!rows.length) return '';
   const old = (i) => (i < recent.length - PHONE_DAYS ? 'class="older"' : '');
   const head = recent.map((d, i) => `<th scope="col" ${old(i)}>${new Date(d.at).toLocaleDateString([], { weekday: 'short' })}<small>${new Date(d.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}</small></th>`).join('');
-  const cell = (c, i) => `<td ${old(i)}>${c ? `<span class="day">${mark(c.first, i)}<span class="sr">First read ${c.first ? 'Good' : 'Again'}, </span>${R.accuracy(c.good, c.tries)}</span>` : ''}</td>`;
+  const cell = (c, i) => `<td ${old(i)}>${c ? `<span class="day">${mark(c.first, i)}<span class="sr">First read ${c.first === R.SLOW ? 'Good but slow' : c.first ? 'Good' : 'Again'}, </span>${R.accuracy(c.good, c.tries)}</span>` : ''}</td>`;
   return `<div class="scroll"><table class="days"><thead><tr><th scope="col">Word</th>${head}</tr></thead><tbody>${rows.map((key) => `<tr><th scope="row">${esc(names.get(key))}</th>${recent.map((d, i) => cell(d.words.get(key), i)).join('')}</tr>`).join('')}</tbody></table></div>
-<p class="quiet key"><span>${mark(1)} or ${mark(0)} is the first read that day. The percent covers all of that day’s reads.</span></p>`;
+<p class="quiet key"><span>${mark(1)} or ${mark(0)} is the first read that day. The percent covers all of that day’s reads.</span>${rows.some((key) => recent.some((d) => d.words.get(key)?.first === R.SLOW)) ? ` <span>${mark(R.SLOW)} ${SLOW_KEY}.</span>` : ''}</p>`;
 }
 
 function historyScreen() {
