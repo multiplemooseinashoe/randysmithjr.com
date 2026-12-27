@@ -6,6 +6,8 @@ export const ROUNDS = 4;
 export const PASSES = 3;
 export const MOST_ROUNDS = 8;
 export const MOST_PASSES = 10;
+// The bagId of a session that mixes bags. No bag has it, since theirs are all longer.
+export const MIX = 'mix';
 export const EXTRA_MS = 2 * 60 * 1000;
 // When the words change order: never, at each new round, or at every pass through them.
 export const SHUFFLES = ['rounds', 'passes', 'keep'];
@@ -42,6 +44,18 @@ export const makeBag = (name, words, bagId) => ({
   name: tidy(name),
   words: Array.from({ length: BAG_SIZE }, (_, i) => tidy(words[i])),
 });
+
+// The words of several bags in one list. A word that's in two bags comes up once, where it's first.
+export function mixWords(bags) {
+  const seen = new Set();
+  return bags.flatMap((b) => b.words).filter((w) => !seen.has(keyOf(w)) && seen.add(keyOf(w)));
+}
+
+// One step up or down from a count of words: by ones to ten, then by fives.
+export function stepCount(n, by, most) {
+  const next = by > 0 ? (n < 10 ? n + 1 : (Math.floor(n / 5) + 1) * 5) : (n <= 10 ? n - 1 : (Math.ceil(n / 5) - 1) * 5);
+  return Math.max(0, Math.min(next, most));
+}
 
 /* Dealing */
 
@@ -81,7 +95,10 @@ export const draw = (words, count, random) => shuffle(words, random).slice(0, co
 /* Sessions
    rounds  how many rounds, one candy each
    passes  how many times each word is read in a round
-   words   the selected words, in the order of round 1
+   bagId   the bag, or MIX for several bags mixed together
+   bagWords every word of that bag, or of all the bags in the mix
+   words   the selected words, in the order of round 1. Any that aren't in bagWords were
+           added from other bags
    shuffle one of SHUFFLES
    orders  one list per round so far, of positions in words. It holds one pass, which the
            round repeats, or every pass in turn when each has its own order
@@ -218,19 +235,48 @@ export function results(s) {
 // Most missed first. The sort is stable, so ties keep their order.
 export const byTrouble = (rows) => [...rows].sort((a, b) => b.missed - a.missed || a.good - b.good);
 
-// The bag to practice from, always the ten words of one real bag, with the ones to work on
-// picked. Words since edited out of the bag are left out and counted in gone.
-function pick(words, bag, spare) {
-  const pool = [...(bag && bagReady(bag) ? bag.words : spare)];
-  const wanted = new Set(words.map(keyOf));
-  const picked = pool.filter((w) => wanted.has(keyOf(w)));
-  return { pool, picked, gone: wanted.size - picked.length };
+const keysOf = (words) => new Set(words.map(keyOf));
+
+// The words read in a session that were added from other bags.
+export function addedWords(s) {
+  const own = keysOf(s.bagWords);
+  return s.words.filter((w) => !own.has(keyOf(w)));
 }
-export const missedSelection = (s, bag) => pick(results(s).missed, bag, s.bagWords);
+
+// The bag to practice from, always the ten words of one real bag, with the ones to work on
+// picked. Any that are only in other bags come as extra words. Words since edited out of
+// every bag are left out and counted in gone.
+function pick(words, bag, spare, bags = []) {
+  const pool = [...(bag && bagReady(bag) ? bag.words : spare)];
+  const wanted = keysOf(words);
+  const picked = pool.filter((w) => wanted.has(keyOf(w)));
+  const here = keysOf(pool);
+  const extra = mixWords(bags.filter(bagReady)).filter((w) => wanted.has(keyOf(w)) && !here.has(keyOf(w)));
+  return { pool, picked, extra, gone: wanted.size - picked.length - extra.length };
+}
+
+// For a mix there's no one bag to go back to, so it's the bags that have the missed words.
+export function missedSelection(s, bag, bags = []) {
+  const { missed } = results(s);
+  if (s.bagId !== MIX) return pick(missed, bag, s.bagWords, bags);
+  const wanted = keysOf(missed);
+  const from = bags.filter((b) => bagReady(b) && b.words.some((w) => wanted.has(keyOf(w))));
+  const picked = mixWords(from).filter((w) => wanted.has(keyOf(w)));
+  return { bags: from.map((b) => b.id), picked, extra: [], gone: wanted.size - picked.length };
+}
 
 /* Across days */
 
 const dayOf = (ms) => new Date(ms).toDateString();
+
+// Every session that read words of this bag: its own, and any that mixed some of them in.
+export function sessionsWith(bag, sessions) {
+  const own = bagReady(bag) ? keysOf(bag.words) : new Set();
+  return sessions.filter((s) => s.bagId === bag.id || (s.bagId === MIX ? s.words : addedWords(s)).some((w) => own.has(keyOf(w))));
+}
+
+// Which words count as a bag's: the ones in it now, or if it's gone, all it had in these sessions.
+export const bagKeys = (sessions, bag) => keysOf(bag && bagReady(bag) ? bag.words : sessions.flatMap((s) => s.bagWords));
 
 // One bag's sessions as a word by day table, oldest day first. A cell's first is the first
 // read of that word that day, whichever session it was in.
@@ -261,8 +307,8 @@ export const TRICKY_DAYS = 3;
 export const MOST_TRICKY = 5;
 export function trickyWords(sessions, bag) {
   const { days, words } = byDay(sessions);
-  const current = bag && bagReady(bag) ? new Set(bag.words.map(keyOf)) : null;
-  return words.filter(({ key }) => !current || current.has(key)).map(({ key, word }) => {
+  const current = bagKeys(sessions, bag);
+  return words.filter(({ key }) => current.has(key)).map(({ key, word }) => {
     const cells = days.map((d) => d.words.get(key)).filter(Boolean).slice(-TRICKY_DAYS);
     const sum = (what) => cells.reduce((n, c) => n + c[what], 0);
     return { word, rate: sum('good') / sum('tries'), first: cells.at(-1).first };
@@ -283,6 +329,8 @@ export function trickySelection(sessions, bag) {
 
 export const pack = ({ bags, sessions, amount }, now = Date.now()) => JSON.stringify({ app: 'snap-words', version: 1, savedAt: now, bags, sessions, amount });
 
+// Far more than anyone has, but a limit all the same.
+const MOST_WORDS = 1000;
 const isId = (v) => typeof v === 'string' && /^[a-z0-9]{1,40}$/.test(v);
 const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const isTime = (v) => whole(v, 0, 8.64e15);
@@ -295,8 +343,8 @@ function readBag(b) {
 
 function readSession(s) {
   if (!s || !isId(s.id) || !isId(s.bagId) || typeof s.bagName !== 'string') return null;
-  // An early version could pick from 11 words or more, so a few extra are let through.
-  if (!texts(s.bagWords, 1, 2 * BAG_SIZE) || !texts(s.words, 1, 2 * BAG_SIZE)) return null;
+  // A mix of bags can have any number of words.
+  if (!texts(s.bagWords, 1, MOST_WORDS) || !texts(s.words, 1, MOST_WORDS)) return null;
   const rounds = roundsOf(s);
   const passes = passesOf(s);
   if (!whole(rounds, 1, MOST_ROUNDS) || !whole(passes, 1, MOST_PASSES)) return null;
