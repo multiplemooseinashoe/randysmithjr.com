@@ -48,55 +48,75 @@
 <div id="pad-act" class="pad"><button type="button" tabindex="-1" data-act="ride">Ride</button><button type="button" tabindex="-1" data-act="blast">Blast</button><button type="button" tabindex="-1" data-act="wand">Wand</button><button type="button" tabindex="-1" data-act="jump">Jump</button></div>
 
 <div class="panel" id="title" hidden>
-<div class="row"><button type="button" class="main" data-do="play" data-first>Play</button><button type="button" data-do="sidekick">Sidekick</button><button type="button" data-do="scores">High scores</button><button type="button" data-do="controls">Controls</button><button type="button" data-do="sound">Sound</button><button type="button" data-do="full">Full screen</button></div>
-<div class="notes"><p id="title-best"></p><p id="pad-note"></p><p id="store-note" hidden>This browser won’t save scores, so they’ll last until you close the page.</p></div>
+<div class="notes"><p id="pad-note"></p><p id="store-note" hidden>This browser won’t save scores, so they’ll last until you close the page.</p></div>
+<button type="button" id="title-settings" data-do="sound" aria-label="Settings"><svg viewBox="0 0 13 13" aria-hidden="true"><path fill-rule="evenodd" d="M5 0h3v2h1V1h2v1h1v2h-1v1h2v3h-2v1h1v2h-1v1H9v-1H8v2H5v-2H4v1H2v-1H1V9h1V8H0V5h2V4H1V2h1V1h2v1h1zM5 5v3h3V5z"/></svg></button>
+<div class="picks"><button type="button" class="main" id="title-play" data-do="play" data-first>Play</button><button type="button" id="title-level" data-do="choose">Choose level</button><button type="button" id="title-name" data-do="name">Hero</button><button type="button" id="title-mode" data-do="mode"></button><button type="button" data-do="sidekick">Sidekick</button><button type="button" data-do="scores">Scores</button></div>
 </div>
-<div class="panel" id="level" role="dialog" aria-label="Pick a level" hidden><div class="card wide"><h2>Pick a level</h2>
-<div class="modes"><button type="button" data-do="level" data-level="trail"><b>1. The Snowflake Trail</b><span>Over the meadow, through the woods and a crystal cave to the palace.</span></button><button type="button" data-do="level" data-level="sea"><b>2. The Frozen Sea</b><span>Across floating ice, past a stuck ship, to the lighthouse by sunrise.</span></button><button type="button" data-do="level" data-level="peak"><b>3. The Windy Peak</b><span id="peak-about"></span></button><button type="button" data-do="level" data-level="tower"><b>4. The Bell Tower</b><span id="tower-about"></span></button><button type="button" data-do="level" data-level="mill"><b>5. The Meltwater Mill</b><span id="mill-about"></span></button></div>
-<div class="row"><button type="button" data-do="back">Back</button></div></div></div>
-<div class="panel" id="mode" role="dialog" aria-label="Pick a mode" hidden><div class="card wide"><h2>How do you want to play?</h2>
-<div class="modes"><button type="button" data-do="start" data-mode="adventure"><b>Adventure</b><span>Try as many times as you like. There’s a lantern in every section, the creatures are slower and there’s no clock.</span></button><button type="button" data-do="start" data-mode="classic"><b>Classic</b><span>Three hearts, one lantern about halfway, and points for finishing quickly.</span></button></div>
-<div class="row"><button type="button" data-do="back">Back</button></div></div></div>
-<div class="panel" id="sound" role="dialog" aria-label="Sound" hidden><div class="card"><h2>Sound</h2>
-<button type="button" id="sound-effects" data-do="effects" aria-pressed="true">Sound effects: on</button><button type="button" id="sound-music" data-do="music" aria-pressed="true">Music: on</button><button type="button" data-do="test-sound">Test sound</button><p id="sound-result" role="status"></p><button type="button" class="main" data-do="back" data-first>Back</button></div></div>
+<div class="panel" id="level" role="dialog" aria-label="Choose level" hidden><div class="card wide"><div class="head"><h2>Choose level</h2><button type="button" data-do="sidekick">Sidekick</button><button type="button" data-do="back">Back</button></div>
+<div class="modes"><button type="button" data-do="level" data-level="trail"><b>1. The Snowflake Trail</b><span>Over the meadow, through the woods and a crystal cave to the palace.</span></button><button type="button" data-do="level" data-level="sea"><b>2. The Frozen Sea</b><span>Across floating ice, past a stuck ship, to the lighthouse by sunrise.</span></button><button type="button" data-do="level" data-level="peak"><b>3. The Windy Peak</b><span id="peak-about"></span></button><button type="button" data-do="level" data-level="tower"><b>4. The Bell Tower</b><span id="tower-about"></span></button><button type="button" data-do="level" data-level="mill"><b>5. The Meltwater Mill</b><span id="mill-about"></span></button></div></div></div>
+<div class="panel" id="mode" role="dialog" aria-label="Choose a mode" hidden><div class="card wide"><div class="head"><h2>Choose a mode</h2><button type="button" data-do="back">Back</button></div>
+<div class="modes"><button type="button" data-do="start" data-mode="adventure"><span class="signs"><i data-pic="lantern"></i></span><b>Adventure</b><span>Unlimited tries. Slower creatures. No clock.</span></button><button type="button" data-do="start" data-mode="classic"><span class="signs"><i data-pic="heart"></i><i data-pic="heart"></i><i data-pic="heart"></i><i><svg viewBox="0 0 11 11" aria-hidden="true"><path fill="#f3f8fa" d="M3 0h5v1h2v2h1v5h-1v2H8v1H3v-1H1V8H0V3h1V1h2z"/><path fill="#141d31" d="M5 2h1v3h2v1H5z"/></svg></i></span><b>Classic</b><span>Three hearts. A clock. Extra points for speed.</span></button></div></div></div>
+<div class="panel" id="sound" role="dialog" aria-label="Sound" hidden><div class="card"><div class="head"><h2>Sound</h2><button type="button" data-do="back" data-first>Back</button></div>
+<button type="button" id="sound-effects" data-do="effects" aria-pressed="true">Sound effects: on</button><button type="button" id="sound-music" data-do="music" aria-pressed="true">Music: on</button><button type="button" class="only-title" data-do="controls">Controls</button><button type="button" class="only-title" data-do="help">How to play</button><button type="button" data-do="test-sound">Test sound</button><button type="button" class="only-title" data-do="full">Full screen</button><p id="sound-result" role="status"></p></div></div>
 <div class="panel" id="pause" role="dialog" aria-label="Paused" hidden><div class="card"><h2>Paused</h2>
 <p id="pause-note" hidden></p>
 <button type="button" class="main" data-do="resume" data-first>Resume</button><button type="button" data-do="help">How to play</button><button type="button" data-do="controls">Controls</button><button type="button" data-do="sound">Sound</button><button type="button" data-do="full">Full screen</button><button type="button" data-do="restart">Start over</button><button type="button" data-do="title">Exit game</button></div></div>
-<div class="panel" id="over" role="dialog" aria-label="Game over" hidden><div class="card"><h2>Game over</h2>
-<p class="big" id="over-score">0</p><p id="over-best"></p><p id="over-flakes"></p>
-<button type="button" class="main" data-do="retry" data-first>Try again</button><button type="button" data-do="scores">High scores</button><button type="button" data-do="title">Back to title</button></div></div>
-<div class="panel" id="won" role="dialog" aria-label="You reached the palace" hidden><div class="card wide"><h2 id="won-name">You reached the palace</h2>
-<div class="result"><div><p class="big" id="won-score">0</p><p id="won-best"></p><p id="won-crown" hidden>You found every snowflake, so Imogen has a new crown.</p><p id="won-new" hidden>Level 2, The Frozen Sea, is open.</p></div><dl id="won-rows"></dl></div>
-<div class="row"><button type="button" id="won-other" data-do="start">Play level 2</button><button type="button" id="won-again" data-do="retry">Play again</button><button type="button" data-do="scores">High scores</button><button type="button" data-do="title">Back to title</button></div></div></div>
-<div class="panel" id="scores" role="dialog" aria-label="High scores" hidden><div class="card wide"><h2>High scores</h2>
+<div class="panel" id="over" role="dialog" aria-label="Game over" hidden><div class="card wide"><h2>Game over</h2>
+<div class="facts"><p class="tally"><span class="pic" data-pic="flake"></span><b id="over-flakes"></b><span class="sr">snowflakes</span></p><p class="score">Score <b id="over-score"></b></p><p id="over-best"></p></div>
+<div class="row"><button type="button" data-do="scores">Scores</button><button type="button" data-do="costumes">Costumes</button><button type="button" class="main" data-do="retry" data-first>Try again</button><button type="button" data-do="title">Back to title</button><button type="button" data-do="sidekick">Sidekick</button><button type="button" data-do="choose">Choose level</button></div></div></div>
+<div class="panel" id="won" role="dialog" aria-label="You reached the palace" hidden><div class="card wide"><h2 id="won-name"></h2>
+<div class="result"><canvas id="won-pic" aria-hidden="true"></canvas><div class="facts"><p class="tally"><span class="pic" data-pic="flake"></span><b id="won-flakes"></b><span class="sr">snowflakes</span></p><p class="score">Score <b id="won-score"></b></p><p id="won-best"></p><p id="won-total"></p><p id="won-friend"></p><p id="won-crown"><span class="pic" data-pic="crown"></span><span id="won-crown-text"></span></p><p id="won-new"></p></div></div>
+<div id="won-costume" hidden><span class="pic"></span><p></p><button type="button" data-do="wear">Wear it</button></div>
+<div class="row"><button type="button" data-do="details">Score details</button><button type="button" data-do="costumes">Costumes</button><button type="button" id="won-other" data-do="start"></button><button type="button" id="won-title" data-do="title">Back to title</button><button type="button" data-do="sidekick">Sidekick</button><button type="button" id="won-again" data-do="retry">Replay level</button></div></div></div>
+<div class="panel" id="details" role="dialog" aria-label="Score details" hidden><div class="card wide"><div class="head"><h2>Score details</h2><button type="button" data-do="back" data-first>Back</button></div>
+<dl id="won-rows"></dl>
+<div class="row"><button type="button" data-do="scores">All scores</button></div></div></div>
+<div class="panel" id="rescue" role="dialog" aria-label="A rescue" hidden><div class="card wide"><h2 id="rescue-name"></h2><canvas id="rescue-pic" role="img" aria-label="A friend frozen in the ice"></canvas><p id="rescue-text" role="status"></p>
+<div class="row"><button type="button" class="main" id="rescue-yes" data-first></button><button type="button" id="rescue-no" data-do="rescue-done"></button></div></div></div>
+<div class="panel" id="scores" role="dialog" aria-label="Scores" hidden><div class="card wide"><div class="head"><h2>Scores</h2><button type="button" data-do="back" data-first>Back</button></div>
 <div class="row tabs" id="scores-levels" hidden><button type="button" id="board-trail" data-do="board-trail">Level 1</button><button type="button" id="board-sea" data-do="board-sea">Level 2</button><button type="button" id="board-peak" data-do="board-peak">Level 3</button><button type="button" id="board-tower" data-do="board-tower">Level 4</button><button type="button" id="board-mill" data-do="board-mill">Level 5</button></div>
 <div class="row tabs"><button type="button" id="board-classic" data-do="board-classic">Classic</button><button type="button" id="board-adventure" data-do="board-adventure">Adventure</button></div>
 <p id="scores-none">Finish a run and it’ll show up here, win or lose.</p>
 <table id="scores-table"><thead><tr><th scope="col"><span class="sr">Place</span></th><th scope="col">Score</th><th scope="col">Flakes</th><th scope="col" id="scores-time">Time</th><th scope="col">Finished</th><th scope="col">Date</th></tr></thead><tbody id="scores-body"></tbody></table>
-<div class="row"><button type="button" class="main" data-do="back" data-first>Back</button><button type="button" id="scores-clear" data-do="clear">Clear scores</button></div></div></div>
-<div class="panel" id="sidekick" role="dialog" aria-label="Pick a sidekick" hidden><div class="card wide"><h2>Pick a sidekick</h2>
-<p>It follows Imogen and stays out of trouble. She can ride it to jump higher.</p>
-<div class="pets"><button type="button" data-do="back" data-pet="dog"><span class="pic" data-pic="dog"></span>Little dog</button><button type="button" data-do="back" data-pet="cheetah"><span class="pic" data-pic="cheetah"></span>Cheetah</button><button type="button" data-do="back" data-pet="moose"><span class="pic" data-pic="moose"></span>Baby moose</button><button type="button" data-do="back" data-pet="bison"><span class="pic" data-pic="bison"></span>Baby bison</button><button type="button" data-do="back" data-pet="kangaroo"><span class="pic" data-pic="kangaroo"></span>Kangaroo</button><button type="button" data-do="back" data-pet="bat"><span class="pic" data-pic="bat"></span>Flying bat</button><button type="button" data-do="back" data-pet="">No sidekick</button></div>
-<div id="crowns" hidden><h3>Crown</h3><div class="row"><button type="button" data-do="crown" data-crown="gold"><span class="pic" data-pic="crownGold"></span>Gold</button><button type="button" data-do="crown" data-crown="frost"><span class="pic" data-pic="crownFrost"></span>Snowflake</button></div></div>
-<div class="row"><button type="button" data-do="back">Back</button></div></div></div>
-<div class="panel" id="controls" role="dialog" aria-label="Controls" hidden><div class="card wide"><h2>Controls</h2>
+<div class="row"><button type="button" id="scores-clear" data-do="clear">Clear scores</button></div></div></div>
+<div class="panel" id="sidekick" role="dialog" aria-label="Sidekick Lodge" hidden><div class="card wide"><div class="head"><h2>Sidekick Lodge</h2><button type="button" id="lodge-again" data-do="again">Watch rescue again</button><button type="button" data-do="back">Back</button></div>
+<p></p>
+<div class="pets"><button type="button" data-do="pet" data-pet="">No sidekick</button></div></div></div>
+<div class="panel" id="costumes" role="dialog" aria-label="Costumes" hidden><div class="card wide"><div class="head"><h2>Costumes</h2><button type="button" data-do="back">Back</button></div>
+<p></p>
+<div class="pets"></div>
+<div id="crowns" hidden><h3>Crown</h3><div class="row"><button type="button" data-do="crown" data-crown="gold"><span class="pic" data-pic="crownGold"></span>Gold</button><button type="button" data-do="crown" data-crown="frost"><span class="pic" data-pic="crownFrost"></span>Snowflake</button></div></div></div></div>
+<div class="panel" id="name" role="dialog" aria-label="Pick your hero" hidden><form class="card wide"><div class="head"><h2>Pick your hero</h2><button type="button" data-do="back">Back</button></div>
+<div class="pets"><button type="button" data-do="hero" data-hero="girl"></button><button type="button" data-do="hero" data-hero="boy"></button></div>
+<label><span id="name-title"></span><input id="name-box" type="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-describedby="name-note"></label>
+<div class="row"><button type="button" data-do="costumes">Costumes</button><button type="submit" class="main" data-do="save-name">Save</button></div><p id="name-note"></p></form></div>
+<div class="panel" id="controls" role="dialog" aria-label="Controls" hidden><div class="card wide"><div class="head"><h2>Controls</h2><button type="button" data-do="back" data-first>Back</button></div>
 <table class="keys"><thead><tr><td></td><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead><tbody>
-<tr><th scope="row">Walk</th><td>Arrows or A, D</td><td>D-pad or left stick</td></tr>
-<tr><th scope="row">Jump</th><td>Space, Up or W</td><td>Bottom button (B on an SN30 Pro)</td></tr>
-<tr><th scope="row">Smash</th><td>Down or S, in the air</td><td>Down on the D-pad or stick, in the air</td></tr>
-<tr><th scope="row">Wand</th><td>X or J</td><td>Left button (Y on an SN30 Pro)</td></tr>
-<tr><th scope="row">Ice blast</th><td>Hold V or L, let go</td><td>Hold the right button (A on an SN30 Pro), let go</td></tr>
-<tr><th scope="row">Ride</th><td>C or K</td><td>Top button (X on an SN30 Pro)</td></tr>
-<tr><th scope="row">Pause</th><td>Esc or P</td><td>Start</td></tr>
+<tr><th scope="row">Walk</th><td>Arrows or A, D</td><td data-pad="walk">D-pad or left stick</td></tr>
+<tr><th scope="row">Jump</th><td>Space, Up or W</td><td data-pad="jump">Bottom button (B on an SN30 Pro)</td></tr>
+<tr><th scope="row">Smash</th><td>Down or S, in the air</td><td data-pad="down">Down on the D-pad or stick, in the air</td></tr>
+<tr><th scope="row">Wand</th><td>X or J</td><td data-pad="wand">Left button (Y on an SN30 Pro)</td></tr>
+<tr><th scope="row">Ice blast</th><td>Hold V or L, let go</td><td data-pad="blast">Hold the right button (A on an SN30 Pro), let go</td></tr>
+<tr><th scope="row">Ride</th><td>C or K</td><td data-pad="ride">Top button (X on an SN30 Pro)</td></tr>
+<tr><th scope="row">Pause</th><td>Esc or P</td><td data-pad="pause">Start</td></tr>
 <tr id="full-key"><th scope="row">Full screen</th><td>F</td><td></td></tr>
 </tbody></table>
-<div class="row"><button type="button" class="main" data-do="back" data-first>Back</button><button type="button" data-do="help">How to play</button><button type="button" data-do="setup">Set up controller</button><button type="button" id="touch-toggle" data-do="touch" hidden>Show touch buttons</button></div></div></div>
+<div class="row"><button type="button" data-do="help">How to play</button><button type="button" data-do="setup">Set up controller</button><button type="button" id="touch-toggle" data-do="touch" hidden>Show touch buttons</button></div></div></div>
 <div class="panel" id="help" role="dialog" aria-label="How to play" hidden><div class="card wide">
 <div class="demo"><canvas id="help-pic" width="58" height="58" aria-hidden="true"></canvas><div role="status"><h2 id="help-name"></h2><p id="help-text"></p><p id="help-count"></p></div></div>
 <div class="row"><button type="button" data-do="help-prev">Previous</button><button type="button" class="main" data-do="help-next" data-first>Next</button><button type="button" data-do="back">Back</button></div></div></div>
-<div class="panel" id="setup" role="dialog" aria-label="Set up controller" hidden><div class="card"><h2>Set up controller</h2>
-<p id="setup-text" role="status"></p><p id="setup-steps"></p>
-<button type="button" class="main" data-do="back" data-first>Back</button><button type="button" id="setup-reset" data-do="reset-pad" hidden>Use the usual buttons</button></div></div>
+<div class="panel" id="setup" role="dialog" aria-label="Set up controller" hidden><div class="card wide"><div class="head"><h2>Set up controller</h2><button type="button" data-do="back" data-first>Back</button></div>
+<svg id="setup-pic" viewBox="0 0 300 146" aria-hidden="true">
+<rect data-part="l2" x="52" y="2" width="56" height="13"/><text data-label="l2" x="80" y="13" text-anchor="middle"></text><rect data-part="l1" x="52" y="17" width="56" height="13"/><text data-label="l1" x="80" y="28" text-anchor="middle"></text><rect data-part="r2" x="192" y="2" width="56" height="13"/><text data-label="r2" x="220" y="13" text-anchor="middle"></text><rect data-part="r1" x="192" y="17" width="56" height="13"/><text data-label="r1" x="220" y="28" text-anchor="middle"></text>
+<path class="body" d="M35 32h230l20 20v70l-20 20H35l-20-20V52z"/>
+<rect data-part="up" x="76" y="54" width="18" height="18"/><text data-label="up" x="85" y="49" text-anchor="middle"></text><rect data-part="left" x="58" y="72" width="18" height="18"/><text data-label="left" x="54" y="86" text-anchor="end"></text><rect data-part="right" x="94" y="72" width="18" height="18"/><text data-label="right" x="117" y="86" text-anchor="start"></text><rect data-part="down" x="76" y="90" width="18" height="18"/><text data-label="down" x="85" y="122" text-anchor="middle"></text>
+<path class="arrows" d="M63 81l7-5v10zM107 81l-7-5v10zM85 103l-5-7h10zM85 59l-5 7h10z"/>
+<circle data-part="stick" cx="130" cy="112" r="13"/><text data-label="stick" x="130" y="137" text-anchor="middle"></text>
+<rect data-part="select" x="124" y="60" width="14" height="7"/><text data-label="select" x="131" y="54" text-anchor="middle"></text><rect data-part="start" x="154" y="60" width="14" height="7"/><text data-label="start" x="161" y="54" text-anchor="middle"></text>
+<circle data-part="north" cx="215" cy="64" r="10"/><text data-label="north" x="215" y="49" text-anchor="middle"></text><circle data-part="west" cx="193" cy="86" r="10"/><text data-label="west" x="179" y="90" text-anchor="end"></text><circle data-part="east" cx="237" cy="86" r="10"/><text data-label="east" x="251" y="90" text-anchor="start"></text><circle data-part="south" cx="215" cy="108" r="10"/><text data-label="south" x="215" y="132" text-anchor="middle"></text>
+</svg>
+<div id="setup-ask" role="status"><p id="setup-text"></p><p id="setup-steps"></p></div>
+<div class="row"><button type="button" id="setup-skip" data-do="setup-skip" hidden>Skip</button><button type="button" id="setup-change" data-do="setup-change">Change buttons</button><button type="button" id="setup-reset" data-do="reset-pad" hidden>Use the usual buttons</button></div></div></div>
 <div class="panel" id="home" role="dialog" aria-label="Full screen on an iPhone" hidden><div class="card"><h2>Full screen</h2>
 <p>iPhones only show web pages full screen from the Home Screen. In Safari, tap Share, then Add to Home Screen, and open the game from there.</p><p>It keeps its own scores there, so you’ll start fresh.</p>
 <button type="button" class="main" data-do="back" data-first>Back</button></div></div>
@@ -107,18 +127,19 @@
 <div class="below">
 <section>
 <h2>How to play</h2>
-<p>Get Princess Imogen to the palace. Use the wand once to freeze a creature and again to shatter it. It thaws after four seconds. Jumping on its head works too.</p>
+<p>Get your hero to the palace. Use the wand once to freeze a creature and again to shatter it. It thaws after four seconds. Jumping on its head works too.</p>
 <p>A frozen creature is solid enough to stand on. A few snowflakes are too high to reach any other way. If you shatter one, the flying ice freezes anything close by.</p>
 <p>You can also smash the ice from above. Jump over a frozen creature and press Down while you’re in the air. On a phone, it’s the down arrow.</p>
 <p>Hold V, or the right button on a controller (A on an SN30 Pro), until the wand glows. Let go for a giant ice blast. It freezes every creature in its way for seven seconds, and it won’t break one that’s already frozen.</p>
-<p>Reach the palace once and a second level opens: The Frozen Sea. From then on you can pick any level you’ve opened. Its blocks of ice float up and down in deep water, so time your jumps, and get to the lighthouse.</p>
+<p>Reach the palace once and a second level opens: The Frozen Sea. Play always goes to the next level you haven’t finished, and Choose level has every one you’ve opened. Its blocks of ice float up and down in deep water, so time your jumps, and get to the lighthouse.</p>
 <p>The lighthouse opens the third level, The Windy Peak. Columns of wind carry you up the mountain. Step in, let it lift you and steer off at the top. Some gusts stop and start.</p>
 <p>The observatory opens the fourth level, The Bell Tower. Everyone in the village has overslept, the bell keeper included. Freeze the swinging bells to use them as steps, climb the tower and ring the great bell.</p>
 <p>The great bell opens the fifth level, The Meltwater Mill. Freeze a waterfall and it turns into stairs that last about 12 seconds. Another spell keeps them frozen for longer. Ride the old wheels up the valley and get the mill turning again.</p>
-<p>Press F for full screen, or use the button on the title screen or the pause menu.</p>
+<p>Press F for full screen, or use the button in Settings (the gear on the title screen) or the pause menu.</p>
 <p>To see any of this acted out, pause and pick How to play.</p>
 <p>In Classic you have three hearts. Falling costs one and sends you back to the start, or to the lantern about halfway once you’ve lit it. In Adventure you can’t lose, there’s a lantern in every section and the creatures are slower. Either way you keep your snowflakes and your score.</p>
-<p>You can pick a sidekick on the title screen: a little dog, a cheetah, a baby moose, a baby bison, a kangaroo or a bat. Press C, or the top button on a controller (X on an SN30 Pro), to ride it. The kangaroo carries you in its pouch. You’ll jump much higher, high enough for some snowflakes that usually take a frozen creature. Press again to get off. Getting hit knocks you off too.</p>
+<p>Someone is stuck in the ice at the end of the first, third and fifth levels: a little dog, a kangaroo and a baby moose. Free them with your wand and they’ll come along. Press C, or the top button on a controller (X on an SN30 Pro), to ride, and press it again to get off. Getting hit knocks you off too. The dog makes a big jump, the kangaroo keeps bouncing with you in its pouch, and the moose hardly slides on ice.</p>
+<p>The second and fourth levels each unlock a costume. Press Hero on the title screen to change clothes, to play as the princess or the prince, or to give your hero a name of your own.</p>
 </section>
 <section>
 <h2>Who’s out there</h2>
@@ -137,7 +158,7 @@
 <h2>Scoring</h2>
 <p>Each level has 50 snowflakes. They’re worth 25 points each, and collecting all 50 adds another 500. Reaching the end is worth 1,000, plus 250 for every heart you have left in Classic.</p>
 <p>Classic also gives you 10 points for each second under five minutes. Each level and mode has its own high scores, saved in this browser only.</p>
-<p>Finding all 50 in one run changes the ending, and Imogen gets something to keep.</p>
+<p>Finding all 50 in one run changes the ending, and your hero gets something to keep.</p>
 </section>
 <section>
 <h2>Using a controller</h2>
@@ -147,7 +168,7 @@
 </section>
 </div>
 </main>
-<footer><p>The characters, scenery and levels are original. Your scores never leave this browser.</p></footer>
+<footer><p>The characters, scenery and levels are original. Your scores, and the name you give your hero, never leave this browser.</p></footer>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
