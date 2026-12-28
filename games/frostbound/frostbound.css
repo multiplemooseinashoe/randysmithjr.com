@@ -120,7 +120,7 @@ main{max-width:none;padding:0}
 #won{background:#0f1a334d}
 #game:not(.tall) #scores-levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 #scores-levels button{min-width:0;padding-inline:6px}
-.many #scores-levels,#game.many:not(.tall) #scores-levels{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px 6px}
+.many #scores-levels,#game.many:not(.tall) #scores-levels{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px 6px}
 .many #scores-levels button{padding-inline:0}
 .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .modes button{display:grid;align-content:start;gap:6px;padding:14px 16px;text-align:left}
@@ -192,7 +192,7 @@ main{max-width:none;padding:0}
 footer{padding-left:5vw;padding-right:5vw}
 .tall .modes,.tall #level .modes{grid-template-columns:minmax(0,1fr)}
 @media(max-width:560px){
-.many #scores-levels{grid-template-columns:repeat(6,minmax(0,1fr))}
+.many #scores-levels{grid-template-columns:repeat(5,minmax(0,1fr))}
 .demo{grid-template-columns:minmax(0,1fr);justify-items:center}
 .demo>div{width:100%}
 .demo canvas{width:174px;height:174px}
@@ -289,9 +289,10 @@ footer{padding-left:5vw;padding-right:5vw}
 .signs{display:flex;align-items:center;gap:6px;height:30px}
 .signs i{display:block;width:26px;height:26px}
 .signs svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
-#rescue{background:#0f1a334d}
-#rescue-pic{width:100%;aspect-ratio:160/76;image-rendering:pixelated;border:3px solid #6689ab}
-#rescue-text{min-height:2.6em}
+:is(#rescue,#unveil){background:#0f1a334d}
+:is(#rescue-pic,#unveil-pic){width:100%;aspect-ratio:160/76;image-rendering:pixelated;border:3px solid #6689ab}
+:is(#rescue-text,#unveil-text){min-height:2.6em}
+#unveil-name{display:block;font-size:1.35em;font-weight:400;color:#e3cd92}
 
 /* The title screen. Play keeps its place on the right, and the snow and the hero stay clear above. */
 #game #title{grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;align-content:stretch;justify-items:stretch;align-items:end;text-align:left;padding-right:calc(var(--r) + 8px);padding-left:calc(var(--l) + 8px);padding-bottom:max(calc(var(--gap,0px) + 12px),calc(env(safe-area-inset-bottom,0px) + 8px))}
@@ -327,11 +328,6 @@ footer{padding-left:5vw;padding-right:5vw}
 #won-crown{display:flex;align-items:center;gap:8px;color:#e3cd92}
 #won-crown[hidden]{display:none}
 #won-crown .pic{flex:none;width:36px;height:18px}
-#won-costume{display:flex;align-items:center;gap:14px}
-#won-costume[hidden]{display:none}
-#won-costume .pic{width:58px;height:52px}
-#won-costume p{flex:1;color:#e3cd92}
-#won-costume button:disabled{opacity:.7;cursor:default}
 #won .row,#over .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);gap:12px}
 #game #won .row button,#game #over .row button{padding-inline:6px}
 #won .row :nth-child(1),#over .row :nth-child(1){grid-area:1/1}
@@ -364,21 +360,16 @@ footer{padding-left:5vw;padding-right:5vw}
 #game .pets button{padding:6px 4px;gap:3px}
 #game .pets .pic{width:52px;height:42px}
 /* The picture and the words side by side, so both buttons fit. */
-#rescue .card{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:18px;width:min(100%,680px)}
-#rescue-pic{grid-row:1/4}
-#rescue h2,#rescue p,#rescue .row{grid-column:2}
-#rescue .row{align-self:end}
-#rescue-text{min-height:3.9em}
+:is(#rescue,#unveil) .card{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:18px;width:min(100%,680px)}
+:is(#rescue-pic,#unveil-pic){grid-row:1/4}
+:is(#rescue,#unveil) h2,:is(#rescue,#unveil) p,:is(#rescue,#unveil) .row{grid-column:2}
+:is(#rescue,#unveil) .row{align-self:end}
+:is(#rescue-text,#unveil-text){min-height:3.9em}
 /* Everything in one piece, so nobody has to scroll. */
-#won,#rescue{padding-block:6px}
-#won .card{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding-block:10px}
+#won,#rescue,#unveil{padding-block:6px}
+#won .card{gap:8px;padding-block:10px}
 #won h2{margin:0;align-self:center;font-size:30px;text-wrap:balance}
-#won .result,#won .row{grid-column:1/-1}
 #won .row,#over .row{gap:8px}
-#won-costume{grid-area:1/2;gap:8px}
-/* A long name and a new costume share the top line. */
-#won h2:has(~#won-costume:not([hidden])){font-size:26px;line-height:.95}
-#game #won-costume p{max-width:6em;line-height:1}
 .facts{gap:6px}
 #game .facts .tally{font-size:34px}
 .facts .tally .pic{width:28px;height:28px}
@@ -392,8 +383,6 @@ footer{padding-left:5vw;padding-right:5vw}
 .panel button{min-height:48px}
 #costumes p{display:none!important}
 #game #costumes .pets button{padding:4px;gap:2px}
-#won-costume .pic{width:44px;height:40px}
-#game #won-costume button{padding:2px 14px}
 #won .result{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .facts{grid-template-columns:auto minmax(0,1fr);gap:5px 18px;align-items:center}
 .facts p{grid-column:1/-1}
